@@ -16,7 +16,8 @@ status=0
 for dir in admin plugins/*; do
 	[ -f "$dir/go.mod" ] || continue
 	module="$(awk '/^module /{print $2; exit}' "$dir/go.mod")"
-	tag="$(git tag --list "$dir/v*" --sort=-v:refname | head -n 1)"
+	# Without the suffix git puts v0.1.0 before v0.1.0-alpha.1.
+	tag="$(git -c versionsort.suffix=- tag --list "$dir/v*" --sort=-v:refname | head -n 1)"
 	if [ -z "$tag" ]; then
 		echo "$module: no release yet"
 		continue
