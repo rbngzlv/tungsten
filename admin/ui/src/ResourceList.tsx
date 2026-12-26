@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, LoaderCircle, Plus, Search } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
@@ -17,6 +17,7 @@ import { formatMoney } from './money';
 import { locale, t } from './i18n';
 import { ColumnPicker, ExportLink, InlineToggle, PageSize, usePref } from './TableTools';
 import { parentParam, type ParentRef } from './parent';
+import { openedFromHere } from './router';
 import { RelatedForm } from './RelatedForm';
 
 interface Props {
@@ -78,6 +79,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
 
     const filterKey = JSON.stringify(Object.entries(filters).filter(([k]) => !k.endsWith('.label')));
 
+    const queries = useQueryClient();
     const listKey = ['list', resource.slug, page, perPage, trashed, tab, sort, search, filterKey, parent?.slug, parent?.id, parent?.foreignKey];
     const list = useQuery({
         queryKey: listKey,
@@ -86,6 +88,14 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
         initialData: () => takePrimedList(resource.slug, { page, perPage, trashed, tab, sort, search, filters, parent }),
         placeholderData: keepPreviousData,
     });
+    // Back from a record puts the focus on its row again. The rows of before
+    // are there at once, but a change to a record may have taken it off the
+    // list: then the focus waits for the new answer.
+    const [opened] = useState(() => (parent ? '' : openedFromHere()));
+    const wasOpened = (id: Row['id']) => opened === `${listURL}/${id}` || opened === `${listURL}/${id}/edit`;
+    const openedRow = useRef<HTMLAnchorElement>(null);
+    const outdated = list.isFetching && queries.getQueryState(listKey)?.isInvalidated;
+    const settled = !opened || list.isError || (!!list.data && !outdated);
     const activeSort = list.data?.sort ?? sort;
     const toggleSort = (column: ColumnSpec) => {
         const next = activeSort === column.name ? `-${column.name}` : activeSort === `-${column.name}` ? '' : column.name;
@@ -204,7 +214,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                     {parent ? (
                         <h2 className="text-base font-semibold">{parent.label}</h2>
                     ) : (
-                        <PageTitle>{resource.label}</PageTitle>
+                        <PageTitle ready={settled} row={openedRow}>{resource.label}</PageTitle>
                     )}
                     {/* Read out as a search or a filter changes it; a list on a record's page only once it is searched. */}
                     <p role={parent && !search ? undefined : 'status'} className="mt-0.5 text-sm text-ink-muted tabular-nums">{data ? t.records(data.total) : ' '}</p>
@@ -344,7 +354,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                     ) : inlineField(c) && !trashed ? (
                                                         <InlineEdit path={path} slug={resource.slug} row={row} column={c} field={inlineField(c)!} listKey={listKey} notify={notify} label={relationLabel(c, row)} />
                                                     ) : i === linkColumn && !trashed ? (
-                                                        <a href={`${listURL}/${row.id}`} onClick={go(`${listURL}/${row.id}`)} className="font-medium hover:underline">
+                                                        <a ref={wasOpened(row.id) ? openedRow : undefined} href={`${listURL}/${row.id}`} onClick={go(`${listURL}/${row.id}`)} className="font-medium hover:underline">
                                                             <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} />
                                                         </a>
                                                     ) : (

@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- Back from a record puts the keyboard focus on the row it was opened from, where it went to the list's title and the user had to pass the search and the filters again. If the row is gone, deleted or no longer on the filtered list, the title takes it as before
+
 ## admin/v0.1.0-alpha.47 (2026-12-27)
 
 For Laravel for Go v0.6.0, which came out on 26 December. A real wholesaler's back office was also built on the last release, with prices some staff may not see, stock in kilos and invoices; this release fixes what that turned up.

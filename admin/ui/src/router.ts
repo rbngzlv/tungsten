@@ -34,17 +34,28 @@ export function useUnsavedGuard(dirty: boolean) {
 // page's title is there to take it.
 let left: Element | null | undefined;
 
+// opened is the address that was opened from the page Back has returned to,
+// and '' after any other move. Each entry of the browser's history keeps its
+// own, so a list finds its record again however many pages came after it.
+let opened = '';
+
+export const openedFromHere = () => opened;
+
 const leaves = (from: string, to: string) => new URL(from).pathname !== new URL(to).pathname;
 
 // arrive gives the focus to the title of the page just moved to. Not on the
 // first load, which the browser announces itself, and not from someone who
-// has already gone on: in the page, or in a dialog.
-export function arrive(title: HTMLElement | null) {
+// has already gone on: in the page, or in a dialog. After Back a list gives
+// it to the row it had opened; whoever did not wait for the rows may be
+// anywhere by then, the menu too.
+export function arrive(title: HTMLElement | null, row?: HTMLElement | null) {
     if (left === undefined) return;
     const now = document.activeElement;
-    const busy = now !== left && now?.closest('main, dialog[open], [role=dialog]');
+    const busy = now !== left && now?.closest(opened ? 'body *' : 'main, dialog[open], [role=dialog]');
     left = undefined;
-    if (!busy) title?.focus({ preventScroll: true });
+    if (busy) return;
+    if (row) row.focus();
+    else title?.focus({ preventScroll: true });
 }
 
 export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
@@ -54,14 +65,17 @@ export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
     const shown = useRef(window.location.href);
 
     useEffect(() => {
-        const onPop = () => {
+        const onPop = (e: PopStateEvent) => {
             // Back/forward cannot be cancelled, only undone.
             if (leaveGuard && !leaveGuard()) {
                 window.history.pushState(null, '', shown.current);
                 return;
             }
             leaveGuard = null;
-            if (leaves(shown.current, window.location.href)) left = document.activeElement;
+            if (leaves(shown.current, window.location.href)) {
+                left = document.activeElement;
+                opened = typeof e.state?.opened === 'string' ? e.state.opened : '';
+            }
             shown.current = window.location.href;
             setURL(new URL(shown.current));
         };
@@ -75,9 +89,13 @@ export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
         if (replace) {
             window.history.replaceState(null, '', to);
         } else {
+            window.history.replaceState({ opened: to.split('?')[0] }, '');
             window.history.pushState(null, '', to);
         }
-        if (leaves(shown.current, window.location.href)) left = document.activeElement;
+        if (leaves(shown.current, window.location.href)) {
+            left = document.activeElement;
+            opened = '';
+        }
         shown.current = window.location.href;
         setURL(new URL(shown.current));
     }, []);

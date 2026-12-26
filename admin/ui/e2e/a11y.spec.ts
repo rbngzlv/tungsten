@@ -1,4 +1,4 @@
-import { accounts, expect, rows, signIn, test } from './panel';
+import { accounts, expect, newCompany, rows, signIn, test, unique } from './panel';
 
 // The panel for someone who does not see it or does not use a mouse.
 
@@ -26,10 +26,78 @@ test('a page names the browser tab and takes the focus', async ({ page }) => {
     await expect(title(name)).toBeFocused();
     await expect(page).toHaveTitle(`${name} · Business Directory`);
 
+    // Back is where the user was: on the record, not above the whole list.
     await page.goBack();
-    await expect(title('Companies')).toBeFocused();
+    await expect(rows(page).getByRole('link', { name }).first()).toBeFocused();
+    await expect(page).toHaveTitle('Companies · Business Directory');
     await page.goto('r/nothing-here');
     await expect(title(/./)).toBeVisible();
+});
+
+test('Back goes to the row that was opened, if it is still there', async ({ page }) => {
+    const title = page.getByRole('heading', { level: 1 });
+    const name = unique('Returned');
+    await newCompany(page, name);
+    await page.goto('r/companies?search=0199');
+    const link = rows(page).getByRole('link', { name });
+    const menu = page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Companies' });
+
+    // Opened by a click anywhere on the row, and after pages in between.
+    await rows(page).filter({ hasText: name }).getByRole('cell').last().click({ position: { x: 1, y: 1 } });
+    await expect(title).toHaveText(name);
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await expect(page).toHaveURL(/\/edit$/);
+    await expect(title).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/companies\/\d+$/);
+    await expect(title).toBeFocused();
+    await page.goBack();
+    await expect(link).toBeFocused();
+
+    // The rows of a changed list are asked for again. Whoever does not wait
+    // for them keeps their place.
+    const phone = async (number: string) => {
+        await page.getByRole('button', { name: 'Edit Phone' }).click();
+        const box = page.getByRole('main').getByRole('textbox');
+        await box.fill(number);
+        await box.press('Enter');
+        await expect(box).toHaveCount(0);
+    };
+    await page.keyboard.press('Enter');
+    await expect(title).toBeFocused();
+    await phone('+44 20 550 0199');
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route(/\/api\/r\/companies\?/, async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.goBack();
+    await expect(link).toBeVisible();
+    await expect(link).not.toBeFocused();
+    await menu.focus();
+    answer();
+    await expect(rows(page).filter({ hasText: name })).toContainText('550 0199');
+    await expect(menu).toBeFocused();
+    await page.unroute(/\/api\/r\/companies\?/);
+
+    // Its new number takes the company off this list: the title, then.
+    await link.click();
+    await expect(title).toBeFocused();
+    await phone('+44 20 555 0177');
+    await page.goBack();
+    await expect(link).toHaveCount(0);
+    await expect(title).toHaveText('Companies');
+    await expect(title).toBeFocused();
+
+    // The menu leads to the page, not to a row of it.
+    await page.goto('r/companies');
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await expect(title).toHaveText(name);
+    await menu.click();
+    await expect(title).toHaveText('Companies');
+    await expect(title).toBeFocused();
 });
 
 test('the menu can be skipped', async ({ page }) => {
