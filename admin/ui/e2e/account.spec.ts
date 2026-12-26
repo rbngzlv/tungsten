@@ -234,6 +234,48 @@ test('a forgotten password: the same answer for anyone, and a dead link says so'
     await expect(page.getByRole('heading', { name: 'Sign in to the admin panel' })).toBeVisible();
 });
 
+// The mail itself, its link and what the link then does are tried in Go
+// (admin/reset_test.go), as this app has no worker to send it: here the page
+// it opens, with the server's own answers but for the two that need the mail.
+test('a reset link: the rules of a new password, the way back to sign in, and a link that was used', async ({ page }) => {
+    const link = 'reset-password/of-the-mail?email=someone%40example.com';
+    const password = page.getByLabel('New password', { exact: true });
+    const again = page.getByLabel('Repeat the new password');
+    const saved = () => page.getByRole('button', { name: 'Save password' }).click();
+    await page.route('**/api/password/check?**', (route) => route.fulfill({ json: { valid: true } }));
+    await page.goto(link);
+    await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+    await expect(page.getByLabel('Email')).toHaveValue('someone@example.com');
+    await password.fill('short');
+    await saved();
+    await expect(page.getByText('Use at least 8 characters.')).toBeVisible();
+    await password.fill('a long one');
+    await again.fill('another long one');
+    await saved();
+    await expect(page.getByText('The two passwords differ.')).toBeVisible();
+
+    // The server knows no such link: someone used it while the page was open.
+    await again.fill('a long one');
+    await saved();
+    await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+    await page.getByRole('link', { name: 'Send reset link' }).click();
+    await expect(page.getByLabel('Email')).toBeVisible();
+
+    await page.route('**/api/password/reset', (route) => route.fulfill({ json: { redirect: `${new URL(page.url()).pathname.replace(/reset-password.*/, 'login')}?reset=1` } }));
+    await page.goto(link);
+    await password.fill('a long one');
+    await again.fill('a long one');
+    await saved();
+    await expect(page.getByRole('status')).toHaveText('Your password was changed. Sign in with the new one.');
+    await expect(page.getByRole('heading', { name: 'Sign in to the admin panel' })).toBeVisible();
+
+    // A link that is dead from the start does not ask for a password first.
+    await page.unroute('**/api/password/check?**');
+    await page.goto(link);
+    await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+    await expect(password).toHaveCount(0);
+});
+
 test('speaks the language picked, and remembers', async ({ page }) => {
     await signIn(page, accounts.viewer);
     await page.getByRole('button', { name: 'Account' }).first().click();

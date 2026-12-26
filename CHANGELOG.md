@@ -19,6 +19,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 **Fixed**
 
+- Picking more pictures than a `Media` field or a `File` field with `Multiple` has room for says so until the next pick. The words went away as soon as the ones that fit were uploaded, so the rest seemed lost without a reason.
 - The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.
 - "Sign in as" and "Back to my account", pressed while a page is still loading, no longer end on the sign-in page. An answer that was still on its way wrote the old session's cookie back. The panel now drops such requests and asks them again; a `GET` a component of yours sends with `Admin.request` may reach your app twice then.
 

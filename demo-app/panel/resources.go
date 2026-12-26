@@ -246,6 +246,16 @@ func (Categories) Form() []field.Field {
 	return []field.Field{
 		field.Text("name").Label("Category").Required().Max(80).Unique("categories", "name"),
 		field.Color("color").Label("Color").Help("Used in badges and charts."),
+		field.Media("pictures").Label("Pictures").Image().Multiple(4).MaxKB(4096).Disk("public"),
+	}
+}
+
+func (Categories) Detail() []column.Column {
+	return []column.Column{
+		column.Text("name").Label("Category"),
+		column.Color("color").Label("Color"),
+		column.Date("created_at").Label("Added"),
+		column.Media("pictures").Label("Pictures"),
 	}
 }
 

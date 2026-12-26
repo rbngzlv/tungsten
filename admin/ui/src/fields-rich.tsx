@@ -61,7 +61,6 @@ export function Gallery({ field, id, value, onChange, invalid, describedBy, path
             return done;
         },
         onSuccess: (done) => {
-            setError(undefined);
             setSeen((s) => ({ ...s, ...Object.fromEntries(done.map((d) => [d.path, d.url])) }));
             onChange([...files, ...done.map((d) => d.path)]);
         },
@@ -78,7 +77,8 @@ export function Gallery({ field, id, value, onChange, invalid, describedBy, path
     const pick = (list: FileList | null) => {
         if (!list?.length) return;
         const chosen = [...list].slice(0, Math.max(0, room));
-        if (chosen.length < list.length) setError(t.rule('max_items', field.max_files));
+        // Said until the next pick: the upload of those that fit must not take it away.
+        setError(chosen.length < list.length ? t.itemsFull(field.max_files!) : undefined);
         if (chosen.length) upload.mutate(chosen);
     };
 

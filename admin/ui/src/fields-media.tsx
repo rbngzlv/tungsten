@@ -54,7 +54,6 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
             return done;
         },
         onSuccess: (done) => {
-            setError(undefined);
             // A single-file field replaces its file.
             onChange(limit === 1 ? done.slice(0, 1) : [...items, ...done]);
         },
@@ -68,7 +67,8 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
         if (!list?.length) return;
         const max = limit === 1 ? 1 : Math.max(0, room);
         const chosen = [...list].slice(0, max);
-        if (chosen.length < list.length) setError(t.rule('max_items', limit));
+        // Said until the next pick: the upload of those that fit must not take it away.
+        setError(chosen.length < list.length ? t.itemsFull(limit) : undefined);
         if (chosen.length) upload.mutate(chosen);
     };
     const move = (i: number, by: number) => {

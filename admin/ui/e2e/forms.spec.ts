@@ -273,6 +273,48 @@ test('a file that is not what its name says is refused', async ({ page }) => {
     await expect(page.getByText('Drop an image here, or choose one')).toBeVisible();
 });
 
+test('pictures of the media library keep their order and what they show', async ({ page }) => {
+    const name = unique('Pictured');
+    await page.goto('r/categories/create');
+    await field(page, 'name').fill(name);
+    const files = field(page, 'pictures');
+    const chosen = page.locator('main form input[type=file]');
+    const alt = (file: string) => files.getByLabel(`Description of ${file}`);
+    const order = () => files.getByRole('textbox').evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value));
+
+    await chosen.setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('<script>alert(1)</script>') });
+    await expect(files.getByRole('alert')).toBeVisible();
+    await chosen.setInputFiles([picture('one.png'), picture('two.png', 48), picture('three.png', 64)]);
+    await expect(files.getByText('3 of 4')).toBeVisible();
+    await expect(files.getByRole('alert')).toHaveCount(0);
+    // Two more than there is room for: the first of them is taken.
+    await chosen.setInputFiles([picture('four.png'), picture('five.png')]);
+    await expect(files.getByText('4 of 4')).toBeVisible();
+    await expect(files.getByRole('alert')).toHaveText('At most 4');
+    await expect(files.getByRole('button', { name: 'Drop pictures here, or click to choose' })).toHaveCount(0);
+
+    for (const file of ['one', 'two', 'three', 'four']) await alt(`${file}.png`).fill(`Picture ${file}`);
+    await files.getByRole('button', { name: 'Remove two.png' }).click();
+    await files.getByRole('listitem').filter({ has: page.getByLabel('Description of three.png') }).getByRole('button', { name: 'Move left' }).click();
+    expect(await order()).toEqual(['Picture three', 'Picture one', 'Picture four']);
+    await save(page);
+
+    // The record's page shows them in that order, each with its words.
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    const pictures = shown(page, 'Pictures').getByRole('img');
+    await expect(pictures).toHaveCount(3);
+    expect(await pictures.evaluateAll((all) => all.map((one) => one.getAttribute('alt')))).toEqual(['Picture three', 'Picture one', 'Picture four']);
+
+    await page.goto(`${page.url()}/edit`);
+    await expect(files.getByText('3 of 4')).toBeVisible();
+    expect(await order()).toEqual(['Picture three', 'Picture one', 'Picture four']);
+    await files.getByRole('listitem').first().getByRole('button', { name: 'Move right' }).click();
+    await save(page);
+    await toast(page, 'Saved.');
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    expect(await pictures.evaluateAll((all) => all.map((one) => one.getAttribute('alt')))).toEqual(['Picture one', 'Picture three', 'Picture four']);
+});
+
 test('a refusal without a field of its own, and a failed server, show above the form', async ({ page, problems }) => {
     await page.goto('r/categories/create');
     const name = unique('Refused');
