@@ -319,6 +319,58 @@ test('signs in as a user and comes back', async ({ page }) => {
     await expect(banner).toHaveCount(0);
 });
 
+// Every answer writes the session cookie. One that was under way when the
+// session got its new ID must not write the old one back.
+test('becomes a user and comes back while the page is still loading', async ({ page }) => {
+    // late keeps the answers to the reads asked before the write at url is
+    // answered until a moment later, and the next page until they arrived.
+    const late = async (url: string) => {
+        const waiting: Promise<unknown>[] = [];
+        let over = false;
+        const written = page.waitForResponse((res) => res.url().endsWith(url)).then(() => {
+            over = true;
+            return page.waitForTimeout(300);
+        });
+        await page.unrouteAll();
+        await page.route('**/api/**', async (route) => {
+            if (over || route.request().method() !== 'GET') return route.continue();
+            const res = await route.fetch();
+            const arrived = written.then(() => route.fulfill({ response: res })).catch(() => {}); // or nobody waits for it any more
+            waiting.push(arrived);
+            await arrived;
+        });
+        await page.route('**/admin', async (route) => {
+            await written;
+            await Promise.all(waiting);
+            await route.continue();
+        });
+        return () => expect.poll(() => waiting.length).toBeGreaterThan(0);
+    };
+
+    const email = await newUser(page);
+    await page.waitForLoadState('networkidle');
+    let loading = await late('/actions/impersonate');
+    await page.goto(`r/users?search=${encodeURIComponent(email)}`);
+    await rows(page).getByRole('button', { name: 'Row actions' }).click();
+    await page.getByRole('menuitem', { name: 'Sign in as' }).click();
+    await loading();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign in as' }).click();
+    const back = page.getByRole('button', { name: 'Back to my account' });
+    await expect(back).toBeVisible();
+    await page.reload();
+    await expect(back).toBeVisible();
+    await page.waitForLoadState('networkidle');
+
+    loading = await late('/impersonate/stop');
+    await page.goto('r/companies');
+    await loading();
+    await back.click();
+    await expect(menu(page).getByText('Users')).toBeVisible();
+    await page.reload();
+    await expect(menu(page).getByText('Users')).toBeVisible();
+    await expect(back).toHaveCount(0);
+});
+
 test('on a phone the menu is a picker', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('login');

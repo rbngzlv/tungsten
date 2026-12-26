@@ -1,5 +1,6 @@
 // Types and fetchers for the panel's JSON API (see admin/http.go).
 
+import { askAgain, changeSession, read } from './reads';
 import { t } from './i18n';
 import { setParent, type ParentRef } from './parent';
 import { wording } from './wording';
@@ -265,7 +266,7 @@ export const runPageForm = (path: string, slug: string, form: string, values: Re
     request<{ message: string; redirect?: string; reveal?: string; note?: string }>('POST', `${path}/api/pages/${encodeURIComponent(slug)}/forms/${encodeURIComponent(form)}`, values);
 
 // pressBanner POSTs a banner's button; its answer may name where to go.
-export const pressBanner = (url: string) => request<{ redirect?: string }>('POST', url, {});
+export const pressBanner = (url: string) => changeSession(() => request<{ redirect?: string }>('POST', url, {}));
 
 export interface ActivityEntry {
     id: number;
@@ -347,6 +348,14 @@ const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token
 // background marks a request the panel sends by itself, such as the bell's
 // poll: it does not keep an idle user signed in (Config.IdleTimeout).
 export async function request<T>(method: string, url: string, body?: unknown, background = false): Promise<T> {
+    if (method === 'GET') return read((signal) => send<T>(method, url, body, background, signal));
+    const answer = await send<T>(method, url, body, background);
+    // Where an answer sends the browser, it may be as somebody else.
+    if ((answer as { redirect?: string } | undefined)?.redirect) askAgain();
+    return answer;
+}
+
+async function send<T>(method: string, url: string, body: unknown, background: boolean, signal?: AbortSignal): Promise<T> {
     // A FormData body (a file) sets its own content type.
     const form = body instanceof FormData;
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -358,6 +367,7 @@ export async function request<T>(method: string, url: string, body?: unknown, ba
         method,
         headers,
         credentials: 'same-origin',
+        signal,
         body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
 

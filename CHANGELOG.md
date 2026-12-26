@@ -14,6 +14,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Fixed**
 
 - The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.
+- "Sign in as" and "Back to my account", pressed while a page is still loading, no longer end on the sign-in page. An answer that was still on its way wrote the old session's cookie back. The panel now drops such requests and asks them again; a `GET` a component of yours sends with `Admin.request` may reach your app twice then.
 
 ## plugins/calendar/v0.1.0-alpha.7 (2026-12-25)
 

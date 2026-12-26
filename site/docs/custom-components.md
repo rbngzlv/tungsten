@@ -58,7 +58,7 @@ Anything else in them is the panel's own way of drawing its built-in parts, and 
 | | |
 | --- | --- |
 | `path` | The panel's path, such as `/admin` |
-| `request(method, url, body?)` | A JSON request to the app, with the session's CSRF token on a write; it resolves to the answer and rejects with the panel's message (an expired session says so) |
+| `request(method, url, body?)` | A JSON request to the app, with the session's CSRF token on a write; it resolves to the answer and rejects with the panel's message (an expired session says so). A `GET` may be sent twice, when signing in as another user interrupts it, so let it only read |
 | `navigate(url)` | Moves to a page of the panel without reloading it, as its own links do |
 | `notify(message)` | Shows the panel's notice at the bottom of the screen |
 

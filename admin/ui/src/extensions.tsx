@@ -114,7 +114,8 @@ export function setHost(h: Host) {
 //	Admin.request('GET', `${Admin.path}/plugins/calendar/events?from=…`)
 //
 // request sends the session's CSRF token on a write and rejects with an
-// error whose message is the panel's (an expired session says so).
+// error whose message is the panel's (an expired session says so). A GET may
+// be sent twice (see reads.ts).
 export function installAdmin(locale: string, path: string) {
     window.Admin = Object.freeze({
         version: 2,
