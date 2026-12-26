@@ -187,6 +187,22 @@ test('numbers that do not load say so, and load again', async ({ page }) => {
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a widget that failed says so in its place, beside the others', async ({ page }) => {
+    await page.route('**/api/widgets', (route) => route.fulfill({ json: { widgets: [
+        { type: 'stat', label: 'Orders', data: { value: 12 } },
+        { type: 'stat', label: 'Open amount', data: null, failed: true },
+        { type: 'line', label: 'Sales by week', description: 'Without tax', data: null, failed: true },
+        { type: 'custom', label: '', component: 'nothing', data: null, failed: true },
+    ] } }));
+    await page.goto('');
+    const card = (name: string) => page.locator('main section').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    await expect(card('Orders')).toContainText('12');
+    await expect(card('Open amount')).toContainText('This part could not be loaded.');
+    await expect(card('Sales by week')).toContainText('Without tax');
+    await expect(card('Sales by week')).toContainText('This part could not be loaded.');
+    await expect(page.getByText('This part could not be loaded.')).toHaveCount(3);
+});
+
 test('a bar chart of names writes every one, aslant when they do not fit', async ({ page }) => {
     const labels = ['Amsterdam', 'Berlin', 'Lisbon', 'London', 'Madrid', 'Paris', 'Prague', 'Vienna', 'Copenhagen', 'Barcelona'];
     await page.route('**/api/widgets', (route) => route.fulfill({ json: { widgets: [{ type: 'bar', label: 'By city', half: true, data: { labels, values: [5, 4, 3, 2, 2, 1, 1, 1, 1, 1] } }] } }));

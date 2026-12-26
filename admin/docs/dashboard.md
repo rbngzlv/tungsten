@@ -77,7 +77,7 @@ A chart takes up to six series (`widget.MaxSeries`), and each has a value for ev
 | `.CacheFor(time.Minute)` | Keeps the value per user and tenant for that long |
 | `.VisibleTo(fn)` | Only for users `fn` allows. With [roles](roles.md) on, a widget without it is the Super role's; `admin.CanView("orders")` shows it to roles that may view orders |
 
-A widget whose function fails is left out and logged; the others still show. A widget written in Go, the ready-made ones included, is computed on every load; give `CacheFor` to one that counts a large table or calls something slow. The widgets of [dashboards built in the panel](user-dashboards.md) are cached for a minute.
+A widget whose function fails keeps its place, says that it could not be loaded, and is logged with the reason; the others show as always. One that returns `auth.Deny(...)` is left out for that user; `VisibleTo` says it before the function runs. A widget written in Go, the ready-made ones included, is computed on every load; give `CacheFor` to one that counts a large table or calls something slow. The widgets of [dashboards built in the panel](user-dashboards.md) are cached for a minute.
 
 ## Under tenancy
 

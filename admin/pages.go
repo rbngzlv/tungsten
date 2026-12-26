@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -154,7 +155,7 @@ func (p *Panel) pageAllowed(r *web.Request, pg page.Page) error {
 
 type blockData struct {
 	def.Block
-	Widgets []widgetData     `json:"widgets,omitempty"`
+	Widgets []*widgetData    `json:"widgets,omitempty"`
 	Text    string           `json:"text,omitempty"`
 	Columns []def.Column     `json:"columns,omitempty"`
 	Rows    []map[string]any `json:"rows,omitempty"`
@@ -270,7 +271,8 @@ func (p *Panel) runPageForm(r *web.Request) *web.Response {
 }
 
 // widgetsData runs each widget; a failing one is logged and marked failed.
-func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
+// One whose function refuses the user (auth.Deny) is not theirs to know of.
+func widgetsData(r *web.Request, widgets []widget.Widget) []*widgetData {
 	// The widgets run side by side: the dashboard waits for the slowest,
 	// not for all of them in turn.
 	var shown []widget.Widget
@@ -284,7 +286,7 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 		}
 		shown = append(shown, w)
 	}
-	out := make([]widgetData, len(shown))
+	out := make([]*widgetData, len(shown))
 	var wg sync.WaitGroup
 	for i, w := range shown {
 		wg.Go(func() {
@@ -295,16 +297,19 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 				data, err = widgetValue(r, i, w)
 				return err
 			})
-			if err != nil {
-				slog.ErrorContext(r, "admin: widget failed", append([]any{"widget", widgetDef(w).Label, "error", err}, stackOf(err)...)...)
-				out[i] = widgetData{Widget: about, Failed: true}
+			if _, refused := errors.AsType[*auth.Denial](err); refused {
 				return
 			}
-			out[i] = widgetData{Widget: about, Data: data}
+			if err != nil {
+				slog.ErrorContext(r, "admin: widget failed", append([]any{"widget", widgetDef(w).Label, "error", err}, stackOf(err)...)...)
+				out[i] = &widgetData{Widget: about, Failed: true}
+				return
+			}
+			out[i] = &widgetData{Widget: about, Data: data}
 		})
 	}
 	wg.Wait()
-	return out
+	return slices.DeleteFunc(out, func(w *widgetData) bool { return w == nil })
 }
 
 // widgetValue runs a widget, or takes its kept value when it has CacheFor:

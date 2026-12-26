@@ -14,7 +14,8 @@ import (
 type widgetData struct {
 	def.Widget
 	Data any `json:"data"`
-	// Failed hides one broken widget instead of failing the dashboard.
+	// Failed marks a broken widget, which says so in its place while the
+	// others show.
 	Failed bool `json:"failed,omitempty"`
 }
 

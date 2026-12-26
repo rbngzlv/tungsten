@@ -63,18 +63,19 @@ export function PartFailed({ onRetry }: { onRetry: () => void }) {
     );
 }
 
-// WidgetGrid lays out stats in a row of tiles, then charts below them.
+// WidgetGrid lays out stats in a row of tiles, then charts below them. One
+// whose data failed keeps its place and says so: a number that went missing
+// without a word looks like one the page never had.
 export function WidgetGrid({ widgets, className = '' }: { widgets: WidgetData[]; className?: string }) {
-    const list = widgets.filter((w) => !w.failed);
-    if (list.length === 0) return null;
+    if (widgets.length === 0) return null;
 
-    const stats = list.filter((w) => w.type === 'stat');
-    const charts = list.filter((w) => w.type !== 'stat');
+    const stats = widgets.filter((w) => w.type === 'stat');
+    const charts = widgets.filter((w) => w.type !== 'stat');
     return (
         <div className={`flex flex-col gap-5 ${className}`}>
             {stats.length > 0 && (
                 <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))]">
-                    {stats.map((w, i) => <StatTile key={i} widget={w} data={w.data as StatData} />)}
+                    {stats.map((w, i) => (w.failed ? <FailedTile key={i} widget={w} /> : <StatTile key={i} widget={w} data={w.data as StatData} />))}
                 </div>
             )}
             {charts.length > 0 && (
@@ -88,7 +89,7 @@ export function WidgetGrid({ widgets, className = '' }: { widgets: WidgetData[];
                             {w.description && <p className="mt-0.5 text-sm text-ink-muted">{w.description}</p>}
                             {/* A chart fits its width; an app's own component may not, and scrolls. */}
                             <div className={`mt-4 ${w.type === 'custom' ? 'overflow-x-auto' : ''}`}>
-                                {w.type === 'custom' ? <CustomWidget widget={w} /> : w.type === 'line' ? <LineChart data={w.data as ChartData} label={w.label} currency={w.currency} /> : <BarChart data={w.data as ChartData} label={w.label} currency={w.currency} />}
+                                {w.failed ? <p className="text-sm text-ink-muted">{t.blockFailed}</p> : w.type === 'custom' ? <CustomWidget widget={w} /> : w.type === 'line' ? <LineChart data={w.data as ChartData} label={w.label} currency={w.currency} /> : <BarChart data={w.data as ChartData} label={w.label} currency={w.currency} />}
                             </div>
                         </section>
                     ))}
@@ -108,6 +109,15 @@ function CustomWidget({ widget }: { widget: WidgetData }) {
         <Boundary name={widget.component!} fallback={missing}>
             <Custom data={widget.data} widget={widget} />
         </Boundary>
+    );
+}
+
+function FailedTile({ widget }: { widget: WidgetData }) {
+    return (
+        <section className="adm-card rounded-xl border border-line bg-surface shadow-card p-5">
+            <h2 className="text-sm text-ink-muted">{widget.label}</h2>
+            <p className="mt-2 text-sm">{t.blockFailed}</p>
+        </section>
     );
 }
 

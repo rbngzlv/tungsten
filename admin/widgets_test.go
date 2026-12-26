@@ -7,6 +7,7 @@ import (
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -27,6 +28,8 @@ func TestWidgets(t *testing.T) {
 				widget.TableCount("Companies", "companies"),
 				widget.TableCountPerDay("New companies", "companies", "created_at", 7).Half(),
 				widget.Bar("Broken", func(*web.Request) (widget.Chart, error) { return widget.Chart{}, errors.New("boom") }),
+				widget.NewStat("Not yours", func(*web.Request) (widget.Stat, error) { return widget.Stat{}, auth.Deny("No.") }),
+				widget.NewStat("Panics", func(*web.Request) (widget.Stat, error) { panic("boom") }),
 			}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
@@ -52,7 +55,13 @@ func TestWidgets(t *testing.T) {
 		AssertJSONCount("widgets.1.data.values", 7).
 		AssertJSONPath("widgets.1.data.values.6", 1).
 		AssertJSONPath("widgets.1.data.values.5", 2).
-		AssertJSONPath("widgets.2.failed", true)
+		AssertJSONPath("widgets.2.failed", true).
+		AssertJSONPath("widgets.2.label", "Broken").
+		// A refusal is not a failure: the user does not learn of the widget.
+		AssertJSONCount("widgets", 4).
+		AssertJSONPath("widgets.3.label", "Panics").
+		AssertJSONPath("widgets.3.failed", true).
+		AssertDontSee("boom")
 }
 
 // countingApp is a panel with the ready-made counts of its companies, at now,
