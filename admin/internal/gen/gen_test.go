@@ -207,6 +207,8 @@ func TestPlural(t *testing.T) {
 	for in, want := range map[string]string{
 		"Company": "Companies", "Category": "Categories", "Post": "Posts", "Box": "Boxes",
 		"Day": "Days", "Status": "Statuses", "Match": "Matches", "company": "companies", "FAQ": "FAQS",
+		// The table's name, or a Unique rule asks a table that is not there.
+		"Person": "People", "Feedback": "Feedback", "order_item": "order_items",
 	} {
 		if got := Plural(in); got != want {
 			t.Errorf("Plural(%q) = %q, want %q", in, got, want)

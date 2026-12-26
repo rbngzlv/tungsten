@@ -26,6 +26,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Fixed**
 
 - Laravel for Go now counts sign-ins as well, five a minute, your app's own form and the panel's together. Over that, the panel says how long to wait; it said that the email or password was wrong.
+- The installer and `admin:resource` name a resource after the model's table where the plural is irregular: `people` for `Person`, `children` for `Child`. They wrote `persons`, and the rule that an email is unique then asked a table that does not exist. A resource written before keeps its name; if its `Unique` names a table you do not have, correct it there.
 - Picking more pictures than a `Media` field or a `File` field with `Multiple` has room for says so until the next pick. The words went away as soon as the ones that fit were uploaded, so the rest seemed lost without a reason.
 - The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.
 - "Sign in as" and "Back to my account", pressed while a page is still loading, no longer end on the sign-in page. An answer that was still on its way wrote the old session's cookie back. The panel now drops such requests and asks them again; a `GET` a component of yours sends with `Admin.request` may reach your app twice then.

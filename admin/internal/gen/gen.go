@@ -21,6 +21,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"go.laravel.com/str"
+
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -491,26 +493,10 @@ func isInt(t string) bool {
 	return false
 }
 
-// Plural makes a simple English plural, enough for resource names:
-// Company → Companies, Category → Categories, Box → Boxes, Post → Posts.
-func Plural(s string) string {
-	lower := strings.ToLower(s)
-	switch {
-	case strings.HasSuffix(lower, "y") && len(s) > 1 && !strings.ContainsRune("aeiou", rune(lower[len(lower)-2])):
-		return s[:len(s)-1] + matchCase(s, "ies")
-	case strings.HasSuffix(lower, "s"), strings.HasSuffix(lower, "x"), strings.HasSuffix(lower, "z"),
-		strings.HasSuffix(lower, "ch"), strings.HasSuffix(lower, "sh"):
-		return s + matchCase(s, "es")
-	}
-	return s + matchCase(s, "s")
-}
-
-func matchCase(s, suffix string) string {
-	if r := []rune(s); len(r) > 1 && unicode.IsUpper(r[len(r)-1]) && unicode.IsUpper(r[len(r)-2]) {
-		return strings.ToUpper(suffix)
-	}
-	return suffix
-}
+// Plural is a resource's name for a model's: Company → Companies. It is
+// Laravel for Go's plural, which names the model's table too: Person →
+// People, Feedback → Feedback.
+func Plural(s string) string { return str.Plural(s) }
 
 func humanize(snake string) string {
 	s := strings.ReplaceAll(snake, "_", " ")
