@@ -263,6 +263,20 @@ func (p *Panel) login(r *web.Request) *web.Response {
 	}
 
 	twoStep, err := p.signIn(r, email, password, remember)
+	if wait := lg.ToldToWait(err); wait > 0 {
+		// Laravel's own limit, which the app's sign-in form fills too. The
+		// password was not looked at, so it counts as no guess here.
+		for _, b := range buckets {
+			if b.cleared {
+				err = errors.Join(err, lg.GiveBack(r, b.key, b.limit))
+			}
+		}
+		if err := notWrong(); err != nil {
+			return web.Fail(err)
+		}
+		errs.add("email", "throttled", wait)
+		return invalid(errs)
+	}
 	if err != nil {
 		if _, failed := errors.AsType[*web.InputError](err); failed {
 			for _, b := range buckets {
@@ -293,16 +307,25 @@ func (p *Panel) login(r *web.Request) *web.Response {
 		return lg.JSON(map[string]bool{"two_factor": true})
 	}
 
-	// A valid account without panel access is signed out again, so a
-	// customer's login cannot linger in the admin's session cookie.
+	return p.letIn(r, email, body)
+}
+
+// letIn answers a sign-in that has shown all it owes. A valid account
+// without panel access is signed out again, so a customer's login cannot
+// linger in the admin's session cookie. email is what was typed, or "" for
+// who signed in elsewhere and was only asked for a code here.
+func (p *Panel) letIn(r *web.Request, email string, body map[string]any) *web.Response {
 	if err := p.access(r); err != nil {
 		lg.EndSession(r)
 		return p.noAccess(r)
 	}
-
-	p.markDemo(r, email)
 	p.markActive(r)
-	return p.rememberDevice(r, lg.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)}), email)
+	res := lg.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)})
+	if email == "" {
+		return res
+	}
+	p.markDemo(r, email)
+	return p.rememberDevice(r, res, email)
 }
 
 // signIn checks the password and signs in, or, for a user with two-factor
@@ -311,17 +334,25 @@ func (p *Panel) signIn(r *web.Request, email, password string, remember bool) (t
 	// A code shown in this session before was someone else's sign-in: an
 	// impersonation started from this one must not count it.
 	r.Session().Forget(passedKey)
+	r.Session().Forget(appCodeKey)
 	if p.cfg.TwoFactor == nil {
-		return false, lg.Attempt(r, email, password, remember)
+		err = lg.Attempt(r, email, password, remember)
+	} else {
+		r.Session().Forget(pendingKey)
+		twoStep, err = p.beginTwoFactor(r, email, password, remember)
 	}
-	r.Session().Forget(pendingKey)
-	return p.beginTwoFactor(r, email, password, remember)
+	if errors.Is(err, lg.ErrOwesCode) {
+		r.Session().Put(appCodeKey, email)
+		return true, nil
+	}
+	return twoStep, err
 }
 
 func (p *Panel) logout(r *web.Request) *web.Response {
 	// A sign-in waiting for its code ends too.
-	if p.cfg.TwoFactor != nil && r.HasSession() {
+	if r.HasSession() {
 		r.Session().Forget(pendingKey)
+		r.Session().Forget(appCodeKey)
 	}
 	if auth.ID(r) != "" {
 		if err := lg.Logout(r); err != nil {

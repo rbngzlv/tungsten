@@ -53,7 +53,7 @@ func Options() laravel.Options {
 			// proxy that calls the app: without it every visitor has the
 			// proxy's address, and they use up each other's rate limits.
 			if os.Getenv("TRUST_PROXY") == "true" {
-				m.Proxies = []string{"*"}
+				m.TrustedProxies = []string{"*"}
 			}
 		},
 		Views: resources.Views,

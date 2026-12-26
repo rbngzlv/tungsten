@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"reflect"
+	"strconv"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/cache"
@@ -29,10 +31,39 @@ func HasAuth(r *web.Request) (ok bool) {
 	return true
 }
 
+// ErrOwesCode answers a right password of a user who turned on Laravel for
+// Go's own two-factor sign-in. Nobody is signed in yet: CompleteCode does
+// that, with the code.
+var ErrOwesCode = auth.ErrTwoFactorRequired
+
 // Attempt checks email and password against the app's users and signs the
-// user in: an *web.InputError when they do not match.
+// user in: an *web.InputError when they do not match, ErrOwesCode when a
+// code is still to come.
 func Attempt(r *web.Request, email, password string, remember bool) error {
 	return auth.Attempt(r, email, password, remember)
+}
+
+// LoginAfterPassword signs in a user whose password was right, or answers
+// ErrOwesCode.
+func LoginAfterPassword[U auth.Authenticatable](r *web.Request, user *U, remember bool) error {
+	return auth.LoginWithTwoFactor(r, user, remember)
+}
+
+// CompleteCode ends a sign-in that ErrOwesCode began, with a code of the
+// user's app or a recovery code: an *web.InputError when it is not right,
+// auth.ErrUnauthenticated when the sign-in waited too long.
+func CompleteCode(r *web.Request, code string) error { return auth.CompleteTwoFactorChallenge(r, code) }
+
+// ToldToWait is how many seconds err says to wait when it is one of Laravel
+// for Go's own limits on sign-ins and codes, else 0. It is also an
+// *web.InputError, like a wrong password, so ask this first.
+func ToldToWait(err error) int {
+	e, ok := errors.AsType[*web.Error](err)
+	if !ok || e.Status != http.StatusTooManyRequests {
+		return 0
+	}
+	wait, _ := strconv.Atoi(e.Header.Get("Retry-After"))
+	return max(wait, 1)
 }
 
 // Login signs user in without a password, once another proof was given.

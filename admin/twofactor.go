@@ -41,7 +41,9 @@ type TwoFactors struct {
 	validate func(r *web.Request, email, password string) (id, proof string, err error)
 	// proof is the user's digest now, or "" when they are gone.
 	proof func(r *web.Request, id string) (string, error)
-	login func(r *web.Request, id string, remember bool) error
+	// login signs the user in. Without a code shown here, one who turned on
+	// Laravel's own two-factor sign-in owes that one: lg.ErrOwesCode.
+	login func(r *web.Request, id string, remember, coded bool) error
 }
 
 // TwoFactor turns on two-factor sign-in for T, the app's user model, which
@@ -65,7 +67,7 @@ func TwoFactor[T auth.Authenticatable]() *TwoFactors {
 			}
 			return passwordProof(rows[0]), nil
 		},
-		login: func(r *web.Request, id string, remember bool) error {
+		login: func(r *web.Request, id string, remember, coded bool) error {
 			rows, err := model.Query[T]().WhereEq("id", id).Limit(1).Get(r)
 			if err != nil {
 				return err
@@ -73,7 +75,10 @@ func TwoFactor[T auth.Authenticatable]() *TwoFactors {
 			if len(rows) == 0 {
 				return errors.New("admin: the signing-in user is gone")
 			}
-			return lg.Login(r, &rows[0], remember)
+			if coded {
+				return lg.Login(r, &rows[0], remember)
+			}
+			return lg.LoginAfterPassword(r, &rows[0], remember)
 		},
 	}
 }
@@ -116,6 +121,10 @@ const (
 	// and waits for its code.
 	pendingKey = "admin.two_factor"
 	pendingFor = 5 * time.Minute
+	// appCodeKey holds, in the session, the email of a sign-in that passed
+	// the password and waits for the code of Laravel for Go's own two-factor
+	// sign-in, which the app offers its users. Laravel keeps the rest.
+	appCodeKey = "admin.app_code"
 )
 
 // codeLimit is how many wrong codes one pending sign-in may try per minute;
@@ -130,8 +139,6 @@ var (
 // turned two-factor on) in it.
 const passedKey = "admin.two_factor_passed"
 
-// needsCode reports whether the signed-in user has two-factor on but this
-// session never showed a code: they signed in some other way.
 // PassedTwoFactor counts the session's current user as having shown a
 // code, for code that switches the session from one user to another on
 // another proof: an impersonation, or the return to the user who started
@@ -150,6 +157,8 @@ func PassedTwoFactor(r *web.Request) {
 	r.Session().Put(passedKey, id)
 }
 
+// needsCode reports whether the signed-in user has two-factor on but this
+// session never showed a code: they signed in some other way.
 func (p *Panel) needsCode(r *web.Request) (bool, error) {
 	id := auth.ID(r)
 	if p.cfg.TwoFactor == nil || id == "" || !r.HasSession() {
@@ -288,17 +297,62 @@ func (p *Panel) beginTwoFactor(r *web.Request, email, password string, remember 
 		return false, err
 	}
 	if row == nil || row.ConfirmedAt == nil {
-		return false, p.cfg.TwoFactor.login(r, id, remember)
+		return false, p.cfg.TwoFactor.login(r, id, remember, false)
 	}
 	r.Session().Put(pendingKey, pendingLogin{ID: id, Email: email, Remember: remember, Until: date.Now(r).Add(pendingFor).Unix(), Proof: proof})
 	return true, nil
 }
 
+// signInAgain answers a code whose sign-in is no longer waiting for it.
+func signInAgain(r *web.Request) *web.Response {
+	return lg.JSON(map[string]string{"message": tell(r, "Sign in again."), "restart": "1"}).WithStatus(http.StatusUnprocessableEntity)
+}
+
+// loginAppCode is loginTwoFactor for a user who turned on Laravel for Go's
+// own two-factor sign-in, in the app: Laravel knows who waits, checks the
+// code, limits the guesses and signs them in.
+func (p *Panel) loginAppCode(r *web.Request, email string) *web.Response {
+	body, bad := readBody(r)
+	if bad != nil {
+		return bad
+	}
+	field := "code"
+	code, _ := body["code"].(string)
+	if recovery, _ := body["recovery_code"].(string); recovery != "" {
+		field, code = "recovery_code", recovery
+	}
+	if err := lg.CompleteCode(r, code); err != nil {
+		errs := fieldErrors{}
+		if wait := lg.ToldToWait(err); wait > 0 {
+			errs.add(field, "throttled", wait)
+			return invalid(errs)
+		}
+		if _, wrong := errors.AsType[*web.InputError](err); wrong {
+			errs.add(field, "two_factor", nil)
+			return invalid(errs)
+		}
+		if errors.Is(err, auth.ErrUnauthenticated) {
+			r.Session().Forget(appCodeKey)
+			return signInAgain(r)
+		}
+		return web.Fail(err)
+	}
+	r.Session().Forget(appCodeKey)
+	r.Session().Put(passedKey, auth.ID(r))
+	return p.letIn(r, email, body)
+}
+
 // loginTwoFactor answers POST {path}/api/login/two-factor with {"code"} or
 // {"recovery_code"}: the second step of a sign-in the password started.
 func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
-	if resp := p.twoFactorOn(); resp != nil {
-		return resp
+	if !lg.HasAuth(r) || !r.HasSession() {
+		return web.Fail(lg.ErrNoAuth)
+	}
+	if email, ok := r.Session().Value[string](appCodeKey); ok {
+		return p.loginAppCode(r, email)
+	}
+	if p.cfg.TwoFactor == nil {
+		return signInAgain(r)
 	}
 	pending, ok := r.Session().Value[pendingLogin](pendingKey)
 	ok = ok && pending.ID != "" && date.Now(r).Unix() <= pending.Until
@@ -311,7 +365,7 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 	}
 	if !ok {
 		r.Session().Forget(pendingKey)
-		return lg.JSON(map[string]string{"message": tell(r, "Sign in again."), "restart": "1"}).WithStatus(http.StatusUnprocessableEntity)
+		return signInAgain(r)
 	}
 	body, bad := readBody(r)
 	if bad != nil {
@@ -365,20 +419,11 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	r.Session().Forget(pendingKey)
-	if err := p.cfg.TwoFactor.login(r, pending.ID, pending.Remember); err != nil {
+	if err := p.cfg.TwoFactor.login(r, pending.ID, pending.Remember, true); err != nil {
 		return web.Fail(err)
 	}
 	r.Session().Put(passedKey, pending.ID)
-	if err := p.access(r); err != nil {
-		lg.EndSession(r)
-		return p.noAccess(r)
-	}
-	res := lg.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)})
-	if pending.Email == "" {
-		return res // signed in elsewhere, and only asked for the code here
-	}
-	p.markDemo(r, pending.Email)
-	return p.rememberDevice(r, res, pending.Email)
+	return p.letIn(r, pending.Email, body)
 }
 
 // spendCode checks a code or a recovery code for a user and uses it up:

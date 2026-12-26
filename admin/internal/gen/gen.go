@@ -245,6 +245,8 @@ func typeString(e ast.Expr) string {
 		return typeString(t.X) + "." + t.Sel.Name
 	case *ast.ArrayType:
 		return "[]" + typeString(t.Elt)
+	case *ast.IndexExpr: // a generic type, such as crypt.Encrypted[string]
+		return typeString(t.X) + "[" + typeString(t.Index) + "]"
 	}
 	return "?"
 }
@@ -428,7 +430,8 @@ func classify(f Field) kindOf {
 		return kindOf{}
 	case name == "created_at":
 		return kindOf{column: `column.Date(%q).Since().Sortable()`, filter: `filter.DateRange(%q)`}
-	case name == "updated_at" || name == "deleted_at" || name == "remember_token":
+	case name == "updated_at" || name == "deleted_at" || name == "remember_token",
+		strings.HasSuffix(typ, "[auth.TwoFactorCredentials]"): // Laravel's two-factor secret
 		return kindOf{}
 	case strings.HasSuffix(name, "_id") && isInt(typ):
 		related := Plural(strings.TrimSuffix(name, "_id"))

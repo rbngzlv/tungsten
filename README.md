@@ -11,7 +11,7 @@
 [![Nightly compatibility](https://github.com/tungstengo/tungsten/actions/workflows/compat.yml/badge.svg)](https://github.com/tungstengo/tungsten/actions/workflows/compat.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/tungstengo/tungsten/admin.svg)](https://pkg.go.dev/github.com/tungstengo/tungsten/admin)
 [![Go 1.27+](https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
-[![Laravel for Go v0.5](https://img.shields.io/badge/Laravel%20for%20Go-v0.5-FF2D20)](https://laravel.com/go)
+[![Laravel for Go v0.6](https://img.shields.io/badge/Laravel%20for%20Go-v0.6-FF2D20)](https://laravel.com/go)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model in a few lines of Go and get lists with search, filters and tabs, forms with validation, detail pages, bulk actions, exports, roles, two-factor sign-in and dashboards at `/admin`. The interface is a React app embedded in the package, so the panel needs no Node or build step: `go build` gives one binary with the panel inside.

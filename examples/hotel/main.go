@@ -42,7 +42,7 @@ func Options() laravel.Options {
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
 			if os.Getenv("TRUST_PROXY") == "true" {
-				m.Proxies = []string{"*"}
+				m.TrustedProxies = []string{"*"}
 			}
 		},
 		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver},

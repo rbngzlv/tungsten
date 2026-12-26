@@ -76,7 +76,7 @@ Serve the app over HTTPS only, with HSTS (`Strict-Transport-Security`) at the pr
 
 ## Behind a load balancer
 
-Trust your load balancer as the deployment guide shows (`m.Proxies`). The panel's rate limits count per visitor address, and without that every visitor has the load balancer's address, so one person's wrong passwords would lock out everyone; links the panel writes out, such as the MCP plugin's address, would also start with `http://`.
+Trust your load balancer as the deployment guide shows (`m.TrustedProxies`). The panel's rate limits count per visitor address, and without that every visitor has the load balancer's address, so one person's wrong passwords would lock out everyone; links the panel writes out, such as the MCP plugin's address, would also start with `http://`.
 
 The panel sends its own security headers, including a Content-Security-Policy with a per-request nonce ([Security](security.md)). If your proxy or CDN adds headers, let the panel's `Content-Security-Policy` through unchanged.
 

@@ -65,6 +65,20 @@ return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 | `action.Spec`, `Action.Spec()`, `Conditions()`, `Holds()`, `Fields()`, `Handler()` | gone: the panel's own reading of an action; `action.Handler`, `Input`, `Result`, `Values` and `Invalid` stay |
 | `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
 
+### Your app moves to Laravel for Go v0.6.0
+
+*Coming from alpha.46 or before.*
+
+The panel needs Laravel for Go v0.6.0 since alpha.47, so updating the panel updates your app as well. Three things to look at:
+
+- If `bootstrap/app.go` names your load balancer, `m.Proxies` is now `m.TrustedProxies`; the compiler finds it.
+- A few models without a `TableName` method now read another table, such as `feedback` instead of `feedbacks` for `Feedback`. The compiler does not see that: compare the names of your models with the list in Laravel's guide, and run `go run . admin:doctor`, which names a table that is not there.
+- `auth.Attempt` now allows five sign-ins a minute by itself. If your own sign-in form counts them too, that code can go.
+
+Laravel's [upgrade guide](https://github.com/laravel/go-framework/blob/v0.6.0/docs/upgrade.md#v0-6-0) lists every change.
+
+This version also brings [two-factor sign-in](https://laravel.com/go/docs/two-factor-authentication) of Laravel's own. The panel asks for its code; [Security](../security/#two-factor-sign-in) says which of the two to use.
+
 ### Your app moves to Laravel for Go v0.5.0
 
 *Coming from alpha.38 or before.*

@@ -1,6 +1,7 @@
 package gen
 
 import (
+	"go/parser"
 	"os"
 	"path/filepath"
 	"strings"
@@ -213,6 +214,16 @@ func TestPlural(t *testing.T) {
 	}
 }
 
+// typeOf is a field's type as FindModel reads it from the source.
+func typeOf(t *testing.T, src string) string {
+	t.Helper()
+	e, err := parser.ParseExpr(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return typeString(e)
+}
+
 // A user's email is unique and their password is asked for on create, at
 // least 8 characters; an edit left blank keeps the stored one.
 func TestUserResource(t *testing.T) {
@@ -220,10 +231,14 @@ func TestUserResource(t *testing.T) {
 		{Column: "name", GoType: "string"},
 		{Column: "email", GoType: "string"},
 		{Column: "password", GoType: "string"},
+		{Column: "two_factor", GoType: typeOf(t, "*crypt.Encrypted[auth.TwoFactorCredentials]")},
 	}}
 	src, err := Resource(m, Options{Package: "panel", ModelsImport: "app/models"})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.Contains(string(src), "two_factor") {
+		t.Errorf("Laravel's two-factor secret is no field of the panel:\n%s", src)
 	}
 	for _, want := range []string{
 		`field.Email("email").Required().Unique("users", "email")`,

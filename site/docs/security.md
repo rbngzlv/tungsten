@@ -34,6 +34,8 @@ c.TwoFactor = admin.TwoFactor[models.User]()
 
 Users turn it on from their Security page with any authenticator app and get recovery codes. Secrets are stored encrypted with your app's key; recovery codes only as HMACs keyed with it and bound to their user, so a leaked table cannot be searched offline. Wrong codes are limited to 5 a minute and 30 in a row at sign-in, then one every 48 minutes, and 5 a minute while turning it on; each code and recovery code works once.
 
+Laravel for Go has a [two-factor sign-in](https://laravel.com/go/docs/two-factor-authentication) of its own, for apps whose users turn it on outside the panel. The panel needs no setting for it: a user who has it on is asked for its code, or one of its recovery codes, at the panel's sign-in too, and Laravel's limits hold (5 codes a minute, ten minutes to enter one). Use one of the two. If your app has pages where users manage their account, take Laravel's and leave `Config.TwoFactor` out; if the panel is all they sign in to, `Config.TwoFactor` gives them the page to turn it on. With both, a user who turned on the panel's is asked for the panel's code, any other for Laravel's.
+
 If your app listens for wrong passwords: with this on, one typed at the panel's sign-in does not dispatch Laravel for Go's `auth.LoginFailed`, as the panel then checks the password apart from signing in, and the framework announces only the two together. A sign-in that succeeds still dispatches `auth.LoggedIn`.
 
 ## Password reset

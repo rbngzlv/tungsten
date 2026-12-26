@@ -44,7 +44,7 @@ func Options() laravel.Options {
 			// proxy that calls the app, so visitors' addresses and https
 			// links come through.
 			if os.Getenv("TRUST_PROXY") == "true" {
-				m.Proxies = []string{"*"}
+				m.TrustedProxies = []string{"*"}
 			}
 		},
 		Drivers:    []db.Driver{sqlite.Driver},

@@ -6,8 +6,14 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Security**
+
+- Laravel for Go v0.6.0 brings a two-factor sign-in of its own. In an app that offers it and has `Config.TwoFactor` as well, a user who had turned on Laravel's alone was let into the panel, and so into the app, with the password only. The panel now asks for Laravel's code. Apps on v0.5.0 are not affected, as it has no such sign-in.
+
 **Changed**
 
+- The panel and the official plugins need Laravel for Go v0.6.0. An app that names its load balancer writes `m.TrustedProxies` where it had `m.Proxies`, and a few models read another table by default: [Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-6-0).
+- A user who turned on Laravel's two-factor sign-in can use the panel without `Config.TwoFactor`: its sign-in asks for the code. They could not get in.
 - A dashboard widget whose function fails says "This part could not be loaded." in its place, on a page's `page.Widgets` too. It was left out, so a number could go missing without anyone noticing; the reason was, and is, in the log. A widget that hides itself by failing should return `auth.Deny(...)`, which leaves it out as before, or have a `VisibleTo`.
 - The backups plugin: in a panel without roles nobody may make or download a backup until the app says who with `backup.New().Can(...)`. Everyone the panel let in could, and a backup is the whole database, password hashes included. The page says what is missing, and the daily backup goes on. To keep it as it was, write `backup.New().Can(admin.Super)`. With roles on, or with a `Can`, nothing changes.
 - The impersonation plugin: in a panel without roles nobody may sign in as another user until the app says who with `Allow`. To keep it as it was, write `.Allow(func(r *web.Request, _ *models.User) error { return admin.Super(r) })`. With roles on, or with an `Allow`, nothing changes.
@@ -19,6 +25,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 **Fixed**
 
+- Laravel for Go now counts sign-ins as well, five a minute, your app's own form and the panel's together. Over that, the panel says how long to wait; it said that the email or password was wrong.
 - Picking more pictures than a `Media` field or a `File` field with `Multiple` has room for says so until the next pick. The words went away as soon as the ones that fit were uploaded, so the rest seemed lost without a reason.
 - The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.
 - "Sign in as" and "Back to my account", pressed while a page is still loading, no longer end on the sign-in page. An answer that was still on its way wrote the old session's cookie back. The panel now drops such requests and asks them again; a `GET` a component of yours sends with `Admin.request` may reach your app twice then.
