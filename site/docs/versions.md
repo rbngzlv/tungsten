@@ -15,7 +15,8 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.46` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.47` | v0.6.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.46` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.5.0. On v0.6.0 upgrade to the current alpha, which closes a security hole |
 | `admin/v0.1.0-alpha.45` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.44` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.43` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
@@ -48,13 +49,13 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Official plugin | Release | Needs the panel at least |
 | --- | --- | --- |
-| Queue monitor | `plugins/queue/v0.1.0-alpha.4` | `alpha.45` |
-| System health | `plugins/health/v0.1.0-alpha.4` | `alpha.44` |
-| Log viewer | `plugins/logs/v0.1.0-alpha.3` | `alpha.45` |
-| Backups | `plugins/backup/v0.1.0-alpha.7` | `alpha.44` |
-| Impersonation | `plugins/impersonate/v0.1.0-alpha.7` | `alpha.44` |
-| Calendar | `plugins/calendar/v0.1.0-alpha.7` | `alpha.44` |
-| AI assistants | `plugins/mcp/v0.1.0-alpha.3` | `alpha.42` |
+| Queue monitor | `plugins/queue/v0.1.0-alpha.5` | `alpha.45` |
+| System health | `plugins/health/v0.1.0-alpha.5` | `alpha.44` |
+| Log viewer | `plugins/logs/v0.1.0-alpha.4` | `alpha.45` |
+| Backups | `plugins/backup/v0.1.0-alpha.8` | `alpha.44` |
+| Impersonation | `plugins/impersonate/v0.1.0-alpha.8` | `alpha.44` |
+| Calendar | `plugins/calendar/v0.1.0-alpha.8` | `alpha.44` |
+| AI assistants | `plugins/mcp/v0.1.0-alpha.4` | `alpha.44` |
 
 Only the current alpha gets fixes until 0.1; from 0.1 on, the newest patch of the newest minor does. A newer Laravel for Go is supported once a panel release names it here: until then, keep the version above, as the panel's own `go.mod` does.
 

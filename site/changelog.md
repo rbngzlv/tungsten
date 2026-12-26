@@ -3,6 +3,67 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.47
+2026-12-27 action
+
+For Laravel for Go v0.6.0, which came out on 26 December. A real wholesaler's back office was also built on the last release, with prices some staff may not see, stock in kilos and invoices; this release fixes what that turned up.
+
+- **Your app moves to Laravel for Go v0.6.0.** Two names to look at: [Upgrading](/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-6-0).
+- **Security:** the panel asks for the code of Laravel's own two-factor sign-in, new in v0.6.0. Where `Config.TwoFactor` was on too, a user who had turned on Laravel's alone needed only the password. Apps on v0.5.0 are not affected. [Two-factor sign-in](/docs/security/#two-factor-sign-in)
+- After five wrong passwords in your app's own form, the panel says how long to wait, not that the password is wrong.
+- The generator names a resource after the model's table where the plural is irregular: `people` for `Person`.
+- **A dashboard widget that fails says so in its place.** It was left out without a word. If one of yours returned an error to hide itself from some users, return `auth.Deny(...)`: [What to look at](/docs/upgrading/#things-only-you-can-check).
+- "Sign in as" and "Back to my account", pressed while a page is still loading, no longer end on the sign-in page.
+- The number on a list's tab is written like the one over the list: `9,040`, not `9040`.
+- Picking more pictures than a field has room for says so, and the words stay.
+- **A page on [testing your panel](/docs/testing/):** the addresses, the answers, and asking both ways, what a user must not see and what they must.
+
+## plugins/backup/v0.1.0-alpha.8
+2026-12-27 action
+
+- **In a panel without roles, say who may make and download backups.** Until you do nobody may, as a backup is the whole database. One line: `backup.New().Can(...)`. [Who may](/docs/backups/#who-may)
+- **In the panel's seven languages,** its labels and what it reports. A line in your app's `lang` files still wins.
+- Needs the panel from alpha.44 on, and Laravel for Go v0.6.0.
+
+## plugins/impersonate/v0.1.0-alpha.8
+2026-12-27 action
+
+- **In a panel without roles, say who may sign in as someone else.** Until you do nobody may. One line: `.Allow(...)`. [Who may](/docs/impersonation/#who-may)
+- **In the panel's seven languages,** its labels and what it reports. A line in your app's `lang` files still wins.
+- Needs the panel from alpha.44 on, and Laravel for Go v0.6.0.
+
+## plugins/health/v0.1.0-alpha.5
+2026-12-27
+
+- **In the panel's seven languages,** its labels and what it reports. A line in your app's `lang` files still wins.
+- What a check found, from `health.Run` too, is in the language of the context it is given.
+- Needs the panel from alpha.44 on, and Laravel for Go v0.6.0.
+
+## plugins/queue/v0.1.0-alpha.5
+2026-12-27
+
+- **In the panel's seven languages,** its labels and what it reports. A line in your app's `lang` files still wins.
+- Retrying a failed job that is gone says so, instead of failing.
+- Needs the panel from alpha.45 on, and Laravel for Go v0.6.0.
+
+## plugins/logs/v0.1.0-alpha.4
+2026-12-27
+
+- **In the panel's seven languages,** its labels and what it reports. A line in your app's `lang` files still wins.
+- Needs the panel from alpha.45 on, and Laravel for Go v0.6.0.
+
+## plugins/calendar/v0.1.0-alpha.8
+2026-12-27
+
+- **In the panel's seven languages,** its labels and what it reports. A line in your app's `lang` files still wins.
+- Needs the panel from alpha.44 on, and Laravel for Go v0.6.0.
+
+## plugins/mcp/v0.1.0-alpha.4
+2026-12-27
+
+- **In the panel's seven languages,** its labels and what it reports. A line in your app's `lang` files still wins.
+- Needs the panel from alpha.44 on, and Laravel for Go v0.6.0.
+
 ## plugins/calendar/v0.1.0-alpha.7
 2026-12-25
 

@@ -6,30 +6,73 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.47 (2026-12-27)
+
+For Laravel for Go v0.6.0, which came out on 26 December. A real wholesaler's back office was also built on the last release, with prices some staff may not see, stock in kilos and invoices; this release fixes what that turned up.
+
+**This moves your app to Laravel for Go v0.6.0.** `m.Proxies` is now `m.TrustedProxies`, and a few models read another table by default: [Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-6-0).
+
+**If a dashboard widget of yours hides itself by failing**, return `auth.Deny(...)` there, or give it a `VisibleTo` ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check)).
+
 **Security**
 
 - Laravel for Go v0.6.0 brings a two-factor sign-in of its own. In an app that offers it and has `Config.TwoFactor` as well, a user who had turned on Laravel's alone was let into the panel, and so into the app, with the password only. The panel now asks for Laravel's code. Apps on v0.5.0 are not affected, as it has no such sign-in.
+
+**Fixed**
+
+- Laravel for Go now counts sign-ins as well, five a minute, your app's own form and the panel's together. Over that, the panel says how long to wait; it said that the email or password was wrong.
+- The installer and `admin:resource` name a resource after the model's table where the plural is irregular: `people` for `Person`, `children` for `Child`. They wrote `persons`, and the rule that an email is unique then asked a table that does not exist. A resource written before keeps its name; if its `Unique` names a table you do not have, correct it there.
+- "Sign in as" and "Back to my account", pressed while a page is still loading, no longer end on the sign-in page. An answer that was still on its way wrote the old session's cookie back. The panel now drops such requests and asks them again; a `GET` a component of yours sends with `Admin.request` may reach your app twice then.
+- The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.
+- Picking more pictures than a `Media` field or a `File` field with `Multiple` has room for says so until the next pick. The words went away as soon as the ones that fit were uploaded, so the rest seemed lost without a reason.
 
 **Changed**
 
 - The panel and the official plugins need Laravel for Go v0.6.0. An app that names its load balancer writes `m.TrustedProxies` where it had `m.Proxies`, and a few models read another table by default: [Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-6-0).
 - A user who turned on Laravel's two-factor sign-in can use the panel without `Config.TwoFactor`: its sign-in asks for the code. They could not get in.
 - A dashboard widget whose function fails says "This part could not be loaded." in its place, on a page's `page.Widgets` too. It was left out, so a number could go missing without anyone noticing; the reason was, and is, in the log. A widget that hides itself by failing should return `auth.Deny(...)`, which leaves it out as before, or have a `VisibleTo`.
-- The backups plugin: in a panel without roles nobody may make or download a backup until the app says who with `backup.New().Can(...)`. Everyone the panel let in could, and a backup is the whole database, password hashes included. The page says what is missing, and the daily backup goes on. To keep it as it was, write `backup.New().Can(admin.Super)`. With roles on, or with a `Can`, nothing changes.
-- The impersonation plugin: in a panel without roles nobody may sign in as another user until the app says who with `Allow`. To keep it as it was, write `.Allow(func(r *web.Request, _ *models.User) error { return admin.Super(r) })`. With roles on, or with an `Allow`, nothing changes.
-- The official plugins speak the panel's seven languages: their labels, and what they report, such as "ready for a worker" or "minutes ago, 12 MB". It was English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins. `laravel admin:lang` no longer lists a label that a plugin brings a translation of.
-- The health plugin: a check's `Detail`, from `health.Run` too, is in the language of the context it is given: the user's in the panel, `APP_LOCALE` in a command or an endpoint of your own. The column "Found" is now "Result".
-- The backups plugin's page names the disk over the list and says how many backups are kept beside their count, rather than in the line under its title.
-- The queue plugin: retrying a failed job that is gone says so to the user, instead of failing.
+- `laravel admin:lang` no longer lists a label that a plugin brings a translation of. The official plugins bring theirs, in their releases of the same day.
 - The docs have a page on [testing your panel](https://tungstengo.com/docs/testing/): the addresses, the answers, and asking both ways, what a user must not see and what they must. Other pages now say what a record's heading is, how a Number takes decimals, and how to build a whole screen of your own.
 
-**Fixed**
+## plugins/backup/v0.1.0-alpha.8 (2026-12-27)
 
-- Laravel for Go now counts sign-ins as well, five a minute, your app's own form and the panel's together. Over that, the panel says how long to wait; it said that the email or password was wrong.
-- The installer and `admin:resource` name a resource after the model's table where the plural is irregular: `people` for `Person`, `children` for `Child`. They wrote `persons`, and the rule that an email is unique then asked a table that does not exist. A resource written before keeps its name; if its `Unique` names a table you do not have, correct it there.
-- Picking more pictures than a `Media` field or a `File` field with `Multiple` has room for says so until the next pick. The words went away as soon as the ones that fit were uploaded, so the rest seemed lost without a reason.
-- The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.
-- "Sign in as" and "Back to my account", pressed while a page is still loading, no longer end on the sign-in page. An answer that was still on its way wrote the old session's cookie back. The panel now drops such requests and asks them again; a `GET` a component of yours sends with `Admin.request` may reach your app twice then.
+- In a panel without roles nobody may make or download a backup until the app says who with `backup.New().Can(...)`. Everyone the panel let in could, and a backup is the whole database, password hashes included. The page says what is missing, and the daily backup goes on. To keep it as it was, write `backup.New().Can(admin.Super)`. With roles on, or with a `Can`, nothing changes.
+- Its labels, and what it reports, are in the panel's seven languages. They were English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins.
+- The page names the disk over the list and says how many backups are kept beside their count, rather than in the line under its title.
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.6.0.
+
+## plugins/impersonate/v0.1.0-alpha.8 (2026-12-27)
+
+- In a panel without roles nobody may sign in as another user until the app says who with `Allow`. To keep it as it was, write `.Allow(func(r *web.Request, _ *models.User) error { return admin.Super(r) })`. With roles on, or with an `Allow`, nothing changes.
+- Its labels, and what it reports, are in the panel's seven languages. They were English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins.
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.6.0.
+
+## plugins/health/v0.1.0-alpha.5 (2026-12-27)
+
+- Its labels, and what it reports, are in the panel's seven languages. They were English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins.
+- A check's `Detail`, from `health.Run` too, is in the language of the context it is given: the user's in the panel, `APP_LOCALE` in a command or an endpoint of your own. The column "Found" is now "Result".
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.6.0.
+
+## plugins/queue/v0.1.0-alpha.5 (2026-12-27)
+
+- Its labels, and what it reports, are in the panel's seven languages. They were English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins.
+- Retrying a failed job that is gone says so to the user, instead of failing.
+- Needs the panel from `v0.1.0-alpha.45` on, and Laravel for Go v0.6.0.
+
+## plugins/logs/v0.1.0-alpha.4 (2026-12-27)
+
+- Its labels, and what it reports, are in the panel's seven languages. They were English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins.
+- Needs the panel from `v0.1.0-alpha.45` on, and Laravel for Go v0.6.0.
+
+## plugins/calendar/v0.1.0-alpha.8 (2026-12-27)
+
+- Its labels, and what it reports, are in the panel's seven languages. They were English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins.
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.6.0.
+
+## plugins/mcp/v0.1.0-alpha.4 (2026-12-27)
+
+- Its labels, and what it reports, are in the panel's seven languages. They were English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins.
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.6.0.
 
 ## plugins/calendar/v0.1.0-alpha.7 (2026-12-25)
 
