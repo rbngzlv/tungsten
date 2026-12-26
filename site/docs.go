@@ -22,7 +22,7 @@ var docsNav = []struct {
 	{"Appearance", []string{"branding", "themes"}},
 	{"Security", []string{"security", "roles", "tenancy"}},
 	{"Plugins", []string{"plugins", "events", "queue-monitor", "system-health", "log-viewer", "backups", "impersonation", "calendar", "mcp"}},
-	{"Going further", []string{"performance", "production", "custom-components", "upgrading", "versions", "help"}},
+	{"Going further", []string{"testing", "performance", "production", "custom-components", "upgrading", "versions", "help"}},
 	{"Parity", []string{"parity", "parity-scenarios"}},
 }
 

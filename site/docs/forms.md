@@ -26,7 +26,7 @@ func (Companies) Form() []field.Field {
 | `field.Textarea(name)` | Several lines | text |
 | `field.Email(name)` | One line with the email rule | text |
 | `field.Password(name)` | Masked; empty on edit keeps the old one, also when it is `Required()` | a hash (`hash.Make`), never sent back |
-| `field.Number(name)` | A number | number |
+| `field.Number(name)` | A number: "1.5" or "1,5" | number |
 | `field.Money(name)` | An amount: "12,50" or "12.50" | integer minor units (cents) |
 | `field.Select(name)` | A list of options | the option's value |
 | `field.Radio(name)` | Options as radio buttons | the option's value |
@@ -48,7 +48,7 @@ func (Companies) Form() []field.Field {
 | `field.Repeater(name)` | A list of small forms: `.Schema(fields...)` | JSON text |
 | `field.Hidden(name)` | Nothing; carries a value | as given |
 
-Money is stored as an integer: the model's field must be `int64` (or another integer type), and the app refuses to start on a float. Through the JSON API, a number is minor units and a string is an amount.
+Money is stored as an integer: the model's field must be `int64` (or another integer type), and the app refuses to start on a float. Through the JSON API, a number is minor units and a string is an amount. A quantity with decimals, such as 1.5 kg, is a `Number` over a `float64` field: round it in your own calculations, since a float is not exact.
 
 ## Rules
 
@@ -60,7 +60,7 @@ Rules run on the server on every save; errors come back next to each field, in t
 | `.Min(n)`, `.Max(n)` | Characters for text (a RichText field's as they are stored, tags included), the value for numbers, whole amounts for money |
 | `.Regex(pattern)` | The text matches |
 | `.Unique(table, column)` | No other row has the value |
-| none needed | A `Number` over an integer column takes whole numbers only |
+| none needed | A `Number` over an integer column takes whole numbers only; over a `float64` it takes decimals, as many as are typed |
 | `.MinItems(n)`, `.MaxItems(n)` | How many a list field holds: the values of `Tags` and `CheckboxList` (500 without `MaxItems`, each counted once), the pairs of a `KeyValue` (50 without it), the records of a `BelongsToMany`, the items of a `Repeater`. A request holds about 1,000 values in all, which is what bounds a long Repeater |
 | `.MaxKB(n)` | The size of an upload: 5 MB for `File` and 10 MB for `Media` unless set. The request is refused before it is read when it is larger. |
 

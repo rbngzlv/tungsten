@@ -23,7 +23,7 @@ func (Companies) Detail() []column.Column {
 }
 ```
 
-`.Columns(n)` sets how many values sit side by side in a section, and `.Span(n)` widens one. The record's title and its first `Image` are the page's heading, so they are not repeated in a section. Long values such as Markdown, rich text and galleries show in full here, where the list shows a line.
+`.Columns(n)` sets how many values sit side by side in a section, and `.Span(n)` widens one. The page's heading is the value of its first `Text` column, with its first `Image` beside it, so neither is repeated in a section; a record without one is headed by its number, `#12`. Put the column that names the record first, a `Text` rather than a `Badge` or a `BelongsTo`. The edit form is headed by its first `field.Text` the same way. Long values such as Markdown, rich text and galleries show in full here, where the list shows a line.
 
 ## HasMany
 

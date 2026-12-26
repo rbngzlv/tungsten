@@ -20,7 +20,7 @@ func (Companies) Table() []column.Column {
 | Column | Shows |
 | --- | --- |
 | `column.Text(name)` | Text, on one line in the list and cut with an ellipsis where it is long; whole on the record's page |
-| `column.Number(name)` | A number in the user's locale |
+| `column.Number(name)` | A number in the user's locale, with up to three decimals: `1.5` is "1,5" in Turkish |
 | `column.Money(name)` | An integer of minor units (cents) as an amount: `.Currency("EUR")`; `.Whole()` rounds to whole amounts, "€25,000" for a price |
 | `column.Badge(name)` | A coloured label; `.Map` names values, `.Tones` colours them |
 | `column.Boolean(name)` | A check or a dash |

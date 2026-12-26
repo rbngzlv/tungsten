@@ -34,6 +34,8 @@ c.TwoFactor = admin.TwoFactor[models.User]()
 
 Users turn it on from their Security page with any authenticator app and get recovery codes. Secrets are stored encrypted with your app's key; recovery codes only as HMACs keyed with it and bound to their user, so a leaked table cannot be searched offline. Wrong codes are limited to 5 a minute and 30 in a row at sign-in, then one every 48 minutes, and 5 a minute while turning it on; each code and recovery code works once.
 
+If your app listens for wrong passwords: with this on, one typed at the panel's sign-in does not dispatch Laravel for Go's `auth.LoginFailed`, as the panel then checks the password apart from signing in, and the framework announces only the two together. A sign-in that succeeds still dispatches `auth.LoggedIn`.
+
 ## Password reset
 
 ```go

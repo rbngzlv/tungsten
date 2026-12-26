@@ -58,6 +58,7 @@ Generated from the site's sources (`site/docs`) by `go run . module-docs` in `si
 
 ## Going further
 
+- [Testing your panel](testing.md): The panel's screens read and write through a JSON API under /admin/api.
 - [Performance](performance.md): The panel is a Go package in your app's binary: no PHP workers, no Node server, one process.
 - [Production](production.md): The panel is part of your app's binary, so you deploy it the way you deploy the app: follow the Laravel for Go deployment guide for the build, the server, the process manager and the load balancer.
 - [Custom components](custom-components.md): When a built-in input, cell or widget is not enough, draw it with a React component of your own.

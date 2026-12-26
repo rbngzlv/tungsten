@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"net/http"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -134,5 +135,24 @@ func TestEveryWriteRefusesAnotherSite(t *testing.T) {
 	}
 	if writes < 20 {
 		t.Errorf("%d writes tried, want them all", writes)
+	}
+}
+
+// The docs' page on testing lists the addresses an app's tests ask: each is
+// one the panel has, by the same names.
+func TestTheTestingPageNamesTheRealAddresses(t *testing.T) {
+	_, routes := newEverythingApp(t)
+	page, err := os.ReadFile("docs/testing.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := regexp.MustCompile("(?m)^\\| `([A-Z]+) (/admin/api/[^`]+)`").FindAllStringSubmatch(string(page), -1)
+	if len(listed) < 15 {
+		t.Fatalf("only %d addresses found on the page", len(listed))
+	}
+	for _, a := range listed {
+		if !slices.ContainsFunc(routes, func(r web.Route) bool { return r.URI == a[2] && slices.Contains(r.Methods, a[1]) }) {
+			t.Errorf("the page names %s %s, which the panel does not have", a[1], a[2])
+		}
 	}
 }

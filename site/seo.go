@@ -46,6 +46,7 @@ var docDescriptions = map[string]string{
 	"log-viewer":            "Read your Laravel for Go app's warnings and errors, from the web server and the queue workers, in the admin panel instead of on the server.",
 	"backups":               "Back up your Laravel for Go app's database to a disk every day and on demand, keep the last few, download them, and restore one by hand.",
 	"impersonation":         "Let support staff sign in as a user to see what they see, then return to their own account in one click. How it works and who may use it.",
+	"testing":               "Test your Laravel for Go admin panel without a browser: the addresses its screens use, what they answer, and how to prove who sees what.",
 	"performance":           "How fast the Tungsten admin panel is and why: measured results, large tables, the indexes your lists need, and what your own widgets cost.",
 	"production":            "Deploy the admin panel with your Laravel for Go app: build, migrations, environment, the scheduler, several servers, HTTPS and a checklist.",
 	"custom-components":     "Draw your own inputs, table cells and widgets with React in the Tungsten admin panel, from one plain JavaScript file and with no build step.",

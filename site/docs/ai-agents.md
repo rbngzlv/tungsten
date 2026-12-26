@@ -28,7 +28,7 @@ ls "$(go list -m -f '{{.Dir}}' {{module}}/admin)/docs"
 
 - **Go's types.** A method that does not exist or a handler with the wrong signature fails the build, which names it.
 - **Checks at startup.** The panel reads every resource when the app starts and refuses to run when one is wrong, naming the resource and the fix: a `BelongsTo` to a resource that is not registered, a filter on a column the model lacks, `Money` on a float field, `SoftDeletes` on a model without `DeletedAt`, a `Can` method with a signature the panel would never call. An agent that runs the app sees the message and corrects it.
-- **Tests through the same API as the screens.** A resource is tested with your app's test client against the panel's JSON API, so an agent can prove a list, a form or an action works without a browser. The skill shows how.
+- **Tests through the same API as the screens.** A resource is tested with your app's test client against the panel's JSON API, so an agent can prove a list, a form or an action works without a browser. The skill shows how, and [Testing](../testing/) lists the addresses.
 
 ## Asking well
 

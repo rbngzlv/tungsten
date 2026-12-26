@@ -186,7 +186,7 @@ var Product = factory.New(func(fake *factory.Faker) models.Product {
 })
 ```
 
-The tests talk to the panel's JSON API, the one its screens use, so they need no browser:
+The tests talk to the panel's JSON API, the one its screens use, so they need no browser ([Testing](testing.md) lists its addresses):
 
 ```go
 // tests/feature/admin_products_test.go

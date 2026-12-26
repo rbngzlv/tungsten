@@ -15,6 +15,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The health plugin: a check's `Detail`, from `health.Run` too, is in the language of the context it is given: the user's in the panel, `APP_LOCALE` in a command or an endpoint of your own. The column "Found" is now "Result".
 - The backups plugin's page names the disk over the list and says how many backups are kept beside their count, rather than in the line under its title.
 - The queue plugin: retrying a failed job that is gone says so to the user, instead of failing.
+- The docs have a page on [testing your panel](https://tungstengo.com/docs/testing/): the addresses, the answers, and asking both ways, what a user must not see and what they must. Other pages now say what a record's heading is, how a Number takes decimals, and how to build a whole screen of your own.
 
 **Fixed**
 

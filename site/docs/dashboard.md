@@ -64,7 +64,7 @@ func nightsByYear(r *web.Request) (widget.Chart, error) {
 }
 ```
 
-A chart takes up to six series (`widget.MaxSeries`), and each has a value for every label. A legend names them, hovering a label reads out every series' value, and screen readers get them as a table. The colours go in a fixed order chosen to stay apart for colour-blind readers, so keep the series in the same order from one chart to the next and each keeps its colour. A chart with more than six series, a series without a name or with values missing, or both `Values` and `Series` fails like any widget: it is logged and left out.
+A chart takes up to six series (`widget.MaxSeries`), and each has a value for every label. A legend names them, hovering a label reads out every series' value, and screen readers get them as a table. The colours go in a fixed order chosen to stay apart for colour-blind readers, so keep the series in the same order from one chart to the next and each keeps its colour. A chart with more than six series, a series without a name or with values missing, or both `Values` and `Series` fails like any widget: it says so in its place, and the log says why.
 
 ## Options
 
