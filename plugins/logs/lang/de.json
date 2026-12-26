@@ -1,0 +1,16 @@
+{
+    "Logs": "Logs",
+    "log entry": "Logeintrag",
+    "System": "System",
+    "Level": "Stufe",
+    "Error": "Fehler",
+    "Warning": "Warnung",
+    "Errors": "Fehler",
+    "Info": "Info",
+    "Debug": "Debug",
+    "Message": "Meldung",
+    "Context": "Kontext",
+    "Host": "Host",
+    "Logged": "Protokolliert",
+    "Log entries come from the app's logging.": "Logeinträge schreibt die App selbst."
+}

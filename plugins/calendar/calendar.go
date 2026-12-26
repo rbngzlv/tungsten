@@ -23,6 +23,7 @@ import (
 	"regexp"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/lang"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -140,6 +141,9 @@ func (p *Plugin) Register(r *admin.Registry) error {
 			}
 		}
 	}
+	if err := translate(r); err != nil {
+		return err
+	}
 	// Once the panel knows every resource: each one shown is there, and
 	// each column named is on its list, which is all the calendar may read.
 	r.Check(func() error {
@@ -177,5 +181,5 @@ func (p *Plugin) anySource(r *web.Request) error {
 			return nil
 		}
 	}
-	return auth.Deny("You may not view anything this calendar shows.")
+	return auth.Deny(lang.Get(r, "You may not view anything this calendar shows."))
 }

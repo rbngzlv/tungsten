@@ -1,0 +1,16 @@
+{
+    "Logs": "Journaux",
+    "log entry": "entrée du journal",
+    "System": "Système",
+    "Level": "Niveau",
+    "Error": "Erreur",
+    "Warning": "Avertissement",
+    "Errors": "Erreurs",
+    "Info": "Info",
+    "Debug": "Débogage",
+    "Message": "Message",
+    "Context": "Contexte",
+    "Host": "Hôte",
+    "Logged": "Enregistré",
+    "Log entries come from the app's logging.": "Les entrées sont écrites par l’application elle-même."
+}

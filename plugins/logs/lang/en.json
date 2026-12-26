@@ -1,0 +1,16 @@
+{
+    "Logs": "Logs",
+    "log entry": "log entry",
+    "System": "System",
+    "Level": "Level",
+    "Error": "Error",
+    "Warning": "Warning",
+    "Errors": "Errors",
+    "Info": "Info",
+    "Debug": "Debug",
+    "Message": "Message",
+    "Context": "Context",
+    "Host": "Host",
+    "Logged": "Logged",
+    "Log entries come from the app's logging.": "Log entries come from the app's logging."
+}

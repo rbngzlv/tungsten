@@ -18,7 +18,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"reflect"
@@ -28,6 +27,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/middleware"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
@@ -85,7 +85,7 @@ func super[U auth.Authenticatable](r *web.Request, _ *U) error {
 		return err
 	}
 	if !admin.IsSuper(r) {
-		return auth.Deny("Nobody may sign in as another user yet. The app has to say who, with impersonate.New().Allow(...).")
+		return auth.Deny(lang.Get(r, "Nobody may sign in as another user yet. The app has to say who, with impersonate.New().Allow(...)."))
 	}
 	return nil
 }
@@ -133,6 +133,9 @@ func (*Plugin[U]) Name() string { return Name }
 
 // Register adds the banner and the return route.
 func (p *Plugin[U]) Register(r *admin.Registry) error {
+	if err := translate(r); err != nil {
+		return err
+	}
 	// "" or "/" for a panel at the root of its site.
 	p.path = "/" + strings.TrimPrefix(r.Path(), "/")
 	r.Banner(p.banner)
@@ -198,21 +201,21 @@ func (p *Plugin[U]) Action() action.Action {
 
 func (p *Plugin[U]) start(r *web.Request, in action.Input) (action.Result, error) {
 	if Active(r) {
-		return action.Result{}, auth.Deny("You are signed in as someone else already: go back to your own account first.")
+		return action.Result{}, auth.Deny(lang.Get(r, "You are signed in as someone else already: go back to your own account first."))
 	}
 	if len(in.IDs) != 1 {
-		return action.Result{}, auth.Deny("Sign in as one user at a time.")
+		return action.Result{}, auth.Deny(lang.Get(r, "Sign in as one user at a time."))
 	}
 	by := auth.User[U](r)
 	if by == nil {
-		return action.Result{}, auth.Deny("Sign in first.")
+		return action.Result{}, auth.Deny(lang.Get(r, "Sign in first."))
 	}
 	target, err := model.Query[U]().WhereEq("id", in.IDs[0]).First(r)
 	if err != nil {
 		return action.Result{}, err
 	}
 	if target.AuthIdentifier() == (*by).AuthIdentifier() {
-		return action.Result{}, auth.Deny("That is you.")
+		return action.Result{}, auth.Deny(lang.Get(r, "That is you."))
 	}
 	if err := p.allow(r, &target); err != nil {
 		return action.Result{}, err
@@ -379,7 +382,7 @@ func (p *Plugin[U]) banner(r *web.Request) *admin.Banner {
 	if user != nil {
 		name = p.label(user)
 	}
-	return &admin.Banner{Text: fmt.Sprintf("You are signed in as %s.", name), Button: "Back to my account", Post: StopPath}
+	return &admin.Banner{Text: lang.Get(r, "You are signed in as :name.", "name", name), Button: lang.Get(r, "Back to my account"), Post: StopPath}
 }
 
 // defaultLabel names a user by a Name or Email field, else by their ID.

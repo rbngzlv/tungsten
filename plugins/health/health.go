@@ -83,6 +83,9 @@ func (p *Plugin) Register(r *admin.Registry) error {
 			return fmt.Errorf("health: Skip(%q) names no check; the checks are database, cache, storage, queue, scheduler and production settings", name)
 		}
 	}
+	if err := translate(r); err != nil {
+		return err
+	}
 	r.Migrations(db.Migration{Name: "2026_12_13_000000_create_health_state_table", Run: createState})
 	r.Pages(p.page())
 	if app := r.App(); app != nil && !p.skipped("scheduler") {

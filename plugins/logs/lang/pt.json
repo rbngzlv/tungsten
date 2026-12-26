@@ -1,0 +1,16 @@
+{
+    "Logs": "Logs",
+    "log entry": "entrada de log",
+    "System": "Sistema",
+    "Level": "Nível",
+    "Error": "Erro",
+    "Warning": "Aviso",
+    "Errors": "Erros",
+    "Info": "Informação",
+    "Debug": "Depuração",
+    "Message": "Mensagem",
+    "Context": "Contexto",
+    "Host": "Host",
+    "Logged": "Registrado",
+    "Log entries come from the app's logging.": "As entradas são gravadas pelo próprio aplicativo."
+}

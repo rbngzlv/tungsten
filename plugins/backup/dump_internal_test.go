@@ -128,9 +128,10 @@ func TestSizesAndAges(t *testing.T) {
 			t.Errorf("size(%d) = %q, want %q", n, got, want)
 		}
 	}
+	ctx := laraveltest.New(t, laravel.Options{}).Context()
 	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
 	for d, want := range map[time.Duration]string{time.Second: "just now", 5 * time.Minute: "5 min ago", 30 * time.Hour: "30 h ago", 72 * time.Hour: "3 d ago"} {
-		if got := ago(now, now.Add(-d)); got != want {
+		if got := ago(ctx, now, now.Add(-d)); got != want {
 			t.Errorf("%v: %q, want %q", d, got, want)
 		}
 	}

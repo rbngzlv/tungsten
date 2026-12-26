@@ -1,0 +1,16 @@
+{
+    "Logs": "السجلات",
+    "log entry": "مدخلة سجل",
+    "System": "النظام",
+    "Level": "المستوى",
+    "Error": "خطأ",
+    "Warning": "تحذير",
+    "Errors": "الأخطاء",
+    "Info": "معلومات",
+    "Debug": "تصحيح",
+    "Message": "الرسالة",
+    "Context": "السياق",
+    "Host": "المضيف",
+    "Logged": "وقت التسجيل",
+    "Log entries come from the app's logging.": "مدخلات السجل يكتبها التطبيق نفسه."
+}

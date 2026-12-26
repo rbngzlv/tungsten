@@ -108,6 +108,9 @@ func (*Plugin) Name() string { return Name }
 // Register adds the page, the download endpoint, the command and the daily
 // backup.
 func (p *Plugin) Register(r *admin.Registry) error {
+	if err := translate(r); err != nil {
+		return err
+	}
 	r.Pages(p.page())
 	r.Routes(p.routes)
 	app := r.App()

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -78,7 +79,7 @@ func (Entries) Tabs() []admin.Tab {
 func (e Entries) Can(r *web.Request, op admin.Op, _ *Entry) error {
 	switch op {
 	case admin.OpCreate, admin.OpUpdate, admin.OpImport, admin.OpAction:
-		return auth.Deny("Log entries come from the app's logging.")
+		return auth.Deny(lang.Get(r, "Log entries come from the app's logging."))
 	}
 	if e.can != nil {
 		return e.can(r)

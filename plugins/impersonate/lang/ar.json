@@ -1,0 +1,11 @@
+{
+    "Sign in as": "الدخول باسمه",
+    "Sign in as this user? You will see the app as they do, until you go back to your own account.": "هل تريد الدخول باسم هذا المستخدم؟ سترى التطبيق كما يراه حتى تعود إلى حسابك.",
+    "Nobody may sign in as another user yet. The app has to say who, with impersonate.New().Allow(...).": "لا يمكن لأحد بعد الدخول باسم مستخدم آخر. على التطبيق أن يحدد من يمكنه ذلك، بواسطة impersonate.New().Allow(...).",
+    "You are signed in as someone else already: go back to your own account first.": "أنت داخل باسم شخص آخر بالفعل: عد إلى حسابك أولًا.",
+    "Sign in as one user at a time.": "ادخل باسم مستخدم واحد في كل مرة.",
+    "Sign in first.": "سجّل الدخول أولًا.",
+    "That is you.": "هذا أنت.",
+    "You are signed in as :name.": "أنت داخل باسم :name.",
+    "Back to my account": "العودة إلى حسابي"
+}

@@ -1,0 +1,11 @@
+{
+    "Sign in as": "Yerine giriş yap",
+    "Sign in as this user? You will see the app as they do, until you go back to your own account.": "Bu kullanıcının yerine giriş yapılsın mı? Kendi hesabınıza dönene kadar uygulamayı onun gördüğü gibi görürsünüz.",
+    "Nobody may sign in as another user yet. The app has to say who, with impersonate.New().Allow(...).": "Henüz kimse başka bir kullanıcı olarak giremez. Kimin girebileceğini uygulama impersonate.New().Allow(...) ile söylemeli.",
+    "You are signed in as someone else already: go back to your own account first.": "Zaten başka biri olarak girdiniz: önce kendi hesabınıza dönün.",
+    "Sign in as one user at a time.": "Aynı anda yalnız bir kullanıcı olarak girebilirsiniz.",
+    "Sign in first.": "Önce giriş yapın.",
+    "That is you.": "Bu sizsiniz.",
+    "You are signed in as :name.": "Şu anda :name olarak giriş yaptınız.",
+    "Back to my account": "Hesabıma dön"
+}

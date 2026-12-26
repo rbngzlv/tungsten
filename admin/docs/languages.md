@@ -20,7 +20,7 @@ The label itself is the key, so nothing changes in your resources. Collect the l
 laravel admin:lang tr
 ```
 
-This adds every label of your panel to `lang/tr.json` with an empty translation, the plugins' and the ones only some users see included. The first time it also makes `lang/lang.go`; register it in `bootstrap/app.go`:
+This adds every label of your panel to `lang/tr.json` with an empty translation, the ones only some users see included. The official plugins bring their own words in every language above, so theirs are not in it; what another plugin does not translate is. The first time it also makes `lang/lang.go`; register it in `bootstrap/app.go`:
 
 ```go
 return laravel.Options{
@@ -90,6 +90,6 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 ## Good to know
 
 - The panel's own sentences from the server, such as "Other records still use this one, so it cannot be deleted.", come translated. To word one your own way, add it to your `lang` file with the English sentence as the key: your line wins.
-- What the queue, health and backup plugins report on their pages ("ready for a worker") is still in English in every language.
+- The official plugins speak the same languages, what they report ("ready for a worker") included. A line for the same text in your `lang` file wins over theirs. What an error itself says, such as a database's message, stays as it came.
 - With `APP_DEBUG=true` an edit of a `lang` file shows when you reload the page. In production the files are read once, when the app starts.
-- English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. Your app cannot add a language of its own yet. A new one, or a better word, is a welcome pull request: a language is two files, `admin/ui/src/locales/<code>.ts` for the interface and `admin/sentences/<code>.json` for what the server says (`pt.json` for Brazilian Portuguese), and a check fails if one misses a text English has.
+- English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. Your app cannot add a language of its own yet. A new one, or a better word, is a welcome pull request: a language is two files, `admin/ui/src/locales/<code>.ts` for the interface and `admin/sentences/<code>.json` for what the server says (`pt.json` for Brazilian Portuguese), an official plugin's are in its own `lang/<code>.json`, and a check fails if one misses a text English has.

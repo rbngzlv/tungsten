@@ -1,0 +1,11 @@
+{
+    "Sign in as": "Anmelden als",
+    "Sign in as this user? You will see the app as they do, until you go back to your own account.": "Als dieser Benutzer anmelden? Sie sehen die App wie er, bis Sie zu Ihrem eigenen Konto zurückkehren.",
+    "Nobody may sign in as another user yet. The app has to say who, with impersonate.New().Allow(...).": "Noch darf sich niemand als anderer Benutzer anmelden. Die App muss mit impersonate.New().Allow(...) festlegen, wer es darf.",
+    "You are signed in as someone else already: go back to your own account first.": "Sie sind bereits als jemand anderes angemeldet: Kehren Sie zuerst zu Ihrem eigenen Konto zurück.",
+    "Sign in as one user at a time.": "Melden Sie sich jeweils nur als ein Benutzer an.",
+    "Sign in first.": "Melden Sie sich zuerst an.",
+    "That is you.": "Das sind Sie selbst.",
+    "You are signed in as :name.": "Sie sind als :name angemeldet.",
+    "Back to my account": "Zurück zu meinem Konto"
+}

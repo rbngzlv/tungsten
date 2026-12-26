@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
@@ -57,9 +58,9 @@ func sizeStat(label, hint string, pick func(queue.Sizes) int64) widget.Widget {
 			return widget.Stat{}, err
 		}
 		if !ok {
-			return widget.Stat{Hint: "this queue driver cannot count its jobs"}, nil
+			return widget.Stat{Hint: lang.Get(r, "this queue driver cannot count its jobs")}, nil
 		}
-		return widget.Stat{Value: float64(pick(sizes)), Hint: hint}, nil
+		return widget.Stat{Value: float64(pick(sizes)), Hint: lang.Get(r, hint)}, nil
 	})
 }
 
@@ -68,7 +69,7 @@ func failedStat(r *web.Request) (widget.Stat, error) {
 	if err != nil {
 		return widget.Stat{}, err
 	}
-	return widget.Stat{Value: float64(n), Hint: "kept until retried or deleted"}, nil
+	return widget.Stat{Value: float64(n), Hint: lang.Get(r, "kept until retried or deleted")}, nil
 }
 
 type beatRow struct {
@@ -84,13 +85,14 @@ func schedulerStat(r *web.Request) (widget.Stat, error) {
 		return widget.Stat{}, err
 	}
 	if len(rows) == 0 {
-		return widget.Stat{Hint: "has never run: add schedule:run to cron, every minute"}, nil
+		return widget.Stat{Hint: lang.Get(r, "has never run: add schedule:run to cron, every minute")}, nil
 	}
 	now := date.Now(r)
 	minutes := now.Sub(rows[0].At) / time.Minute
-	hint := "last ran " + ago(now, rows[0].At)
+	when := ago(r, now, rows[0].At)
+	hint := lang.Get(r, "last ran :when", "when", when)
 	if minutes > 2 {
-		hint += ": is schedule:run in cron?"
+		hint = lang.Get(r, "last ran :when: is schedule:run in cron?", "when", when)
 	}
 	return widget.Stat{Value: float64(minutes), Hint: hint}, nil
 }
@@ -170,7 +172,7 @@ func taskRows(r *web.Request) ([]map[string]any, error) {
 		if run.Error != nil {
 			msg = *run.Error
 		}
-		out = append(out, map[string]any{"task": run.Task, "status": run.Status, "ran": ago(now, run.RanAt), "error": msg})
+		out = append(out, map[string]any{"task": run.Task, "status": run.Status, "ran": ago(r, now, run.RanAt), "error": msg})
 	}
 	return out, nil
 }

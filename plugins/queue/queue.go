@@ -11,10 +11,11 @@
 package queuepanel
 
 import (
-	"fmt"
+	"context"
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -49,6 +50,9 @@ func (*Plugin) Name() string { return Name }
 // Register adds the monitor's tables, page, resources, listeners and
 // scheduled tasks.
 func (p *Plugin) Register(r *admin.Registry) error {
+	if err := translate(r); err != nil {
+		return err
+	}
 	r.Migrations(migrations...)
 	r.Resources(FailedJobs{can: p.can}, TaskRuns{can: p.can})
 	r.Pages(p.page())
@@ -79,15 +83,15 @@ func (p *Plugin) allowed(r *web.Request) error {
 
 // ago is how long ago t was, as people say it: "just now", "4 min ago",
 // "3 h ago", "2 d ago".
-func ago(now, t time.Time) string {
+func ago(ctx context.Context, now, t time.Time) string {
 	d := now.Sub(t)
 	switch {
 	case d < time.Minute:
-		return "just now"
+		return lang.Get(ctx, "just now")
 	case d < time.Hour:
-		return fmt.Sprintf("%d min ago", int(d/time.Minute))
+		return lang.Get(ctx, ":count min ago", "count", int(d/time.Minute))
 	case d < 48*time.Hour:
-		return fmt.Sprintf("%d h ago", int(d/time.Hour))
+		return lang.Get(ctx, ":count h ago", "count", int(d/time.Hour))
 	}
-	return fmt.Sprintf("%d d ago", int(d/(24*time.Hour)))
+	return lang.Get(ctx, ":count d ago", "count", int(d/(24*time.Hour)))
 }

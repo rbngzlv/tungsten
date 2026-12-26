@@ -1,11 +1,11 @@
 package health
 
 import (
-	"fmt"
 	"runtime"
 	"runtime/debug"
 	"time"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/column"
@@ -30,7 +30,7 @@ func (p *Plugin) page() page.Page {
 			page.Table("Checks", p.checkRows).With(
 				column.Text("check").Label("Check"),
 				column.Badge("status").Label("Status").Map(statusLabels).Tones(statusTones),
-				column.Text("detail").Label("Found"),
+				column.Text("detail").Label("Result"),
 				column.Number("ms").Label("ms"),
 			),
 			page.Table("The running app", runtimeRows).With(
@@ -51,66 +51,69 @@ func (p *Plugin) passing(r *web.Request) (widget.Stat, error) {
 			warn++
 		}
 	}
-	hint := fmt.Sprintf("of %d", len(results))
+	hint := lang.Get(r, "of :total", "total", len(results))
 	if failed := len(results) - ok - warn; failed > 0 {
-		hint += fmt.Sprintf(", %d failing", failed)
+		hint += lang.Get(r, ", :count failing", "count", failed)
 	}
 	if warn > 0 {
-		hint += fmt.Sprintf(", %d with a warning", warn)
+		hint += lang.Get(r, ", :count with a warning", "count", warn)
 	}
 	return widget.Stat{Value: float64(ok), Hint: hint}, nil
 }
 
-func memory(*web.Request) (widget.Stat, error) {
+func memory(r *web.Request) (widget.Stat, error) {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
-	return widget.Stat{Value: float64(m.HeapAlloc >> 20), Hint: fmt.Sprintf("MB of heap; %d MB from the system", m.Sys>>20)}, nil
+	return widget.Stat{Value: float64(m.HeapAlloc >> 20), Hint: lang.Get(r, "MB of heap; :total MB from the system", "total", m.Sys>>20)}, nil
 }
 
-func uptime(*web.Request) (widget.Stat, error) {
+// sinceFormat has no name of a month in it: it reads the same in any language.
+const sinceFormat = "2006-01-02 15:04"
+
+func uptime(r *web.Request) (widget.Stat, error) {
 	d := time.Since(started)
 	if d < time.Hour {
-		return widget.Stat{Value: float64(int(d.Minutes())), Hint: "minutes, since " + started.Format("2 Jan 15:04")}, nil
+		return widget.Stat{Value: float64(int(d.Minutes())), Hint: lang.Get(r, "minutes, since :time", "time", started.Format(sinceFormat))}, nil
 	}
 	if d < 48*time.Hour {
-		return widget.Stat{Value: float64(int(d.Hours())), Hint: "hours, since " + started.Format("2 Jan 15:04")}, nil
+		return widget.Stat{Value: float64(int(d.Hours())), Hint: lang.Get(r, "hours, since :time", "time", started.Format(sinceFormat))}, nil
 	}
-	return widget.Stat{Value: float64(int(d.Hours() / 24)), Hint: "days, since " + started.Format("2 Jan 15:04")}, nil
+	return widget.Stat{Value: float64(int(d.Hours() / 24)), Hint: lang.Get(r, "days, since :time", "time", started.Format(sinceFormat))}, nil
 }
 
-func goroutines(*web.Request) (widget.Stat, error) {
-	return widget.Stat{Value: float64(runtime.NumGoroutine()), Hint: "running now"}, nil
+func goroutines(r *web.Request) (widget.Stat, error) {
+	return widget.Stat{Value: float64(runtime.NumGoroutine()), Hint: lang.Get(r, "running now")}, nil
 }
 
 func (p *Plugin) checkRows(r *web.Request) ([]map[string]any, error) {
 	results := p.run(r)
 	rows := make([]map[string]any, len(results))
 	for i, res := range results {
-		rows[i] = map[string]any{"check": res.Check, "status": string(res.Status), "detail": res.Detail, "ms": res.Took.Milliseconds()}
+		rows[i] = map[string]any{"check": lang.Get(r, res.Check), "status": string(res.Status), "detail": res.Detail, "ms": res.Took.Milliseconds()}
 	}
 	return rows, nil
 }
 
-func runtimeRows(*web.Request) ([]map[string]any, error) {
+func runtimeRows(r *web.Request) ([]map[string]any, error) {
 	rows := []map[string]any{
 		{"name": "Go", "value": runtime.Version()},
-		{"name": "System", "value": runtime.GOOS + "/" + runtime.GOARCH + ", " + cpus(runtime.NumCPU())},
-		{"name": "Started", "value": started.Format(time.RFC3339)},
+		{"name": lang.Get(r, "System"), "value": runtime.GOOS + "/" + runtime.GOARCH + ", " + lang.Choice(r, runtime.NumCPU(), "1 CPU", ":count CPUs")},
+		{"name": lang.Get(r, "Started"), "value": started.Format(time.RFC3339)},
 	}
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
-		return append(rows, map[string]any{"name": "Build", "value": errNoBuild.Error()}), nil
+		return append(rows, map[string]any{"name": lang.Get(r, "Build"), "value": lang.Get(r, "no build information")}), nil
 	}
-	rows = append(rows, map[string]any{"name": "Module", "value": info.Main.Path + " " + info.Main.Version})
+	rows = append(rows, map[string]any{"name": lang.Get(r, "Module"), "value": info.Main.Path + " " + info.Main.Version})
 	for _, s := range info.Settings {
 		switch s.Key {
 		case "vcs.revision":
-			rows = append(rows, map[string]any{"name": "Commit", "value": s.Value})
+			rows = append(rows, map[string]any{"name": lang.Get(r, "Commit"), "value": s.Value})
 		case "vcs.time":
-			rows = append(rows, map[string]any{"name": "Committed", "value": s.Value})
+			rows = append(rows, map[string]any{"name": lang.Get(r, "Committed"), "value": s.Value})
 		case "vcs.modified":
 			if s.Value == "true" {
-				rows = append(rows, map[string]any{"name": "Built from", "value": "uncommitted changes"})
+				rows = append(rows, map[string]any{"name": lang.Get(r, "Built from"), "value": lang.Get(r, "uncommitted changes")})
 			}
 		}
 	}
@@ -120,11 +123,4 @@ func runtimeRows(*web.Request) ([]map[string]any, error) {
 		}
 	}
 	return rows, nil
-}
-
-func cpus(n int) string {
-	if n == 1 {
-		return "1 CPU"
-	}
-	return fmt.Sprintf("%d CPUs", n)
 }

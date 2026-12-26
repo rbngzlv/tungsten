@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { accounts, expect, newCompany, newUser, rows, signIn, test, toast, unique, type Page } from './panel';
 
@@ -254,10 +254,11 @@ test('speaks the language picked, and remembers', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Columns' })).toBeVisible();
 });
 
-// The demo's own labels are in its lang/tr.json: none may be left in English
+// The demo's own labels are in its lang/tr.json and the plugins' in theirs: none may be left in English
 // on a page, whichever answer of the server brings it.
 test("the app's labels are in the language picked, on every page", async ({ page }) => {
-    const turkish = JSON.parse(readFileSync('../../demo-app/lang/tr.json', 'utf8')) as Record<string, unknown>;
+    const files = ['../../demo-app', ...readdirSync('../../plugins').map((name) => `../../plugins/${name}`)];
+    const turkish = Object.assign({}, ...files.map((dir) => JSON.parse(readFileSync(`${dir}/lang/tr.json`, 'utf8')))) as Record<string, unknown>;
     const english = Object.keys(turkish).filter((text) => typeof turkish[text] === 'string' && turkish[text] !== text);
     await signIn(page, accounts.admin);
     await page.context().addCookies([{ name: 'admin_locale', value: 'tr', url: new URL(page.url()).origin }]);

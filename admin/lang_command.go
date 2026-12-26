@@ -18,7 +18,9 @@ import (
 	"unicode"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/console"
+	"go.laravel.com/lang"
 
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
@@ -39,6 +41,15 @@ func (*langCommand) Description() string {
 
 func (*langCommand) Arguments() []laravel.Argument {
 	return []laravel.Argument{{Name: "LOCALE", Description: "The language to translate into, such as tr or pt_BR", Required: true}}
+}
+
+// brought reports whether a package has text in locale: an official plugin
+// brings its own labels' translations. A text that is there only in the
+// app's fallback language, which stands in for a missing one, is not.
+func brought(ctx context.Context, locale, text string) bool {
+	in := func(locale string) string { return lang.Get(lang.WithLocale(ctx, locale), text) }
+	said, fallback := in(strings.ReplaceAll(locale, "-", "_")), config.From(ctx).App.FallbackLocale
+	return said != text && (said != in(fallback) || strings.EqualFold(locale, fallback))
 }
 
 var localeCode = regexp.MustCompile(`^[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})*$`)
@@ -76,6 +87,9 @@ func (c *langCommand) Run(ctx context.Context, con *console.Console) error {
 	labels := c.p.labels(ctx)
 	added, open := 0, 0
 	for _, label := range labels {
+		if _, there := lines[label]; (!there || string(lines[label]) == `""`) && brought(ctx, locale, label) {
+			continue
+		}
 		if _, there := lines[label]; !there {
 			lines[label] = jsontext.Value(`""`)
 			added++

@@ -1,0 +1,16 @@
+{
+    "Logs": "Günlükler",
+    "log entry": "günlük kaydı",
+    "System": "Sistem",
+    "Level": "Seviye",
+    "Error": "Hata",
+    "Warning": "Uyarı",
+    "Errors": "Hatalar",
+    "Info": "Bilgi",
+    "Debug": "Hata ayıklama",
+    "Message": "Mesaj",
+    "Context": "Bağlam",
+    "Host": "Sunucu",
+    "Logged": "Kayıt zamanı",
+    "Log entries come from the app's logging.": "Günlük kayıtlarını uygulamanın kendisi yazar."
+}

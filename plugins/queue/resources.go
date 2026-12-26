@@ -1,11 +1,11 @@
 package queuepanel
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
@@ -80,15 +80,13 @@ func (f FailedJobs) Actions() []action.Action {
 func (f FailedJobs) Can(r *web.Request, op admin.Op, _ *FailedJob) error {
 	switch op {
 	case admin.OpCreate, admin.OpUpdate, admin.OpImport:
-		return auth.Deny("Failed jobs come from the queue.")
+		return auth.Deny(lang.Get(r, "Failed jobs come from the queue."))
 	}
 	if f.can != nil {
 		return f.can(r)
 	}
 	return nil
 }
-
-var errGone = errors.New("the failed job is gone: someone retried or deleted it")
 
 // retry pushes each chosen job back onto its queue with a fresh attempt
 // count; the queue removes it from failed_jobs.
@@ -105,17 +103,14 @@ func retry(r *web.Request, in action.Input) (action.Result, error) {
 			return action.Result{}, err
 		}
 		if !ok {
-			return action.Result{}, errGone
+			return action.Result{}, auth.Deny(lang.Get(r, "This failed job is gone: someone retried or deleted it."))
 		}
 		if err := q.Retry(r, job); err != nil {
 			return action.Result{}, fmt.Errorf("retrying %s: %w", row.JobID, err)
 		}
 		retried++
 	}
-	if retried == 1 {
-		return action.Message("The job is back on its queue."), nil
-	}
-	return action.Message("%d jobs are back on their queues.", retried), nil
+	return action.Result{Message: lang.Choice(r, retried, "The job is back on its queue.", ":count jobs are back on their queues.")}, nil
 }
 
 // TaskRun is one run of a scheduled task, as the plugin recorded it.
@@ -178,7 +173,7 @@ func (TaskRuns) Filters() []filter.Filter {
 func (t TaskRuns) Can(r *web.Request, op admin.Op, _ *TaskRun) error {
 	switch op {
 	case admin.OpCreate, admin.OpUpdate, admin.OpImport, admin.OpDelete, admin.OpAction:
-		return auth.Deny("Task runs are written by the scheduler.")
+		return auth.Deny(lang.Get(r, "Task runs are written by the scheduler."))
 	}
 	if t.can != nil {
 		return t.can(r)

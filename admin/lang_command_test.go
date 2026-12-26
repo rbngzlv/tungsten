@@ -6,6 +6,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/laraveltest"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/page"
 )
 
 func readLang(t *testing.T, base, name string) (string, map[string]any) {
@@ -102,6 +109,49 @@ func TestLangCommandKeepsWhatIsTranslated(t *testing.T) {
 	client.Command("admin:lang pt_BR").AssertSuccessful().AssertErrorOutputContains("Added 1 of")
 	if ours, _ := readLang(t, base, "pt_BR.json"); ours != strings.Replace(both, `"Ad <b>"`, `""`, 1) {
 		t.Errorf("the panel's command orders the file differently from Laravel's:\n%s\nwant\n%s", ours, both)
+	}
+}
+
+// words is a package that brings translations, as the official plugins do.
+type words map[string]string
+
+func (words) Name() string { return "words" }
+
+func (w words) Register(r *admin.Registry) error {
+	files := fstest.MapFS{}
+	for file, data := range w {
+		files[file] = &fstest.MapFile{Data: []byte(data)}
+	}
+	r.App().Translations(files)
+	return nil
+}
+
+// A label a plugin brings in the language is not for the app to translate;
+// one it has only in the app's fallback language is.
+func TestLangCommandLeavesOutWhatAPluginBrings(t *testing.T) {
+	base := t.TempDir()
+	client := laraveltest.New(t, laravel.Options{
+		Drivers: testDrivers, Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{Companies{}, Categories{}}
+			c.Pages = []page.Page{page.New("queue", "Queue"), page.New("shelf", "Shelf")}
+			c.Plugins = []admin.Plugin{words{"tr.json": `{"Queue": "Kuyruk"}`, "de.json": `{"Shelf": "Regal"}`}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL(), "APP_BASE_PATH": base, "APP_FALLBACK_LOCALE": "de"}), resetIDs, laraveltest.RefreshDatabase)
+
+	client.Command("admin:lang tr").AssertSuccessful()
+	_, lines := readLang(t, base, "tr.json")
+	if _, there := lines["Queue"]; there {
+		t.Error("the file asks for a label the plugin has in Turkish")
+	}
+	if line, there := lines["Shelf"]; !there || line != "" {
+		t.Error("the file lacks a label the plugin has in German alone")
+	}
+	client.Command("admin:lang de").AssertSuccessful()
+	_, lines = readLang(t, base, "de.json")
+	if _, there := lines["Shelf"]; there {
+		t.Error("the file asks for a label the plugin has in German, the fallback")
 	}
 }
 

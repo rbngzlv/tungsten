@@ -91,6 +91,9 @@ func (p *Plugin[U]) Register(r *admin.Registry) error {
 	if p.users == nil {
 		return errors.New("Users needs a finder, not nil")
 	}
+	if err := translate(r); err != nil {
+		return err
+	}
 	p.address = r.Path() + "/plugins/" + Name + "/server"
 	r.Migrations(keysTable)
 	r.Resources(access[U]{plugin: p})

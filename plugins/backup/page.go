@@ -12,6 +12,7 @@ import (
 
 	"go.laravel.com/console"
 	"go.laravel.com/date"
+	"go.laravel.com/lang"
 	"go.laravel.com/routing"
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
@@ -24,7 +25,7 @@ import (
 
 func (p *Plugin) page() page.Page {
 	return page.New("backups", "Backups").Group("System").Icon("database").
-		Description(fmt.Sprintf("Copies of the database on the %s disk, the last %d kept.", p.disk, p.keep)).
+		Description("Copies of the database, the oldest deleted as new ones are made.").
 		Can(p.maySee).
 		Blocks(
 			page.Widgets(
@@ -45,7 +46,7 @@ func (p *Plugin) runNow(r *web.Request, _ action.Input) (action.Result, error) {
 		return action.Result{}, err
 	}
 	if !p.begin(date.Now(r)) {
-		return action.Message("A backup is being made already. It is listed here when it is done."), nil
+		return action.Result{Message: lang.Get(r, "A backup is being made already. It is listed here when it is done.")}, nil
 	}
 	type made struct {
 		path string
@@ -69,9 +70,9 @@ func (p *Plugin) runNow(r *web.Request, _ action.Input) (action.Result, error) {
 		if m.err != nil {
 			return action.Result{}, m.err
 		}
-		return action.Message("Backed up to %s.", m.path), nil
+		return action.Result{Message: lang.Get(r, "Backed up to :path.", "path", m.path)}, nil
 	case <-waiting.Done():
-		return action.Message("The backup goes on. It is listed here when it is done."), nil
+		return action.Result{Message: lang.Get(r, "The backup goes on. It is listed here when it is done.")}, nil
 	}
 }
 
@@ -97,14 +98,15 @@ func (p *Plugin) end(now time.Time, err error) {
 
 // standing says how the button's backup stands, when there is something to
 // say: the page may have been left while it was made.
-func (p *Plugin) standing(now time.Time) string {
+func (p *Plugin) standing(ctx context.Context) string {
+	now := date.Now(ctx)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	switch {
 	case !p.started.IsZero():
-		return fmt.Sprintf("**A backup is being made**, started %s.\n\n", ago(now, p.started))
+		return lang.Get(ctx, "**A backup is being made**, started :when.", "when", ago(ctx, now, p.started)) + "\n\n"
 	case !p.failed.IsZero():
-		return fmt.Sprintf("**The last backup failed**, %s. The app's log says why.\n\n", ago(now, p.failed))
+		return lang.Get(ctx, "**The last backup failed**, :when. The app's log says why.", "when", ago(ctx, now, p.failed)) + "\n\n"
 	}
 	return ""
 }
@@ -139,14 +141,14 @@ func (p *Plugin) list(r *web.Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	standing := p.standing(date.Now(r))
+	head := p.standing(r) + lang.Get(r, "**Backups on the :disk disk**", "disk", p.disk) + "\n\n"
 	// Only what the app has yet to say refuses here: the page asked the rest.
 	open := p.mayUse(r) == nil
 	if !open {
-		standing = unset + "\n\n" + standing
+		head = lang.Get(r, unset) + "\n\n" + head
 	}
 	if len(infos) == 0 {
-		return standing + "**Backups**\n\nNo backup yet.", nil
+		return head + lang.Get(r, "No backup yet."), nil
 	}
 	// The page's data comes from {path}/api/pages/backups: the panel's own
 	// path is what comes before /api/.
@@ -157,16 +159,16 @@ func (p *Plugin) list(r *web.Request) (string, error) {
 	// download: they see the list without links.
 	demo := admin.IsDemoAccount(r)
 	var b strings.Builder
-	b.WriteString(standing + "**Backups**\n\n")
+	b.WriteString(head)
 	for _, info := range infos {
 		if demo || !open {
-			fmt.Fprintf(&b, "- %s · %s · %s\n", info.name, size(info.size), ago(now, info.made))
+			fmt.Fprintf(&b, "- %s · %s · %s\n", info.name, size(info.size), ago(r, now, info.made))
 			continue
 		}
-		fmt.Fprintf(&b, "- [%s](%s/plugins/backup/download?file=%s) · %s · %s\n", info.name, base, url.QueryEscape(info.name), size(info.size), ago(now, info.made))
+		fmt.Fprintf(&b, "- [%s](%s/plugins/backup/download?file=%s) · %s · %s\n", info.name, base, url.QueryEscape(info.name), size(info.size), ago(r, now, info.made))
 	}
 	if demo {
-		b.WriteString("\nDownloads are off for demo accounts.\n")
+		b.WriteString("\n" + lang.Get(r, "Downloads are off for demo accounts.") + "\n")
 	}
 	return b.String(), nil
 }
@@ -177,15 +179,15 @@ func (p *Plugin) lastStat(r *web.Request) (widget.Stat, error) {
 		return widget.Stat{}, err
 	}
 	if len(infos) == 0 {
-		return widget.Stat{Hint: "no backup yet"}, nil
+		return widget.Stat{Hint: lang.Get(r, "no backup yet")}, nil
 	}
 	since := date.Now(r).Sub(infos[0].made)
 	if since < time.Hour {
-		return widget.Stat{Value: float64(int(since.Minutes())), Hint: "minutes ago, " + size(infos[0].size)}, nil
+		return widget.Stat{Value: float64(int(since.Minutes())), Hint: lang.Get(r, "minutes ago, :size", "size", size(infos[0].size))}, nil
 	}
-	hint := "hours ago, " + size(infos[0].size)
+	hint := lang.Get(r, "hours ago, :size", "size", size(infos[0].size))
 	if since > 26*time.Hour && p.at != "" {
-		hint += ": is the scheduler running?"
+		hint = lang.Get(r, "hours ago, :size: is the scheduler running?", "size", size(infos[0].size))
 	}
 	return widget.Stat{Value: float64(int(since.Hours())), Hint: hint}, nil
 }
@@ -199,7 +201,7 @@ func (p *Plugin) countStat(r *web.Request) (widget.Stat, error) {
 	for _, b := range infos {
 		total += b.size
 	}
-	return widget.Stat{Value: float64(len(infos)), Hint: size(total) + " in all"}, nil
+	return widget.Stat{Value: float64(len(infos)), Hint: lang.Get(r, ":size in all; the last :keep are kept", "size", size(total), "keep", p.keep)}, nil
 }
 
 // routes serves a backup as a download, to those who may see the page.
@@ -238,17 +240,17 @@ func size(n int64) string {
 	return fmt.Sprintf("%d B", n)
 }
 
-func ago(now, t time.Time) string {
+func ago(ctx context.Context, now, t time.Time) string {
 	d := now.Sub(t)
 	switch {
 	case d < time.Minute:
-		return "just now"
+		return lang.Get(ctx, "just now")
 	case d < time.Hour:
-		return fmt.Sprintf("%d min ago", int(d/time.Minute))
+		return lang.Get(ctx, ":count min ago", "count", int(d/time.Minute))
 	case d < 48*time.Hour:
-		return fmt.Sprintf("%d h ago", int(d/time.Hour))
+		return lang.Get(ctx, ":count h ago", "count", int(d/time.Hour))
 	}
-	return fmt.Sprintf("%d d ago", int(d/(24*time.Hour)))
+	return lang.Get(ctx, ":count d ago", "count", int(d/(24*time.Hour)))
 }
 
 // command is backup:run: a backup now, from a terminal or another cron.

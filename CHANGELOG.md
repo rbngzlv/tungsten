@@ -11,6 +11,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A dashboard widget whose function fails says "This part could not be loaded." in its place, on a page's `page.Widgets` too. It was left out, so a number could go missing without anyone noticing; the reason was, and is, in the log. A widget that hides itself by failing should return `auth.Deny(...)`, which leaves it out as before, or have a `VisibleTo`.
 - The backups plugin: in a panel without roles nobody may make or download a backup until the app says who with `backup.New().Can(...)`. Everyone the panel let in could, and a backup is the whole database, password hashes included. The page says what is missing, and the daily backup goes on. To keep it as it was, write `backup.New().Can(admin.Super)`. With roles on, or with a `Can`, nothing changes.
 - The impersonation plugin: in a panel without roles nobody may sign in as another user until the app says who with `Allow`. To keep it as it was, write `.Allow(func(r *web.Request, _ *models.User) error { return admin.Super(r) })`. With roles on, or with an `Allow`, nothing changes.
+- The official plugins speak the panel's seven languages: their labels, and what they report, such as "ready for a worker" or "minutes ago, 12 MB". It was English unless your app translated the labels, and the reports in any case. A line in your app's `lang` files still wins. `laravel admin:lang` no longer lists a label that a plugin brings a translation of.
+- The health plugin: a check's `Detail`, from `health.Run` too, is in the language of the context it is given: the user's in the panel, `APP_LOCALE` in a command or an endpoint of your own. The column "Found" is now "Result".
+- The backups plugin's page names the disk over the list and says how many backups are kept beside their count, rather than in the line under its title.
+- The queue plugin: retrying a failed job that is gone says so to the user, instead of failing.
 
 **Fixed**
 
