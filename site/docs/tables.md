@@ -56,6 +56,12 @@ func (Companies) Table() []column.Column {
 
 Search ignores case in every alphabet: `ärger` finds `Ärger` on SQLite, PostgreSQL and MySQL. The four letters i follow both Turkish and English: `istanbul` finds `İstanbul`, `ışık` finds `IŞIK` and `info` finds `INFO`, while `ı` and `i` stay two letters (`kır` does not find `kir`). Characters typed as part of a search, such as `%` or `*`, are matched literally.
 
+Where empty values go in a sorted list is up to the database. From high to low, or newest first, PostgreSQL shows the rows without a value first; SQLite and MySQL show them last. From low to high it is the other way round. For a column that is mostly empty, such as the due date of a cheque, give the list a [tab](../filters-and-tabs/#tabs) that leaves those rows out:
+
+```go
+admin.NewTab("cheques", "Cheques").WhereNotNull("cheque_due_on")
+```
+
 ## Editing in the row
 
 `.Editable()` on a Text, Number, Money or Select column turns its cells into inputs: click, type, Enter saves, Escape cancels.
