@@ -19,7 +19,8 @@ func Humanize(name string) string {
 
 // MinorDigits is how many digits a currency has after the point: 2 for
 // most, 0 for currencies such as JPY, 3 for such as KWD. An amount in
-// minor units is the amount times 10^MinorDigits.
+// minor units is the amount times 10^MinorDigits. The browser has the same
+// list (ui/src/money.ts): what a stored amount is worth depends on it.
 func MinorDigits(currency string) int {
 	switch strings.ToUpper(currency) {
 	case "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF":

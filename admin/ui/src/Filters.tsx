@@ -291,7 +291,7 @@ const popInput = 'h-9 w-full rounded-md border border-line-strong bg-surface px-
 function NumberRange({ currency, min, max, onApply }: { currency?: string; min: string; max: string; onApply: (min: string, max: string) => void }) {
     const shown = (s: string) => {
         if (!currency) return numberText(s);
-        const minor = toMinor(s, currency);
+        const minor = toMinor(s, currency, '.');
         return typeof minor === 'number' ? amountText(minor, currency) : s;
     };
     const [a, setA] = useState(shown(min));
@@ -301,7 +301,7 @@ function NumberRange({ currency, min, max, onApply }: { currency?: string; min: 
     const clean = (s: string) => {
         const n = typedNumber(s);
         if (!currency) return n;
-        return amountParam(typeof toMinor(n, currency) === 'number' ? n : s, currency);
+        return typeof toMinor(n, currency, '.') === 'number' ? amountParam(n, currency, '.') : amountParam(s, currency);
     };
     const unit = currency ? ` (${currencySymbol(currency)})` : '';
     const apply = () => {
@@ -392,7 +392,7 @@ function summarize(filter: FilterSpec, values: FilterValues, label?: string): st
         case 'number_range': {
             const written = (v?: string) => {
                 if (!v || !filter.currency) return v && formatNumber(v);
-                const minor = toMinor(v, filter.currency);
+                const minor = toMinor(v, filter.currency, '.');
                 return typeof minor === 'number' ? formatMoney(minor, filter.currency) : v;
             };
             const lo = written(values[`${filter.name}.min`]);

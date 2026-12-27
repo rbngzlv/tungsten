@@ -6,6 +6,13 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**If a `field.Money` of your app is in one of these currencies, check its amounts before you update:** AFN, ALL, COP, HUF, IDR, IQD, IRR, KPW, LAK, LBP, MGA, MMK, PKR, SLL, SOS, SYP, YER, and RSD in some browsers. The first fix below says why, and [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check) how. Euro, dollar, pound, lira and most others are not affected.
+
+**Fixed**
+
+- An amount is worth the same in the form and everywhere else, in every currency. For the ones above, the browser took a different number of decimals than the server: 125000 forint typed in the form were shown right in the list, exported as 1250.00 and missed by the filter, and 125000 in an imported file was saved as a hundred times as much. Both now go by the same list, in which these have two decimals and the dinar of Iraq three; a whole amount in one of them still shows without any, "HUF 125,000"
+- `25,000` typed as an amount in dinar, a currency with three decimals, is read as the user's language writes it, as in a `field.Number`: twenty-five thousand in an English or Arabic panel, where it was saved as 25
+
 ## admin/v0.1.0-alpha.49 (2026-12-27)
 
 An invoicing app was built on the last release, with customers, VAT, discounts and payments, every amount in an exact number. The sums were right to the last cent; typing and showing the numbers was not.

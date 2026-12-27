@@ -1,6 +1,7 @@
 // Money travels in minor units; toMinor is what turns the user's typing
 // into the number the server stores, so a slip here is a wrong price.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { amountParam, amountText, formatMoney, minorDigits, toMinor } from '../src/money.ts';
@@ -9,6 +10,40 @@ test('minorDigits follows the currency', () => {
     assert.equal(minorDigits('EUR'), 2);
     assert.equal(minorDigits('JPY'), 0);
     assert.equal(minorDigits('KWD'), 3);
+});
+
+// The server keeps, exports, imports and filters by its own list. Where the
+// browser went by Intl, 125000 forint typed in the form was exported as
+// 1250.00 and imported as a hundred times as much.
+test('minorDigits is the server\'s for every currency', () => {
+    const go = readFileSync(new URL('../../internal/def/text.go', import.meta.url), 'utf8');
+    const body = go.slice(go.indexOf('func MinorDigits('));
+    const listed = new Map();
+    for (const [, codes, digits] of body.matchAll(/case ((?:"[A-Z]{3}"(?:, )?)+):\s+return (\d)/g))
+        for (const [code] of codes.matchAll(/[A-Z]{3}/g)) listed.set(code, Number(digits));
+    assert.equal(listed.size, 24, 'the cases of MinorDigits were not read');
+    for (const code of new Set([...Intl.supportedValuesOf('currency'), ...listed.keys()]))
+        assert.equal(minorDigits(code), listed.get(code) ?? 2, code);
+    assert.equal(minorDigits('jpy'), 0);
+});
+
+test('an amount people write whole is shown so, and keeps its hundredths', () => {
+    assert.equal(toMinor('125000', 'HUF'), 12500000);
+    assert.equal(formatMoney(12500000, 'HUF').replace(/\s/g, ' '), 'HUF 125,000');
+    assert.equal(formatMoney(12500050, 'HUF').replace(/\s/g, ' '), 'HUF 125,000.50');
+    assert.equal(amountText(12500000, 'HUF'), '125000');
+    assert.equal(amountText(12500050, 'HUF'), '125000.50');
+    assert.equal(amountParam('125000', 'HUF'), '125000.00');
+});
+
+test('three digits after a mark follow the language in dinar', () => {
+    assert.equal(toMinor('25,000', 'KWD', '.'), 25000000);
+    assert.equal(toMinor('25.000', 'KWD', '.'), 25000);
+    assert.equal(toMinor('25,000', 'KWD', ','), 25000);
+    assert.equal(toMinor('25.000', 'KWD', ','), 25000000);
+    assert.equal(toMinor('1,234.500', 'KWD', '.'), 1234500);
+    assert.equal(amountParam('25.000', 'KWD', '.'), '25.000');
+    assert.equal(toMinor('about ten', 'KWD', '.'), 'about ten');
 });
 
 test('toMinor reads amounts in either decimal mark', () => {
