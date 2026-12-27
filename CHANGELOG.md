@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**This moves your app to Laravel for Go v0.7.0.** The panel asks nothing of you for it; [Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-7-0) names four things in your own code to look at.
+
 **Fixed**
 
 - Back from a record puts the keyboard focus on the row it was opened from, where it went to the list's title and the user had to pass the search and the filters again. If the row is gone, deleted or no longer on the filtered list, the title takes it as before

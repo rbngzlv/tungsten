@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/tungstengo/tungsten/admin v0.1.0-alpha.45
-	go.laravel.com v0.6.0
+	go.laravel.com v0.7.0
 )
 
 require (

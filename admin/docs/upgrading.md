@@ -65,6 +65,19 @@ return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 | `action.Spec`, `Action.Spec()`, `Conditions()`, `Holds()`, `Fields()`, `Handler()` | gone: the panel's own reading of an action; `action.Handler`, `Input`, `Result`, `Values` and `Invalid` stay |
 | `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
 
+### Your app moves to Laravel for Go v0.7.0
+
+*Coming from alpha.47 or before.*
+
+The panel needs Laravel for Go v0.7.0 since alpha.48, so updating the panel updates your app as well. The panel itself asks nothing of you; four things in your own code to look at:
+
+- Two `numeric.Decimal` amounts are compared with `a.Equal(b)`: `==` between them, or an amount as a map key, no longer compiles. Two values of type `any` that hold amounts still compile, and that comparison now panics.
+- A chain's `Catch` takes a job that has a `Catch` method. Without one, `Dispatch` returns an error and nothing is queued.
+- If `ASSET_URL` is set, your own pages now load their built files from it: upload `public/build` there first, or remove the variable. The panel's files come from the app as before.
+- A command that asks something and runs from a schedule or a deploy now fails if its default answer would not pass its own check. Run it once with `--no-interaction`.
+
+Laravel's [upgrade guide](https://github.com/laravel/go-framework/blob/v0.7.0/docs/upgrade.md#v0-7-0) lists every change.
+
 ### Your app moves to Laravel for Go v0.6.0
 
 *Coming from alpha.46 or before.*

@@ -13,7 +13,7 @@ require (
 	github.com/tungstengo/tungsten/plugins/logs v0.0.0
 	github.com/tungstengo/tungsten/plugins/mcp v0.0.0
 	github.com/tungstengo/tungsten/plugins/queue v0.0.0
-	go.laravel.com v0.6.0
+	go.laravel.com v0.7.0
 )
 
 require (

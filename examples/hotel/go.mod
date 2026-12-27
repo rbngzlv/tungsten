@@ -6,7 +6,7 @@ require (
 	github.com/tungstengo/tungsten/admin v0.1.0-alpha.44
 	github.com/tungstengo/tungsten/plugins/calendar v0.0.0
 	github.com/tungstengo/tungsten/plugins/health v0.0.0
-	go.laravel.com v0.6.0
+	go.laravel.com v0.7.0
 )
 
 require (
