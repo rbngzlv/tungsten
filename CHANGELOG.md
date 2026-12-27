@@ -14,6 +14,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - `25,000` typed as an amount in dinar, a currency with three decimals, is read as the user's language writes it, as in a `field.Number`: twenty-five thousand in an English or Arabic panel, where it was saved as 25
 - A number or chart over a column of days, a `date.Date` or a `DATE` column, counts each day as itself. "Today" on a user's dashboard took in tomorrow's records on SQLite, and east of Greenwich yesterday's on PostgreSQL; west of it the bars of a dashboard, `widget.CountPerDay` and `widget.TableCountPerDay` stood a day early. Columns of times, such as `created_at`, were counted right, and so was the list's filter
 - Shared tags that differ only in a sign are tags of their own: C, C++ and C#, .NET and NET. The panel kept the first of them and saved the others as it, without a word; a tag of signs alone, such as an emoji, was dropped. Tags in use stay as they are, and a record whose tag became another one needs it typed again
+- `VisibleWhen("kind_id", "")`, shown while the other field is empty, and a condition on one box of a `CheckboxList` work. The form showed the field, and the server saved the record without what was typed there, or without asking for it when it was `Required`. A condition on a list holds when any of its values is one of those named
+- A `VisibleWhen` field opens by the value the record will have. A request made by hand could send the other field's value without naming it as changed: that opened the field, and only the field was saved
 
 ## admin/v0.1.0-alpha.49 (2026-12-27)
 

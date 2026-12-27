@@ -5,10 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.laravel.com/hash"
 	"go.laravel.com/web"
@@ -57,9 +58,8 @@ func (p *Panel) recordInput(ctx *web.Request, res Resource, fields []field.Field
 }
 
 func (p *Panel) takeForm(in *formTaker, fields []field.Field, body map[string]any) (map[string]any, fieldErrors, error) {
-	ctx, res, currentKey := in.r, in.res, in.key
 	values := map[string]any{}
-	visible, err := p.visibility(ctx, res, fields, body, currentKey)
+	visible, err := in.visibility(fields, body)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -111,6 +111,12 @@ type formTaker struct {
 	res  Resource
 	key  string // the record being edited, or "" when creating
 	errs fieldErrors
+	// changed names the fields this save writes of those it sends, when the
+	// request says (takeChanged).
+	changed map[string]bool
+	// saved reads values as they are stored, where the form edits something
+	// that is not a record: the settings.
+	saved func(names []string) (map[string]any, error)
 	// record is set when the fields are the model's columns (recordInput).
 	record bool
 }
@@ -264,17 +270,22 @@ func storedValue(ctx context.Context, spec def.Field, value any) (any, error) {
 // visibility returns whether a field takes part in this write: it is not on
 // the other form (OnlyOnCreate / OnlyOnEdit), and its VisibleWhen condition
 // holds for the request's value of the controlling field, or, on an edit
-// that leaves it out, the stored one. A field whose controlling field is
+// that does not change it, the stored one. A field whose controlling field is
 // hidden by a condition of its own is hidden with it, whatever the request
 // says that field holds.
-func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field, body map[string]any, currentKey string) (func(def.Field) bool, error) {
+func (in *formTaker) visibility(fields []field.Field, body map[string]any) (func(def.Field) bool, error) {
+	currentKey, saved := in.key, in.saved
+	if saved == nil && currentKey != "" {
+		saved = func(names []string) (map[string]any, error) { return in.res.find(in.r, in.res, currentKey, names) }
+	}
 	byName := map[string]def.Field{}
 	for _, f := range fields {
 		byName[fieldDef(f).Name] = fieldDef(f)
 	}
 	// The request's value of a controlling field counts only if this write
-	// takes it: a read-only, other-form or (by VisibleTo) hidden field would
-	// otherwise switch on a field the stored record does not allow.
+	// takes it: a read-only, other-form or (by VisibleTo) hidden field, or one
+	// sent as not changed, would otherwise switch on a field the stored record
+	// does not allow.
 	takes := func(name string) bool {
 		s, ok := byName[name]
 		otherForm := (s.Only == "create" && currentKey != "") || (s.Only == "edit" && currentKey == "")
@@ -282,19 +293,19 @@ func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field,
 	}
 	from := func(name string) bool {
 		_, sent := body[name]
-		return sent && takes(name)
+		return sent && takes(name) && (in.changed == nil || in.changed[name])
 	}
 
 	var stored []string
 	for _, f := range fields {
-		if w := fieldDef(f).When; w != nil && !from(w.Field) && currentKey != "" && !slices.Contains(stored, w.Field) {
+		if w := fieldDef(f).When; w != nil && !from(w.Field) && saved != nil && !slices.Contains(stored, w.Field) {
 			stored = append(stored, w.Field)
 		}
 	}
-	var saved map[string]any
+	var kept map[string]any
 	if len(stored) > 0 {
 		var err error
-		if saved, err = res.find(ctx, res, currentKey, stored); err != nil {
+		if kept, err = saved(stored); err != nil {
 			return nil, err
 		}
 	}
@@ -311,17 +322,55 @@ func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field,
 		switch {
 		case from(s.When.Field):
 			v, _ = normalize(byName[s.When.Field], body[s.When.Field])
-		case currentKey != "":
-			v = deref(saved[s.When.Field])
+		case saved != nil:
+			v = kept[s.When.Field]
 		default:
 			v, _ = normalize(byName[s.When.Field], byName[s.When.Field].Default)
 		}
-		return slices.ContainsFunc(s.When.Values, func(want any) bool { return fmt.Sprint(want) == fmt.Sprint(v) })
+		held := conditionTexts(byName[s.When.Field], v)
+		return slices.ContainsFunc(s.When.Values, func(want any) bool { return slices.Contains(held, def.Text(want)) })
 	}
 	return func(s def.Field) bool {
 		otherForm := (s.Only == "create" && currentKey != "") || (s.Only == "edit" && currentKey == "")
 		return !otherForm && holds(s)
 	}, nil
+}
+
+// conditionTexts is a controlling field's value as its VisibleWhen conditions
+// compare it, as the browser does (ui/src/conditions.ts): nothing is "", a
+// switch that was never set is off, and of a list each value counts.
+func conditionTexts(spec def.Field, v any) []string {
+	if p := reflect.ValueOf(v); p.Kind() == reflect.Pointer {
+		if v = nil; !p.IsNil() {
+			v = p.Elem().Interface()
+		}
+	}
+	var list []string
+	switch spec.Type {
+	case "toggle":
+		if v == nil {
+			v = false
+		}
+	case "checkbox_list":
+		if ticked, ok := v.(checkedList); ok {
+			list = ticked
+		} else {
+			_ = json.Unmarshal([]byte(def.Text(v)), &list) // what the field stored
+		}
+	case "tags":
+		list = distinct(strings.Split(def.Text(v), ","))
+	case "date":
+		if day, ok := v.(time.Time); ok {
+			v = day.Format(time.DateOnly)
+		}
+	}
+	if len(list) == 0 {
+		if spec.Type == "checkbox_list" {
+			v = nil
+		}
+		return []string{def.Text(v)}
+	}
+	return list
 }
 
 // joinTags trims, drops empty and repeated tags and joins the rest, so

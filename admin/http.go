@@ -640,7 +640,8 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	}
 	changed := takeChanged(body)
 
-	values, errs, err := p.recordInput(r, res, fields, body, key)
+	in := &formTaker{p: p, r: r, res: res, key: key, errs: fieldErrors{}, record: true, changed: changed}
+	values, errs, err := p.takeForm(in, fields, body)
 	if err != nil {
 		return web.Fail(err)
 	}

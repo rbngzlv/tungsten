@@ -7,7 +7,8 @@ import { useState } from 'react';
 
 import { Centered, ErrorState } from './App';
 import { fetchActivity, type ActivityEntry, type FieldSpec, type ResourceSchema } from './api';
-import { pairsOf, tagsOf } from './fields-extra';
+import { pairsOf } from './fields-extra';
+import { tagsOf } from './lists';
 import { filesOf, plainText } from './fields-rich';
 import { repeaterItems } from './fields-repeater';
 import { locale, t } from './i18n';

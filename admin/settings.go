@@ -98,21 +98,32 @@ func (p *Panel) settings(r *web.Request) *web.Response {
 	values := map[string]any{}
 	fields := visibleFields(r, p.cfg.Settings)
 	for _, f := range fields {
-		s := fieldDef(f)
 		if !fieldDef(f).IsInput() {
 			continue
 		}
-		v, ok, err := Setting(r, s.Name)
+		v, err := p.settingOrDefault(r, fieldDef(f).Name)
 		if err != nil {
 			return web.Fail(err)
 		}
-		if !ok {
-			v = s.Default
-		}
-		values[s.Name] = v
+		values[fieldDef(f).Name] = v
 	}
 	cleanRichFields(fields, values)
 	return lg.JSON(map[string]any{"data": values, "form": fieldSpecs(r, fields)})
+}
+
+// settingOrDefault is a setting's stored value, or its field's Default while
+// it was never saved.
+func (p *Panel) settingOrDefault(ctx context.Context, name string) (any, error) {
+	v, ok, err := Setting(ctx, name)
+	if err != nil || ok {
+		return v, err
+	}
+	for _, f := range p.cfg.Settings {
+		if fieldDef(f).Name == name {
+			return fieldDef(f).Default, nil
+		}
+	}
+	return nil, nil
 }
 
 // updateSettings answers PATCH {path}/api/settings: the fields go through
@@ -138,8 +149,19 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 			fields = append(fields, f)
 		}
 	}
-	res := formOnly[settingsModel]{slug: "settings"}
-	values, errs, err := p.formInput(r, res, fields, body, "")
+	in := &formTaker{p: p, r: r, res: formOnly[settingsModel]{slug: "settings"}, errs: fieldErrors{}, changed: changed}
+	in.saved = func(names []string) (map[string]any, error) {
+		out := map[string]any{}
+		for _, name := range names {
+			v, err := p.settingOrDefault(r, name)
+			if err != nil {
+				return nil, err
+			}
+			out[name] = v
+		}
+		return out, nil
+	}
+	values, errs, err := p.takeForm(in, fields, body)
 	if err != nil {
 		return web.Fail(err)
 	}

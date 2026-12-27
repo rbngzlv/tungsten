@@ -1,6 +1,8 @@
 package def
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -29,4 +31,18 @@ func MinorDigits(currency string) int {
 		return 3
 	}
 	return 2
+}
+
+// Text is a value as text, to show or to compare: nothing is "", and a
+// number is written out, 1250000 and not 1.25e+06.
+func Text(v any) string {
+	switch n := v.(type) {
+	case nil:
+		return ""
+	case float64:
+		return strconv.FormatFloat(n, 'f', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(n), 'f', -1, 32)
+	}
+	return fmt.Sprint(v)
 }

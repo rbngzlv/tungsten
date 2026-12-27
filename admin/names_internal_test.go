@@ -73,6 +73,9 @@ func TestConditionsDoNotGoInACircle(t *testing.T) {
 		"chain":  {form: []field.Field{field.Text("name").VisibleWhen("b", "x"), field.Text("b").VisibleWhen("c", "x"), field.Text("c")}},
 		"circle": {form: []field.Field{field.Text("name").VisibleWhen("b", "x"), field.Text("b").VisibleWhen("name", "x")}, want: "waits for it in turn"},
 		"itself": {form: []field.Field{field.Text("name").VisibleWhen("name", "x")}, want: "waits for it in turn"},
+		"pairs":  {form: []field.Field{field.Text("name").VisibleWhen("hours", ""), field.KeyValue("hours")}, want: "without a value of its own"},
+		"shared": {form: []field.Field{field.Text("name").VisibleWhen("topics", "x"), field.Tags("topics").Shared()}, want: "without a value of its own"},
+		"list":   {form: []field.Field{field.Text("name").VisibleWhen("topics", "x"), field.Tags("topics")}},
 	} {
 		wantErr(t, name, checkConditions(`"items"`, c.form), c.want)
 	}

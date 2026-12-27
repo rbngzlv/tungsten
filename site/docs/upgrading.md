@@ -141,6 +141,7 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | `Unique` on a `Translatable` field | alpha.45 | Take it out, or keep the unique name in a field of its own; it compared all languages together, so it never found two alike |
 | A `Logo`, `LogoDark` or `Favicon` at a plain `http://` address | alpha.45 | Use https or a path of your own; the page never loaded one |
 | `column.Money` on a decimal model field | alpha.45 | Keep minor units in an integer field, or show it with `column.Number`; 12.50 was shown as 0.13 |
+| A `VisibleWhen` that looks at a `BelongsToMany`, `Media`, `KeyValue`, `Repeater`, shared `Tags` or translatable field | alpha.50 | Look at another field; the server never saved the one that waited |
 
 ### Things only you can check
 

@@ -155,6 +155,14 @@ func checkConditions(form string, fields []field.Field) error {
 			return fmt.Errorf("admin: field %s of %s is VisibleWhen(%q), which is not a field of its form", s.Name, form, s.When.Field)
 		}
 	}
+	for _, f := range fields {
+		s := fieldDef(f)
+		if s.Translatable || isSharedTags(s) || slices.Contains([]string{manyType, mediaType, "key_value", "repeater"}, s.Type) {
+			if i := slices.IndexFunc(fields, func(w field.Field) bool { return fieldDef(w).When != nil && fieldDef(w).When.Field == s.Name }); i >= 0 {
+				return fmt.Errorf("admin: field %s of %s is VisibleWhen(%q), a field without a value of its own to compare", fieldDef(fields[i]).Name, form, s.Name)
+			}
+		}
+	}
 	waits := map[string]string{}
 	for _, f := range fields {
 		if s := fieldDef(f); s.When != nil {

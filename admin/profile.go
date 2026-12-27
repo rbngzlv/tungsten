@@ -127,7 +127,8 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 		}
 	}
 
-	values, formErrs, err := p.formInput(r, page.res, page.fields, body, id)
+	in := &formTaker{p: p, r: r, res: page.res, key: id, errs: fieldErrors{}, changed: changed}
+	values, formErrs, err := p.takeForm(in, page.fields, body)
 	if err != nil {
 		return web.Fail(err)
 	}

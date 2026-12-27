@@ -1,7 +1,6 @@
 package def
 
 import (
-	"fmt"
 	"slices"
 
 	"go.laravel.com/web"
@@ -45,11 +44,8 @@ type ActionParts[F, H any] struct {
 // a column that holds nothing matches "".
 func (a ActionParts[F, H]) Holds(record map[string]any) bool {
 	for _, c := range a.When {
-		v := record[c.Field]
-		if v == nil {
-			v = ""
-		}
-		if slices.ContainsFunc(c.Values, func(want any) bool { return fmt.Sprint(want) == fmt.Sprint(v) }) == c.Not {
+		v := Text(record[c.Field])
+		if slices.ContainsFunc(c.Values, func(want any) bool { return Text(want) == v }) == c.Not {
 			return false
 		}
 	}

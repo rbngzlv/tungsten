@@ -5,7 +5,8 @@ import { createContext, useContext } from 'react';
 import { Check, ImageIcon, Minus } from 'lucide-react';
 
 import type { ColumnSpec, FieldSpec } from './api';
-import { pairsOf, tagsOf } from './fields-extra';
+import { pairsOf } from './fields-extra';
+import { tagsOf } from './lists';
 import { filesOf, plainText } from './fields-rich';
 import { repeaterItems } from './fields-repeater';
 import { locale, t } from './i18n';
