@@ -488,14 +488,18 @@ func (b Base[T]) exists(r *web.Request, self Resource, rawKey string) (bool, err
 
 // byLabel finds the rows whose display column equals label, in any case
 // (LIKE without wildcards), for imports that name a related row by its
-// label. Like options, it offers nothing from a resource the user may not
-// view.
+// label; a translated one by its name in any language, each an option of its
+// own. Like options, it offers nothing from a resource the user may not view.
 func (b Base[T]) byLabel(r *web.Request, self Resource, display, label string) ([]field.Option, error) {
 	display = displayColumn(b.modelType(), display)
 	if !lg.HasColumn(b.modelType(), display) || b.permits(r, self, OpView) != nil || slices.Contains(hiddenValues(r, self), display) {
 		return []field.Option{}, nil
 	}
-	sql, args := lg.ILike(r, display, lg.EscapeLike(lg.CleanText(label)))
+	var locales []string
+	if slices.Contains(translatableNames(formOf(self)), display) {
+		locales = contentLocalesOf(r)
+	}
+	sql, args := lg.EqualsTranslated(r, display, label, locales)
 	rows, err := b.scoped(r, self).WhereRaw(sql, args...).OrderBy("id").Limit(50).Get(r)
 	if err != nil {
 		return nil, err
@@ -503,7 +507,16 @@ func (b Base[T]) byLabel(r *web.Request, self Resource, display, label string) (
 	out := make([]field.Option, 0, len(rows))
 	for _, row := range rows {
 		v := lg.Values(&row, []string{"id", display})
-		out = append(out, field.Option{Value: v["id"], Label: fmt.Sprint(deref(v[display]))})
+		if locales == nil {
+			out = append(out, field.Option{Value: v["id"], Label: fmt.Sprint(deref(v[display]))})
+			continue
+		}
+		said := translationsOf(deref(v[display]), "")
+		for _, l := range append([]string{""}, locales...) {
+			if said[l] != "" {
+				out = append(out, field.Option{Value: v["id"], Label: said[l]})
+			}
+		}
 	}
 	return out, nil
 }

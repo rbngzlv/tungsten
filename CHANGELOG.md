@@ -17,6 +17,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - `VisibleWhen("kind_id", "")`, shown while the other field is empty, and a condition on one box of a `CheckboxList` work. The form showed the field, and the server saved the record without what was typed there, or without asking for it when it was `Required`. A condition on a list holds when any of its values is one of those named
 - A `VisibleWhen` field opens by the value the record will have. A request made by hand could send the other field's value without naming it as changed: that opened the field, and only the field was saved
 - The activity log shows the values of a field that is in the form alone, in no column, to those who may update the record, as the form does. Everyone who may view the record could read them
+- An exported CSV is read back as it was. An import takes off the mark an export puts before `+90 555 123 45 67` and `-Ada`, which keeps a spreadsheet from running them as formulas; it was saved with the text. `KeyValue` pairs that hold a `;` or a `:` of their own, such as opening hours with a break, are written as they are stored, where they came back as other pairs, and a time keeps its seconds
+- A related record with a name in several languages is found by any of them in an imported file, where every cell was refused, and a `filter.Text` and the search in a `BelongsTo` column read its languages, as the search box does, not the JSON around them: `en` found every record
 - A field in no column that `VisibleTo` hides is also kept out of another resource's tag suggestions and of the lists of related records, as a hidden column is
 
 ## admin/v0.1.0-alpha.49 (2026-12-27)

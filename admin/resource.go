@@ -542,6 +542,9 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []de
 			query = query.WhereRaw(sql, args...)
 		case "like":
 			sql, args := lg.Contains(r, c.Column, fmt.Sprint(c.Value))
+			if slices.Contains(translatableNames(formOf(self)), c.Column) {
+				sql, args = lg.ContainsTranslated(r, c.Column, fmt.Sprint(c.Value), contentLocalesOf(r))
+			}
 			query = query.WhereRaw(sql, args...)
 		case noneOp:
 			query = query.WhereRaw("1 = 0")

@@ -271,6 +271,9 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 				s = time.Time(d).Format(time.DateOnly)
 			} else if t, ok := v.(time.Time); ok {
 				s = t.Format("2006-01-02 15:04")
+				if t.Second() != 0 {
+					s = t.Format(time.DateTime)
+				}
 			} else {
 				s = fmt.Sprint(v)
 			}
@@ -286,22 +289,46 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 // Where the comma is the decimal mark, a spreadsheet parts a CSV's cells at
 // semicolons, quoted or not, and its rows at the line breaks in them. So what
 // follows one of those is a cell of its own there, and is looked at as one.
+// An import takes the marks off again (csvPlain).
 func csvSafe(s string) string {
-	tabbed := false
-	if t := strings.TrimLeft(s, " "); t != "" {
-		tabbed = strings.ContainsRune("\t\r", rune(t[0]))
+	if startsTabbed(s) {
+		return "'" + eachCell(s, cellSafe)
 	}
+	return eachCell(s, cellSafe)
+}
+
+// startsTabbed tells whether the first of s that is no space is a tab or a
+// carriage return, which some spreadsheets pass over to a formula behind it.
+func startsTabbed(s string) bool {
+	t := strings.TrimLeft(s, " ")
+	return t != "" && (t[0] == '\t' || t[0] == '\r')
+}
+
+// csvPlain is the text csvSafe wrote a cell from: a phone number exported as
+// '+90 555 is +90 555 again.
+func csvPlain(s string) string {
+	if plain, marked := strings.CutPrefix(s, "'"); marked && startsTabbed(plain) {
+		s = plain
+	}
+	return eachCell(s, func(cell string) string {
+		if plain, marked := strings.CutPrefix(cell, "'"); marked && startsFormula(plain) {
+			return plain
+		}
+		return cell
+	})
+}
+
+// eachCell is s with each of what a spreadsheet may part it into, at the
+// separators and line breaks in it, passed through change.
+func eachCell(s string, change func(string) string) string {
 	var out strings.Builder
-	if tabbed {
-		out.WriteByte('\'')
-	}
 	for {
 		i := strings.IndexAny(s, ";\t\r\n")
 		if i < 0 {
-			out.WriteString(cellSafe(s))
+			out.WriteString(change(s))
 			return out.String()
 		}
-		out.WriteString(cellSafe(s[:i]))
+		out.WriteString(change(s[:i]))
 		out.WriteByte(s[i])
 		s = s[i+1:]
 	}
@@ -314,20 +341,28 @@ func cellSafe(s string) string {
 	if _, err := strconv.ParseFloat(strings.TrimSpace(s), 64); err == nil {
 		return s
 	}
-	t := strings.TrimLeftFunc(s, func(c rune) bool {
-		return unicode.IsSpace(c) || unicode.IsControl(c) || unicode.Is(unicode.Cf, c)
-	})
-	// Some spreadsheets read the wide signs as the plain ones.
-	if t != "" && strings.ContainsRune("=+-@＝＋－＠", []rune(t)[0]) {
+	if startsFormula(s) {
 		return "'" + s
 	}
 	return s
 }
 
+// startsFormula tells whether a spreadsheet may read s as a formula: the
+// first of it that shows is one of the signs that start one.
+func startsFormula(s string) bool {
+	t := strings.TrimLeftFunc(s, func(c rune) bool {
+		return unicode.IsSpace(c) || unicode.IsControl(c) || unicode.Is(unicode.Cf, c)
+	})
+	// Some spreadsheets read the wide signs as the plain ones.
+	return t != "" && strings.ContainsRune("=+-@＝＋－＠", []rune(t)[0])
+}
+
 // bom marks the CSV as UTF-8 for spreadsheet apps.
 const bom = "\xEF\xBB\xBF"
 
-// keyValueText writes a KeyValue column as "Monday: 09–18; Tuesday: 09–18".
+// keyValueText writes a KeyValue column as "Monday: 09–18; Tuesday: 09–18",
+// or, where a pair holds one of the marks between them, as the JSON it is
+// stored as: an import reads both.
 func keyValueText(v any) string {
 	raw := fmt.Sprint(deref(v))
 	var pairs keyValueList
@@ -336,6 +371,9 @@ func keyValueText(v any) string {
 	}
 	parts := make([]string, len(pairs))
 	for i, p := range pairs {
+		if strings.ContainsAny(p.Key, ";:") || strings.Contains(p.Value, ";") || i == 0 && strings.HasPrefix(p.Key, "[") {
+			return raw
+		}
 		parts[i] = p.Key + ": " + p.Value
 	}
 	return strings.Join(parts, "; ")

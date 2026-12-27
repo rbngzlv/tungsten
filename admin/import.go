@@ -430,7 +430,7 @@ func (p *Panel) importBody(r *web.Request, res Resource, columns []*importColumn
 		}
 		cell := ""
 		if i < len(row) {
-			cell = strings.TrimSpace(row[i])
+			cell = strings.TrimSpace(csvPlain(strings.TrimSpace(row[i])))
 		}
 		switch spec.Type {
 		case "toggle":
@@ -473,6 +473,10 @@ func (p *Panel) importBody(r *web.Request, res Resource, columns []*importColumn
 			}
 			body[spec.Name] = ids
 		case "key_value":
+			if strings.HasPrefix(cell, "[") {
+				body[spec.Name] = cell // the pairs as they are stored
+				break
+			}
 			pairs := []any{}
 			for _, part := range strings.Split(cell, ";") {
 				key, value, _ := strings.Cut(part, ":")

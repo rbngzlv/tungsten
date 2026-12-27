@@ -105,7 +105,16 @@ func searchText(term string) string {
 // still matches as a whole. locales are Config.ContentLocales; with none, this is
 // Contains.
 func ContainsTranslated(ctx context.Context, column, term string, locales []string) (string, []any) {
-	pattern := "%" + EscapeLike(searchText(term)) + "%"
+	return translatedLike(ctx, column, "%"+EscapeLike(searchText(term))+"%", locales)
+}
+
+// EqualsTranslated is ContainsTranslated for text that is all a language
+// holds, in any case.
+func EqualsTranslated(ctx context.Context, column, text string, locales []string) (string, []any) {
+	return translatedLike(ctx, column, EscapeLike(CleanText(text)), locales)
+}
+
+func translatedLike(ctx context.Context, column, pattern string, locales []string) (string, []any) {
 	if len(locales) == 0 {
 		return ILike(ctx, column, pattern)
 	}

@@ -1,6 +1,8 @@
 package admin_test
 
 import (
+	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -13,6 +15,7 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
 )
 
 type ImportCompanies struct{ admin.Base[Company] }
@@ -225,4 +228,84 @@ func TestImportLeavesMediaOut(t *testing.T) {
 	}
 	client.Upload("/admin/api/r/gifts/import", nil, webtest.File{Field: "file", Name: "gifts.csv", Content: []byte(exported)}).AssertOK().
 		AssertJSONPath("imported", 1).AssertJSONPath("ignored.0", "Photos").AssertJSONCount("errors", 0)
+}
+
+// tripCompanies are written out and read back whole.
+type tripCompanies struct{ admin.Base[Company] }
+
+func (tripCompanies) Meta() admin.Meta {
+	return admin.Meta{Slug: "companies", Import: true, DefaultSort: "id"}
+}
+func (tripCompanies) Table() []column.Column {
+	return []column.Column{
+		column.Text("name"), column.Text("city"), column.KeyValue("notes"),
+		column.BelongsTo("category_id", "categories"), column.Text("color"),
+	}
+}
+func (tripCompanies) Form() []field.Field {
+	return []field.Field{
+		field.Text("name"), field.Text("city"), field.KeyValue("notes"),
+		field.BelongsTo("category_id", "categories"), field.Textarea("color"),
+	}
+}
+func (tripCompanies) Filters() []filter.Filter { return []filter.Filter{filter.Text("name")} }
+
+// worldCategories have names in two languages.
+type worldCategories struct{ admin.Base[Category] }
+
+func (worldCategories) Meta() admin.Meta       { return admin.Meta{Slug: "categories"} }
+func (worldCategories) Table() []column.Column { return []column.Column{column.Text("name")} }
+func (worldCategories) Form() []field.Field    { return []field.Field{field.Text("name").Translatable()} }
+func (worldCategories) Filters() []filter.Filter {
+	return []filter.Filter{filter.Text("name")}
+}
+
+// An export is read back as it was: a phone number kept the mark that stops
+// a spreadsheet from running it, opening hours were parted at their own
+// colons, and a related record with a name in two
+// languages was not found by either.
+func TestAnExportReadsBackAsItWas(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Resources = []admin.Resource{tripCompanies{}, worldCategories{}}
+		c.ContentLocales = []string{"en", "tr"}
+	})
+	signIn(t, client, "admin@example.com")
+	category := jsonID(t, client.PostJSON("/admin/api/r/categories", map[string]any{"name": map[string]any{"en": "Tea & cake", "tr": "Çay"}}).AssertCreated())
+	client.PostJSON("/admin/api/r/categories", map[string]any{"name": "Other"}).AssertCreated()
+	sent := map[string]any{
+		"name": "-Ada", "city": "+90 555 123 45 67", "category_id": category,
+		"notes": []any{map[string]any{"key": "Monday", "value": "09:00-12:00; 13:00-18:00"}, map[string]any{"key": "12:30", "value": "lunch"}},
+		"color": "- tea\n- coffee; =1+1",
+	}
+	first := jsonID(t, client.PostJSON("/admin/api/r/companies", sent).AssertCreated())
+	file := client.Get("/admin/api/r/companies/export?tz=Europe/Istanbul").AssertOK().Body
+	client.Upload("/admin/api/r/companies/import?tz=Europe/Istanbul", nil, csvFile(file)).AssertOK().AssertJSONPath("imported", 1)
+
+	was, is := client.GetJSON(recordURL("companies", first)), client.GetJSON(recordURL("companies", first+1))
+	for _, name := range []string{"name", "city", "notes", "category_id", "color"} {
+		if a, b := jsonAt(t, was.Body, name), jsonAt(t, is.Body, name); a != b || a == "null" {
+			t.Errorf("%s: %s came back as %s", name, a, b)
+		}
+	}
+
+	// Either language names it.
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("name,category_id\nBora,çay\nCan,TEA & CAKE\nDeniz,Other\n")).AssertOK().AssertJSONPath("imported", 3)
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("name,category_id\nEla,tr\n")).AssertUnprocessable()
+
+	// And a filter reads the languages, not the JSON they are kept in.
+	for text, total := range map[string]int{"tea &": 1, "Çay": 1, "tr": 0, "en": 0, "other": 1} {
+		client.GetJSON("/admin/api/r/categories?filter[name]="+url.QueryEscape(text)).AssertOK().AssertJSONPath("total", total)
+	}
+}
+
+// jsonAt is the value of data.name in a JSON body, as JSON.
+func jsonAt(t *testing.T, body, name string) string {
+	t.Helper()
+	var record struct {
+		Data map[string]json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(body), &record); err != nil {
+		t.Fatal(err)
+	}
+	return string(record.Data[name])
 }

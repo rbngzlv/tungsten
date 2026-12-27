@@ -20,6 +20,23 @@ func TestCSVSafeKeepsNumbers(t *testing.T) {
 		if got := csvSafe(in); got != want {
 			t.Errorf("csvSafe(%q) = %q, want %q", in, got, want)
 		}
+		if got := csvPlain(want); got != in {
+			t.Errorf("csvPlain(%q) = %q, want %q", want, got, in)
+		}
+	}
+}
+
+// What a pair's own marks would part is written as it is stored.
+func TestKeyValueCells(t *testing.T) {
+	for in, want := range map[string]string{
+		`[{"key":"Monday","value":"09:00-18:00"},{"key":"Tuesday","value":"closed"}]`: "Monday: 09:00-18:00; Tuesday: closed",
+		`[{"key":"Monday","value":"09:00-12:00; 13:00-18:00"}]`:                       `[{"key":"Monday","value":"09:00-12:00; 13:00-18:00"}]`,
+		`[{"key":"12:30","value":"lunch"}]`:                                           `[{"key":"12:30","value":"lunch"}]`,
+		`[{"key":"[a]","value":"b"}]`:                                                 `[{"key":"[a]","value":"b"}]`,
+	} {
+		if got := keyValueText(in); got != want {
+			t.Errorf("keyValueText(%s) = %s, want %s", in, got, want)
+		}
 	}
 }
 

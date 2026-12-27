@@ -44,4 +44,10 @@ func TestADateAndTimeIsOneMoment(t *testing.T) {
 	}
 	client.Get("/admin/api/r/trips/export?tz=Europe/Istanbul").AssertOK().AssertSee("A,2026-12-24 10:20").AssertSee("C,2026-12-24 12:20")
 	client.Upload("/admin/api/r/trips/import?tz=Europe/Istanbul", nil, csvFile("name,met_at\nE,soon\n")).AssertUnprocessable()
+
+	// Seconds are written where there are any, and read back.
+	client.PostJSON("/admin/api/r/trips", map[string]any{"name": "F", "fare": 1, "met_at": "2026-12-24T07:20:45Z"}).AssertCreated()
+	client.Get("/admin/api/r/trips/export?tz=Europe/Istanbul").AssertOK().AssertSee("F,2026-12-24 10:20:45")
+	client.Upload("/admin/api/r/trips/import?tz=Europe/Istanbul", nil, csvFile("name,met_at\nG,2026-12-24 10:20:45\n")).AssertOK().AssertJSONPath("imported", 1)
+	client.GetJSON("/admin/api/r/trips?search=G").AssertSee(`"met_at":"2026-12-24T07:20:45Z"`)
 }

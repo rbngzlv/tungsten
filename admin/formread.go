@@ -138,7 +138,7 @@ func decimalOf(raw any) (any, string) {
 
 // dateLayouts are the ways a date may be written: as browsers and APIs send
 // it, and as a spreadsheet's CSV does.
-var dateLayouts = []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02", "2006-01-02 15:04", "02.01.2006"}
+var dateLayouts = []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02", "2006-01-02 15:04", time.DateTime, "02.01.2006"}
 
 func dateOf(raw any) (any, string) {
 	s, ok := raw.(string)
