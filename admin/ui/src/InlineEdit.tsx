@@ -12,6 +12,7 @@ import { Cell } from './cells';
 import { isTranslations, useContentLocale } from './contentLocale';
 import { t } from './i18n';
 import { amountText, toMinor } from './money';
+import { numberText, typedNumber } from './numbers';
 
 // The form fields a cell edits; the server refuses other Editable columns
 // at startup.
@@ -39,9 +40,14 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     const [error, setError] = useState('');
     const input = useRef<HTMLInputElement & HTMLSelectElement>(null);
 
-    const asText = (v: unknown) => (field.type === 'money' ? amountText(v, field.currency) : v === null || v === undefined ? '' : String(v));
+    const asText = (v: unknown) => {
+        if (field.type === 'money') return amountText(v, field.currency);
+        if (field.type === 'number') return numberText(v);
+        return v === null || v === undefined ? '' : String(v);
+    };
     const parsed = (text: string): unknown => {
         if (field.type === 'money') return toMinor(text, field.currency);
+        if (field.type === 'number') return typedNumber(text) || null;
         // Nothing at all would empty every language.
         return text.trim() === '' && !field.translatable ? null : text.trim();
     };

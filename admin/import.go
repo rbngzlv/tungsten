@@ -160,7 +160,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 				break // nothing is created: these are errors already
 			}
 			line := i + 2
-			body, err := p.importBody(tr, columns, row, found)
+			body, err := p.importBody(tr, res, columns, row, found)
 			if err != nil {
 				return err
 			}
@@ -409,7 +409,7 @@ func momentIn(cell string, zone *time.Location) string {
 
 // importBody turns one CSV row into a request body like the create form's,
 // translating the cells people write into the values fields expect.
-func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string, found *foundNames) (map[string]any, error) {
+func (p *Panel) importBody(r *web.Request, res Resource, columns []*importColumn, row []string, found *foundNames) (map[string]any, error) {
 	body := map[string]any{}
 	for i, spec := range columns {
 		if spec == nil {
@@ -466,11 +466,31 @@ func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string
 				pairs = append(pairs, map[string]any{"key": key, "value": value})
 			}
 			body[spec.Name] = pairs
+		case "number":
+			if lg.IsInteger(res.modelType(), spec.Name) {
+				cell = ungrouped(cell)
+			}
+			body[spec.Name] = cell
 		default:
 			body[spec.Name] = cell
 		}
 	}
 	return body, nil
+}
+
+// ungrouped is a whole number without the marks that set its thousands
+// apart, as a spreadsheet writes them: "25.000" in a column of whole numbers
+// is twenty-five thousand, not 25. In one that takes decimals it could be
+// either, and an export writes 480.447 kilos so: there the mark stays the
+// decimal one.
+func ungrouped(cell string) string {
+	digits := strings.TrimLeft(cell, "+-")
+	for _, sep := range []string{".", ","} {
+		if grouped(digits, sep) {
+			return strings.ReplaceAll(cell, sep, "")
+		}
+	}
+	return cell
 }
 
 // names are the names in a list's cell. Past importMaxNames the last is the

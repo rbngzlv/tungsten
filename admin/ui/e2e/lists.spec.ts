@@ -44,6 +44,23 @@ test('number, date, text and looked-up filters', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Employees: 10 – 20' })).toBeVisible();
     await page.getByRole('button', { name: 'Clear Employees filter' }).click();
 
+    // A number is typed as the list shows it, with its thousands set apart.
+    await chip(page, 'Employees').click();
+    await page.getByLabel('Min', { exact: true }).fill('1,000');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page).toHaveURL(/employees.*min.*=1000/);
+    await expect(page.getByRole('button', { name: /^Employees: ≥ 1,000/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear Employees filter' }).click();
+
+    // One that cannot be read is said so, and filters nothing.
+    await chip(page, 'Employees').click();
+    await page.getByLabel('Min', { exact: true }).fill('many');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Enter a number.');
+    await expect(page.getByLabel('Min', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(page).not.toHaveURL(/employees/);
+    await page.keyboard.press('Escape');
+
     // An amount is typed as the list shows it, not in cents.
     await chip(page, 'Min. order').click();
     await page.getByLabel('Min (€)').fill('10.50');

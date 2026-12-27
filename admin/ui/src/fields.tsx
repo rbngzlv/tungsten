@@ -9,7 +9,7 @@ import { ApiError, fetchOptions, uploadFile, type FieldSpec } from './api';
 import { Gallery, RichText } from './fields-rich';
 import { clockOf, momentOf } from './clock';
 import { MediaInput } from './fields-media';
-import { CheckboxListInput, ColorInput, KeyValueInput, MarkdownInput, MoneyInput, RadioCards, SlugInput, TagsInput } from './fields-extra';
+import { CheckboxListInput, ColorInput, KeyValueInput, MarkdownInput, MoneyInput, NumberInput, RadioCards, SlugInput, TagsInput } from './fields-extra';
 import { t } from './i18n';
 import { Boundary, useExtension } from './extensions';
 import { isTranslations, useContentLocale } from './contentLocale';
@@ -162,7 +162,7 @@ function BuiltinInput(props: InputProps) {
         case 'rich_text':
             return <RichText {...props} />;
         case 'number':
-            return <input {...common} type="text" inputMode="decimal" value={text} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} />;
+            return <NumberInput {...extra} />;
         case 'date':
             return <input {...common} type="date" value={text.slice(0, 10)} onChange={(e) => onChange(e.target.value)} />;
         case 'datetime':

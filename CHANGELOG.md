@@ -6,6 +6,13 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+An invoicing app was built on the last release, with customers, VAT, discounts and payments, every amount in an exact number. The sums were right to the last cent; typing and showing the numbers was not.
+
+**Fixed**
+
+- A number is read as the user's language writes it. `25.000` typed in a Turkish panel, twenty-five thousand there, was saved as 25 without a word, and `25,000` in an English one as well: in a form, in the list and on the record page. Now each is 25000, and leaving the input shows what was understood. Money fields read it right before too. In an imported file, a column of whole numbers reads `25.000` as twenty-five thousand
+- A number range filter takes `1.000.000,50`. It showed the filter as set and listed every record. What is no number at all is now said so under the input
+
 ## admin/v0.1.0-alpha.48 (2026-12-27)
 
 For Laravel for Go v0.7.0, which came out on 27 December. Trying it showed a fault of the panel's own as well: an amount in Laravel's exact number, `numeric.Decimal`, could be shown but not saved.

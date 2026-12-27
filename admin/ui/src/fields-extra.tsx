@@ -9,6 +9,7 @@ import { fetchTagSuggestions, type FieldSpec } from './api';
 import { t } from './i18n';
 import { renderMarkdown } from './markdown';
 import { amountText, currencySymbol, toMinor } from './money';
+import { numberText, typedNumber } from './numbers';
 
 interface Props {
     field: FieldSpec;
@@ -135,6 +136,39 @@ export function tagsOf(value: unknown): string[] {
         }
     }
     return value.split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+// NumberInput edits a number as the user's language writes it, "1250,5"; the
+// form keeps it as the server reads it, "1250.5".
+export function NumberInput({ field, id, value, onChange, onBlur, invalid, describedBy, inputClass }: Props) {
+    const [text, setText] = useState(() => numberText(value));
+    // A value set from outside (a reset, a default) replaces the draft.
+    useEffect(() => {
+        if (typedNumber(text) !== String(value ?? '')) setText(numberText(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a value from outside replaces the draft, not the user's own typing
+    }, [value]);
+    return (
+        <input
+            id={id}
+            name={field.name}
+            type="text"
+            inputMode="decimal"
+            value={text}
+            placeholder={field.placeholder}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            onChange={(e) => {
+                setText(e.target.value);
+                onChange(typedNumber(e.target.value));
+            }}
+            onBlur={() => {
+                // What was understood is shown: "25.000" becomes 25000.
+                setText(numberText(typedNumber(text)));
+                onBlur();
+            }}
+            className={inputClass}
+        />
+    );
 }
 
 // MoneyInput edits an amount; the form keeps minor units (cents), which is

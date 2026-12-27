@@ -29,6 +29,8 @@ type Bill struct {
 	// Exact is kept as text, which holds more digits than SQLite's numbers.
 	Exact *numeric.Decimal
 	Parts *string
+	// Pieces is a whole number beside them.
+	Pieces *int64
 }
 
 func createBills(ctx context.Context) error {
@@ -40,6 +42,7 @@ func createBills(ctx context.Context) error {
 		table.Decimal("rate", 5, 2).Nullable()
 		table.String("exact").Nullable()
 		table.Text("parts").Nullable()
+		table.BigInteger("pieces").Nullable()
 	})
 }
 
@@ -58,6 +61,7 @@ func (Bills) Form() []field.Field {
 		field.Number("exact"),
 		// The items of a Repeater are JSON, and their numbers are numbers.
 		field.Repeater("parts").Schema(field.Number("amount")),
+		field.Number("pieces"),
 	}
 }
 func (Bills) Filters() []filter.Filter { return []filter.Filter{filter.NumberRange("amount")} }
@@ -136,6 +140,29 @@ func TestTheActivityLogKnowsExactNumbers(t *testing.T) {
 	client.GetJSON(fmt.Sprintf("/admin/api/activity?resource=bills&record=%d", id)).AssertOK().
 		AssertJSONPath("data.0.changes.amount.to", "13.25").
 		AssertJSONPath("data.1.action", "created")
+}
+
+// A spreadsheet writes twenty-five thousand as "25.000" or "25,000": in a
+// column of whole numbers it was imported as 25. Where decimals may stand,
+// the mark is the decimal one, as the panel's own export writes it.
+func TestAnImportReadsThousands(t *testing.T) {
+	client, bill := billsApp(t)
+	const url = "/admin/api/r/bills/import"
+	client.Upload(url, nil, csvFile("name,amount,pieces\nA,1.250,25.000\nB,1,\"1,250,000\"\nC,1,-3.500\nD,1,250\nE,1,\n")).AssertOK().AssertJSONPath("imported", 5)
+	if b := bill(1); !b.Amount.Equal(numeric.MustParse("1.25")) {
+		t.Errorf("an amount of 1.250 was imported as %s", b.Amount)
+	}
+	for id, want := range map[int64]int64{1: 25000, 2: 1250000, 3: -3500, 4: 250} {
+		if b := bill(id); b.Pieces == nil || *b.Pieces != want {
+			t.Errorf("row %d has %v pieces, want %d", id, b.Pieces, want)
+		}
+	}
+	if b := bill(5); b.Pieces != nil {
+		t.Errorf("an empty cell became %d", *b.Pieces)
+	}
+	for _, cell := range []string{"2.5", "0.250", "1.25.000"} {
+		client.Upload(url, nil, csvFile("name,amount,pieces\nA,1,"+cell+"\n")).AssertUnprocessable().AssertJSONPath("errors.0.field", "pieces")
+	}
 }
 
 func TestListsReadExactNumbers(t *testing.T) {

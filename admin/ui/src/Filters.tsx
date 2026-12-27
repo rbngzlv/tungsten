@@ -10,6 +10,7 @@ import { fetchOptions, type FilterSpec } from './api';
 import { useTagSuggestions } from './fields-extra';
 import { locale, t } from './i18n';
 import { amountParam, amountText, currencySymbol, formatMoney, toMinor } from './money';
+import { formatNumber, isNumber, numberText, typedNumber } from './numbers';
 import { Option, useActive } from './options';
 
 export type FilterValues = Record<string, string>;
@@ -289,26 +290,51 @@ const popInput = 'h-9 w-full rounded-md border border-line-strong bg-surface px-
 
 function NumberRange({ currency, min, max, onApply }: { currency?: string; min: string; max: string; onApply: (min: string, max: string) => void }) {
     const shown = (s: string) => {
-        const minor = currency ? toMinor(s, currency) : s;
+        if (!currency) return numberText(s);
+        const minor = toMinor(s, currency);
         return typeof minor === 'number' ? amountText(minor, currency) : s;
     };
     const [a, setA] = useState(shown(min));
     const [b, setB] = useState(shown(max));
-    const clean = (s: string) => currency ? amountParam(s, currency) : s.trim().replace(',', '.');
+    const [wrong, setWrong] = useState<('min' | 'max')[]>([]);
+    const errorId = useId();
+    const clean = (s: string) => {
+        const n = typedNumber(s);
+        if (!currency) return n;
+        return amountParam(typeof toMinor(n, currency) === 'number' ? n : s, currency);
+    };
     const unit = currency ? ` (${currencySymbol(currency)})` : '';
+    const apply = () => {
+        const from = clean(a);
+        const to = clean(b);
+        // The server leaves out an end it cannot read, and the list would
+        // show every record under a filter that looks set.
+        const bad = (s: string) => s !== '' && !isNumber(typedNumber(s));
+        const ends: ('min' | 'max')[] = [];
+        if (bad(from)) ends.push('min');
+        if (bad(to)) ends.push('max');
+        setWrong(ends);
+        if (ends.length === 0) onApply(from, to);
+    };
+    const end = (which: 'min' | 'max') => ({
+        'aria-invalid': wrong.includes(which) || undefined,
+        'aria-describedby': wrong.includes(which) ? errorId : undefined,
+        className: `${popInput} ${wrong.includes(which) ? 'border-danger' : ''}`,
+    });
     return (
-        <form className="flex flex-col gap-3 p-3" onSubmit={(e) => { e.preventDefault(); onApply(clean(a), clean(b)); }}>
+        <form className="flex flex-col gap-3 p-3" onSubmit={(e) => { e.preventDefault(); apply(); }}>
             <div className="flex items-end gap-2">
                 <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
                     {t.min + unit}
-                    <input autoFocus inputMode="decimal" value={a} onChange={(e) => setA(e.target.value)} className={popInput} />
+                    <input autoFocus inputMode="decimal" value={a} onChange={(e) => setA(e.target.value)} {...end('min')} />
                 </label>
                 <span className="pb-2 text-ink-faint">–</span>
                 <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
                     {t.max + unit}
-                    <input inputMode="decimal" value={b} onChange={(e) => setB(e.target.value)} className={popInput} />
+                    <input inputMode="decimal" value={b} onChange={(e) => setB(e.target.value)} {...end('max')} />
                 </label>
             </div>
+            {wrong.length > 0 && <p id={errorId} role="alert" className="text-xs text-danger">{t.rule('number')}</p>}
             <button type="submit" className="h-8 rounded-md bg-ink text-sm font-medium text-canvas shadow-lift transition-opacity hover:opacity-90">{t.apply}</button>
         </form>
     );
@@ -365,7 +391,8 @@ function summarize(filter: FilterSpec, values: FilterValues, label?: string): st
         }
         case 'number_range': {
             const written = (v?: string) => {
-                const minor = v && filter.currency ? toMinor(v, filter.currency) : v;
+                if (!v || !filter.currency) return v && formatNumber(v);
+                const minor = toMinor(v, filter.currency);
                 return typeof minor === 'number' ? formatMoney(minor, filter.currency) : v;
             };
             const lo = written(values[`${filter.name}.min`]);

@@ -327,6 +327,27 @@ test("the app's labels are in the language picked, on every page", async ({ page
     }
 });
 
+// "25.000" is twenty-five thousand in Turkish, and was saved as 25.
+test('a number is typed as the language writes it', async ({ page }) => {
+    await signIn(page, accounts.admin);
+    const km = async (locale: string, typed: string) => {
+        await page.context().addCookies([{ name: 'admin_locale', value: locale, url: new URL(page.url()).origin }]);
+        await page.goto('r/companies/create');
+        await page.getByRole('tab').nth(2).click(); // Service
+        await page.locator('#field-delivery').click();
+        const input = page.locator('#field-delivery_km');
+        await input.fill(typed);
+        await input.blur();
+        return input;
+    };
+    // Leaving the input shows what was understood.
+    await expect(await km('tr', '25.000')).toHaveValue('25000');
+    await expect(await km('tr', '2.5')).toHaveValue('2,5');
+    await expect(await km('en', '25,000')).toHaveValue('25000');
+    await expect(await km('en', '2,5')).toHaveValue('2.5');
+    await expect(await km('en', 'many')).toHaveValue('many');
+});
+
 test('reads right to left in Arabic', async ({ page }) => {
     await signIn(page, accounts.viewer);
     // A pick from before the server knew of it moves to the cookie, once.
