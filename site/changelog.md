@@ -3,6 +3,30 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.50
+2026-12-28 security action
+
+Before 0.1 the whole panel was read and tried once more, looking for places where the form, the server, a file and a dashboard take the same value for different ones, and for values shown to someone the form would not show them to. This release fixes what that turned up.
+
+- **An amount is worth the same in the form and everywhere else, in every currency.** In forint, rupiah, Pakistani rupee and a dozen others people write without decimals, the form stored an amount typed as plain digits as a hundredth of what an import, an export and a filter took it for. [If your app has one of them](/docs/upgrading/#things-only-you-can-check), look at its amounts before you update. Euro, dollar, pound and lira are not affected.
+- **What only the form shows stays with those who may use the form.** The activity log showed such values to everyone who may view the record, and a `Private` file could be saved in a second record by its uploader.
+- Dashboards and charts count a column of days as days: "Today" could take in tomorrow, or yesterday, depending on the time zone.
+- An exported file is read back as it was: phone numbers that start with `+`, opening hours with a break, times with their seconds, and names in several languages.
+- A value a unique index refuses, and a number out of its column's reach in a filter, are said where they were typed. They were server errors.
+- C, C++ and C# are three shared tags, and a condition on an empty field or on one box of a list holds on the server as in the form.
+- The installer leaves out of the list and the form what a model marks `json:"-"`. Look through the resources it wrote before for a key or an account number.
+- The docs say how the [super role and tenants](/docs/tenancy/#roles-and-tenants) go together, and what [`admin.Setting`](/docs/pages-and-settings/#settings) returns for each field.
+
+## plugins/calendar/v0.1.0-alpha.9
+2026-12-28
+
+- A title is written as the list shows its column: an amount as an amount, a badge as its label.
+
+## plugins/backup/v0.1.0-alpha.9
+2026-12-28
+
+- Copies made with the button are counted apart, so pressing it many times deletes no daily backup.
+
 ## admin/v0.1.0-alpha.49
 2026-12-27 action
 

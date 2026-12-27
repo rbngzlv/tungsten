@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.50 (2026-12-28)
+
+Before 0.1 the whole panel was read and tried once more, looking for places where the form, the server, a file and a dashboard take the same value for different ones, and for values shown to someone the form would not show them to. This release fixes what that turned up.
+
 **If a `field.Money` of your app is in one of these currencies, check its amounts before you update:** AFN, ALL, COP, HUF, IDR, IQD, IRR, KPW, LAK, LBP, MGA, MMK, PKR, SLL, SOS, SYP, YER, and RSD in some browsers. The first fix below says why, and [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check) how. Euro, dollar, pound, lira and most others are not affected.
 
 **Fixed**
@@ -21,14 +25,12 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A value a unique index refuses is told wherever it is written: in an import with its line, in the profile, an action and a page's form on its field, and when a record is brought back from the trash. Each was a server error, and only a record's own form said it; a page's form now also says that a value is too large for its column
 - A number of a million or more is written out, 1250000 and not 1.25e+06, in `in.Values.String` of an action, in an export and in what an AI assistant reads, and a `Repeater`'s days and times are written there as a cell of their own is
 - A field with fewer entries than its `MinItems` says how many it takes, in every language, where it said "This value is not valid."; `MaxItems` no longer speaks of rows for tags, ticked boxes and files
-- The calendar plugin writes a title as the list shows its column: 1250.00 and not 125000 for an amount, a badge's label, a day without its midnight
 - A `filter.NumberRange` takes any number: 2.5 in a column of whole numbers, or more than the column holds, was a server error on PostgreSQL
 - A whole number of more than 16 digits, such as another system's id, is refused with the most the field takes. It was saved with other last digits than were typed; keep such an id in a text column
 - A `Radio`, a `Select` and a `filter.Select` over a `bool` take `true` and `false` for options, where a save was a server error and the filter found nothing on SQLite, and a `filter.BelongsTo` finds a record by an id that is a text or a UUID
 - `Unique` on a `date.Date` holds on SQLite, where the same day could be saved twice
 - A `Private` file goes in one record: the user who uploaded it could save it in a second one, and go on opening it once they could no longer see the first
 - The installer and `admin:resource` keep a field the model marks `json:"-"` out of the list, the filters and the form, with the line for the form in a comment: a payment key or a bank account no longer lands in a table by a guess. Read the resources you generated before for one
-- The backups plugin counts the copies made with its button apart from the daily ones: pressing it seven times deleted every daily backup. A copy that broke off with a panic no longer leaves the button refusing new ones until the app restarts
 - A related record with a name in several languages is found by any of them in an imported file, where every cell was refused, and a `filter.Text` and the search in a `BelongsTo` column read its languages, as the search box does, not the JSON around them: `en` found every record
 - A field in no column that `VisibleTo` hides is also kept out of another resource's tag suggestions and of the lists of related records, as a hidden column is
 
@@ -40,6 +42,16 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Changed**
 
 - `Tab.Spec()`, `TabSpec`, `Relation.Spec()` and `RelationSpec` are gone from the public API, as the other builders' were before: they were the panel's own reading of a tab and a relation. Building one is unchanged
+
+## plugins/calendar/v0.1.0-alpha.9 (2026-12-28)
+
+- A title is written as the list shows its column: 1250.00 and not 125000 for an amount, a badge's label, a day without its midnight
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
+
+## plugins/backup/v0.1.0-alpha.9 (2026-12-28)
+
+- The copies made with the button are counted apart from the daily ones: pressing it seven times deleted every daily backup. A copy that broke off with a panic no longer leaves the button refusing new ones until the app restarts
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
 
 ## admin/v0.1.0-alpha.49 (2026-12-27)
 
