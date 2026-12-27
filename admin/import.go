@@ -149,6 +149,10 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 		values map[string]any
 	}
 	var made []created
+	limits, err := lg.ColumnBounds(r, res.tableName(r))
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	// Rows are checked and created one by one inside the transaction, so a
 	// Unique rule sees the rows above it in the same file.
@@ -167,6 +171,11 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 			values, rowErrs, err := p.recordInput(tr, res, fields, body, "")
 			if err != nil {
 				return err
+			}
+			// Asked before the write here: on PostgreSQL one that is refused
+			// ends the transaction, and the rows after it would go untold.
+			if len(rowErrs) == 0 {
+				rowErrs = overLimits(limits, fields, values)
 			}
 			for _, name := range errorOrder(fields, rowErrs) {
 				for _, e := range rowErrs[name] {
@@ -187,6 +196,10 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 					}
 				}
 				continue
+			}
+			if lg.IsTooLarge(err) {
+				out.add(importError{line, "", messageRule, tooLargeText(r)})
+				break
 			}
 			if err != nil {
 				return err

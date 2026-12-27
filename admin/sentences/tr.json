@@ -12,6 +12,7 @@
     "This is a shared demo account: its password, email and sign-in settings stay as they are for the next visitor.": "Bu ortak bir demo hesabı: şifresi, e-postası ve giriş ayarları sonraki ziyaretçi için olduğu gibi kalır.",
     "This is more than the panel takes in one save (1 MB). Shorten the text, or put large files in a file field.": "Bu, panelin tek kaydetmede aldığından fazla (1 MB). Metni kısaltın ya da büyük dosyaları bir dosya alanına koyun.",
     "A record with these values already exists.": "Bu değerlerle bir kayıt zaten var.",
+    "A value is larger than the database can keep here. Make the numbers smaller or the text shorter.": "Bir değer, veritabanının burada saklayabileceğinden büyük. Sayıları küçültün ya da metni kısaltın.",
     "Other records still use this one, so it cannot be deleted. Delete or move those first.": "Başka kayıtlar bunu hâlâ kullanıyor, bu yüzden silinemez. Önce onları silin ya da taşıyın.",
     "This record was changed after you opened it.": "Bu kayıt siz açtıktan sonra değiştirildi.",
     "Too many attempts.": "Çok fazla deneme.",

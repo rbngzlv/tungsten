@@ -171,6 +171,9 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 		}
 		return nil
 	})
+	if resp := p.tooLarge(r, err, page.res, page.fields, values); resp != nil {
+		return resp
+	}
 	if err != nil {
 		return failRecord(err, sentOf(page.fields, body)...)
 	}

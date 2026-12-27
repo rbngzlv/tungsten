@@ -12,6 +12,7 @@
     "This is a shared demo account: its password, email and sign-in settings stay as they are for the next visitor.": "Ceci est un compte de démonstration partagé : son mot de passe, son e-mail et ses réglages de connexion restent tels quels pour le prochain visiteur.",
     "This is more than the panel takes in one save (1 MB). Shorten the text, or put large files in a file field.": "C’est plus que ce que le panneau accepte en un seul enregistrement (1 Mo). Raccourcissez le texte, ou placez les gros fichiers dans un champ de fichier.",
     "A record with these values already exists.": "Un enregistrement avec ces valeurs existe déjà.",
+    "A value is larger than the database can keep here. Make the numbers smaller or the text shorter.": "Une valeur est plus grande que ce que la base de données peut enregistrer ici. Réduisez les nombres ou raccourcissez le texte.",
     "Other records still use this one, so it cannot be deleted. Delete or move those first.": "D’autres enregistrements utilisent encore celui-ci : il ne peut pas être supprimé. Supprimez ou déplacez d’abord ceux-là.",
     "This record was changed after you opened it.": "Cet enregistrement a été modifié après que vous l’avez ouvert.",
     "Too many attempts.": "Trop de tentatives.",

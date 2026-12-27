@@ -234,7 +234,15 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 		}
 	}
 	stored, err := storedValue(in.r, spec, value)
-	return stored, err == nil, err
+	if err != nil {
+		return stored, false, err
+	}
+	if limit, ok := lg.TypeBounds(in.res.modelType(), spec.Name); in.record && ok {
+		if rule, bound := beyond(limit, spec, stored); rule != "" {
+			return in.refuse(spec, rule, bound)
+		}
+	}
+	return stored, true, nil
 }
 
 // storedValue is a checked value as its column keeps it: a password hashed,

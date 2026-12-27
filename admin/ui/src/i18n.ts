@@ -59,7 +59,15 @@ try {
     // Without storage there is no old pick.
 }
 
-export const t: Dict = languages.find((l) => l.code === locale)!.dict;
+const words: Dict = languages.find((l) => l.code === locale)!.dict;
+
+// A limit in a message is written as the language writes numbers, every
+// digit of it: a column's own is a long one, "99,999,999.99".
+const limit = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
+export const t: Dict = {
+    ...words,
+    rule: (rule, value) => words.rule(rule, (rule === 'max' || rule === 'min') && /^-?\d+(\.\d+)?$/.test(String(value)) ? limit.format(value as number) : value),
+};
 
 // dir is the language's writing direction: Arabic reads right to left.
 export const dir: 'ltr' | 'rtl' = locale === 'ar' ? 'rtl' : 'ltr';

@@ -529,6 +529,9 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		if resp := brokeUnique(r, err, fields); resp != nil {
 			return resp
 		}
+		if resp := p.tooLarge(r, err, res, fields, values); resp != nil {
+			return resp
+		}
 		return failRecord(err, sentOf(fields, body)...)
 	}
 	logged := loggedValues(fields, values)
@@ -666,6 +669,9 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 		return p.conflict(r, res, key, current)
 	}
 	if resp := brokeUnique(r, err, fields); resp != nil {
+		return resp
+	}
+	if resp := p.tooLarge(r, err, res, fields, values); resp != nil {
 		return resp
 	}
 	if err != nil {

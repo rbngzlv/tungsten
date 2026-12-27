@@ -3,6 +3,7 @@ package admin_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
@@ -31,6 +32,17 @@ type Bill struct {
 	Parts *string
 	// Pieces is a whole number beside them.
 	Pieces *int64
+	// Boxes has a smaller column than its field, Crates a smaller field.
+	Boxes  *int64
+	Crates *int16
+}
+
+// Creating works out a tax no column holds for the bill named Hook.
+func (b *Bill) Creating(context.Context) error {
+	if huge := numeric.MustParse("99999999999"); b.Name == "Hook" {
+		b.Tax = &huge
+	}
+	return nil
 }
 
 func createBills(ctx context.Context) error {
@@ -43,6 +55,8 @@ func createBills(ctx context.Context) error {
 		table.String("exact").Nullable()
 		table.Text("parts").Nullable()
 		table.BigInteger("pieces").Nullable()
+		table.Integer("boxes").Nullable()
+		table.BigInteger("crates").Nullable()
 	})
 }
 
@@ -62,6 +76,8 @@ func (Bills) Form() []field.Field {
 		// The items of a Repeater are JSON, and their numbers are numbers.
 		field.Repeater("parts").Schema(field.Number("amount")),
 		field.Number("pieces"),
+		field.Number("boxes"),
+		field.Number("crates"),
 	}
 }
 func (Bills) Filters() []filter.Filter { return []filter.Filter{filter.NumberRange("amount")} }
@@ -72,6 +88,9 @@ func (Bills) Actions() []action.Action {
 		Handle(func(_ *web.Request, in action.Input) (action.Result, error) {
 			n, ok := in.Values.Float("amount")
 			return action.Message("%v %v", n, ok), nil
+		}),
+		action.Bulk("inflate", "Inflate").Handle(func(r *web.Request, _ action.Input) (action.Result, error) {
+			return action.Message("done"), model.Create(r, &Bill{Name: "Hook"})
 		})}
 }
 
@@ -129,6 +148,57 @@ func TestAFormSavesExactNumbers(t *testing.T) {
 		client.PatchJSON(recordURL("bills", id), map[string]any{"amount": value}).
 			AssertUnprocessable().AssertJSONPath("errors.amount.0.rule", rule)
 	}
+}
+
+// A value larger than its column is said on its field, with the most it
+// takes. It was a server error, which named neither.
+func TestAValueLargerThanItsColumn(t *testing.T) {
+	client, bill := billsApp(t)
+	const bills = "/admin/api/r/bills"
+	bound := func(value map[string]any, rule string, most any) {
+		t.Helper()
+		body := map[string]any{"name": "A", "amount": "1"}
+		maps.Copy(body, value)
+		for name := range value {
+			client.PostJSON(bills, body).AssertUnprocessable().
+				AssertJSONPath("errors."+name+".0.rule", rule).AssertJSONPath("errors."+name+".0.value", most)
+		}
+	}
+	// What the model's own field holds, on every database.
+	bound(map[string]any{"crates": "40000"}, "max", "32767")
+	bound(map[string]any{"crates": -40000}, "min", "-32768")
+	bound(map[string]any{"pieces": "1e30"}, "max", "9223372036854775807")
+	if strings.HasPrefix(testDatabaseURL(), "sqlite") {
+		client.PostJSON(bills, map[string]any{"name": "A", "amount": "1", "tax": "99999999999", "boxes": 3000000000}).AssertCreated()
+		return // which holds a column to no size
+	}
+
+	bound(map[string]any{"tax": "99999999999"}, "max", "9999999999.99")
+	bound(map[string]any{"tax": "9999999999.995"}, "max", "9999999999.99")
+	bound(map[string]any{"tax": -99999999999}, "min", "-9999999999.99")
+	bound(map[string]any{"boxes": "3000000000"}, "max", "2147483647")
+	bound(map[string]any{"name": strings.Repeat("ş", 256)}, "max_length", 255)
+	id := jsonID(t, client.PostJSON(bills, map[string]any{"name": strings.Repeat("ş", 255), "amount": "1", "tax": "9999999999.99", "boxes": 2147483647}).AssertCreated())
+	client.PatchJSON(recordURL("bills", id), map[string]any{"tax": "10000000000"}).AssertUnprocessable().AssertJSONPath("errors.tax.0.rule", "max")
+	if b := bill(id); !same(b.Tax, "9999999999.99") {
+		t.Errorf("a refused edit left a tax of %s", b.Tax)
+	}
+
+	// One the app worked out is no field's: it is said above the form.
+	const said = "A value is larger than the database can keep here."
+	client.PostJSON(bills, map[string]any{"name": "Hook", "amount": "1"}).AssertUnprocessable().AssertSee(said).AssertDontSee("insert into")
+	client.PostJSON(bills+"/actions/inflate", map[string]any{"ids": []any{id}}).AssertUnprocessable().AssertSee(said).AssertDontSee("insert into")
+
+	// Every line of a file that has one is told, and nothing is saved.
+	for _, url := range []string{bills + "/import?dry_run=1", bills + "/import"} {
+		client.Upload(url, nil, csvFile("name,amount,tax,boxes\nA,1,99999999999,1\nB,1,1,1\nC,1,1,3000000000\n")).AssertUnprocessable().
+			AssertJSONCount("errors", 2).
+			AssertJSONPath("errors.0.line", 2).AssertJSONPath("errors.0.field", "tax").AssertJSONPath("errors.0.value", "9999999999.99").
+			AssertJSONPath("errors.1.line", 4).AssertJSONPath("errors.1.field", "boxes")
+		client.Upload(url, nil, csvFile("name,amount\nA,1\nHook,1\nB,1\n")).AssertUnprocessable().
+			AssertJSONPath("errors.0.line", 3).AssertSee(said)
+	}
+	client.AssertDatabaseCount("bills", 1)
 }
 
 // The same number with other zeros is no change to write down.
