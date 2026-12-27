@@ -29,6 +29,8 @@ import (
 
 // blogPosts is the order posts are listed in, newest first.
 var blogPosts = []string{
+	"keyboard-focus-single-page-app",
+	"hide-a-column-by-role",
 	"laravel-go-v0-7-0-upgrade",
 	"laravel-go-v0-6-0-upgrade",
 	"ai-or-ready-made-admin-panel",
