@@ -161,10 +161,9 @@ func (s *source) write(set admin.RowSet, path, label string) []event {
 		if s.end != "" {
 			e.End = dayOrTime(row[s.end])
 		}
-		switch {
-		case s.title == "":
+		if s.title == "" {
 			e.Title = label + " #" + id
-		default:
+		} else {
 			e.Title = set.Text[i][s.title]
 		}
 		if s.toneColumn != "" {
