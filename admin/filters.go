@@ -1,7 +1,9 @@
 package admin
 
 import (
+	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"reflect"
 	"slices"
@@ -101,6 +103,11 @@ func conditions(params url.Values, specs []def.Filter, model reflect.Type, zone 
 			v := params.Get(key)
 			if v != "" && slices.ContainsFunc(f.Options, func(o filter.Option) bool { return fmt.Sprint(o.Value) == v }) {
 				out = append(out, condition{f.Name, "=", v})
+				// Options of true and false over a bool, which SQLite and
+				// MySQL do not keep as those words.
+				if on, err := strconv.ParseBool(v); err == nil && lg.IsBool(model, f.Name) {
+					out[len(out)-1].Value = on
+				}
 			}
 		case "boolean":
 			switch strings.ToLower(params.Get(key)) {
@@ -110,11 +117,11 @@ func conditions(params url.Values, specs []def.Filter, model reflect.Type, zone 
 				out = append(out, condition{f.Name, "=", false})
 			}
 		case "number_range":
-			if n, ok := rangeEnd(f, params.Get(key+"[min]")); ok {
-				out = append(out, condition{f.Name, ">=", n})
+			if c, ok := rangeEnd(f, model, ">=", params.Get(key+"[min]")); ok {
+				out = append(out, c)
 			}
-			if n, ok := rangeEnd(f, params.Get(key+"[max]")); ok {
-				out = append(out, condition{f.Name, "<=", n})
+			if c, ok := rangeEnd(f, model, "<=", params.Get(key+"[max]")); ok {
+				out = append(out, c)
 			}
 		case "text":
 			if v := strings.TrimSpace(params.Get(key)); v != "" {
@@ -125,11 +132,10 @@ func conditions(params url.Values, specs []def.Filter, model reflect.Type, zone 
 				out = append(out, condition{f.Name, taggedOp, tagFilterValue{f.Shared, name}})
 			}
 		case "belongs_to":
-			// Record ids are integers: anything else matches no record,
-			// rather than reaching an integer column as text (an error on
-			// PostgreSQL).
+			// What is no id matches no record, rather than reaching an
+			// integer column as text (an error on PostgreSQL).
 			if v := strings.TrimSpace(params.Get(key)); v != "" {
-				if id, err := strconv.ParseInt(v, 10, 64); err == nil {
+				if id, err := relatedID(model, f.Name, v); err == nil {
 					out = append(out, condition{f.Name, "=", id})
 				} else {
 					out = append(out, condition{f.Name, noneOp, nil})
@@ -154,15 +160,45 @@ func conditions(params url.Values, specs []def.Filter, model reflect.Type, zone 
 	return out
 }
 
-// rangeEnd reads one end of a NumberRange as its column keeps it: an amount
-// in minor units for a Money column, else the number itself.
-func rangeEnd(f def.Filter, s string) (any, bool) {
+// relatedID reads a related record's id as the column that names it keeps
+// it: a number, a text or a type of its own, such as a UUID.
+func relatedID(model reflect.Type, column, v string) (any, error) {
+	if t, ok := lg.FieldType(model, column); ok && !lg.IsInteger(model, column) {
+		if id, err := lg.KeyAs(t, v); !errors.Is(err, lg.ErrKeyType) {
+			return id, err
+		}
+	}
+	return strconv.ParseInt(v, 10, 64)
+}
+
+// rangeEnd is the condition of one end of a NumberRange, as its column keeps
+// the number: an amount in minor units for a Money column, and a whole one in
+// a column of whole numbers, where "from 2.5" is from 3 on. ok is false for
+// what is no number, or bounds nothing.
+func rangeEnd(f def.Filter, model reflect.Type, op, s string) (c condition, ok bool) {
 	if s = strings.TrimSpace(s); f.Currency != "" {
 		n, ok := parseAmount(s, def.MinorDigits(f.Currency))
-		return int64(n), ok
+		return condition{f.Name, op, int64(n)}, ok
 	}
 	n, err := strconv.ParseFloat(s, 64)
-	return n, err == nil
+	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+		return condition{}, false
+	}
+	if !lg.IsInteger(model, f.Name) {
+		return condition{f.Name, op, n}, true
+	}
+	if op == ">=" {
+		n = math.Ceil(n)
+	} else {
+		n = math.Floor(n)
+	}
+	switch above, below := n >= math.MaxInt64, n < math.MinInt64; {
+	case above && op == ">=", below && op == "<=":
+		return condition{f.Name, noneOp, nil}, true
+	case above, below:
+		return condition{}, false
+	}
+	return condition{f.Name, op, int64(n)}, true
 }
 
 // noneOp is a filter condition no record matches, such as an id that is

@@ -1,6 +1,8 @@
 package lg
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -8,6 +10,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 )
 
@@ -168,7 +171,15 @@ func ParseKey(t reflect.Type, raw string) (any, error) {
 		return nil, fmt.Errorf("model %s has no id field", t.Name())
 	}
 
-	key := reflect.New(t.FieldByIndex(path).Type).Elem()
+	return KeyAs(t.FieldByIndex(path).Type, raw)
+}
+
+// ErrKeyType is KeyAs's answer for a type it cannot read an id into.
+var ErrKeyType = errors.New("unsupported id type")
+
+// KeyAs reads an id as a field of type t keeps it (ParseKey).
+func KeyAs(t reflect.Type, raw string) (any, error) {
+	key := reflect.New(t).Elem()
 	switch key.Kind() {
 	case reflect.String:
 		return raw, nil
@@ -196,5 +207,33 @@ func ParseKey(t reflect.Type, raw string) (any, error) {
 		}
 		return key.Interface(), nil
 	}
-	return nil, fmt.Errorf("unsupported id type %s", key.Type())
+	return nil, fmt.Errorf("%w %s", ErrKeyType, key.Type())
+}
+
+// AsKept is a form's value as the model type's field for column is written,
+// to look for it: a day given as midnight UTC is a date.Date where the field
+// is one, which SQLite keeps without a time.
+func AsKept(t reflect.Type, column string, value any) any {
+	if at, ok := value.(time.Time); ok {
+		if ft, _ := FieldType(t, column); ft == reflect.TypeFor[date.Date]() {
+			return date.Of(at)
+		}
+	}
+	return value
+}
+
+// IsBool reports whether the model type's field for column is a bool.
+func IsBool(t reflect.Type, column string) bool {
+	ft, ok := FieldType(t, column)
+	return ok && ft.Kind() == reflect.Bool
+}
+
+// Whole is a whole number to compare a column with. PostgreSQL gives a
+// parameter the column's own size, and fails on a number an integer column
+// could not hold instead of finding it larger.
+func Whole(ctx context.Context, n int64) any {
+	if db.From(ctx).Dialect() == db.Postgres {
+		return db.Raw("cast(? as bigint)", n)
+	}
+	return n
 }

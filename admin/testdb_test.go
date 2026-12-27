@@ -48,6 +48,7 @@ var testMigrations = []db.Migration{
 	{Name: "create_users", Run: createUsers},
 	{Name: "create_racks", Run: createRacks},
 	{Name: "create_trips", Run: createTrips},
+	{Name: "create_towns", Run: createTowns},
 	{Name: "create_bills", Run: createBills},
 }
 

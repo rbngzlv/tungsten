@@ -239,6 +239,14 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 			return in.refuse(spec, rule, nil)
 		}
 	}
+	if text, ok := value.(string); ok && in.record && lg.IsBool(in.res.modelType(), spec.Name) {
+		// A Radio or a Select of true and false.
+		on, err := strconv.ParseBool(text)
+		if err != nil {
+			return in.refuse(spec, "in", nil)
+		}
+		value = on
+	}
 	stored, err := storedValue(in.r, spec, value)
 	if err != nil {
 		return stored, false, err

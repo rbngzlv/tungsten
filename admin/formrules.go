@@ -41,7 +41,7 @@ func (p *Panel) checkRules(ctx *web.Request, res Resource, f field.Field, value 
 	}
 
 	if unique := spec.Rules.Unique; unique != "" && len(errs[spec.Name]) == before {
-		taken, err := uniqueTaken(ctx, res, unique, value, currentKey)
+		taken, err := uniqueTaken(ctx, res, unique, lg.AsKept(res.modelType(), spec.Name, value), currentKey)
 		if err != nil {
 			return false, err
 		}
@@ -51,6 +51,11 @@ func (p *Panel) checkRules(ctx *web.Request, res Resource, f field.Field, value 
 	}
 	return len(errs[spec.Name]) == before, nil
 }
+
+// maxExact is the largest whole number a browser holds digit for digit. A
+// longer one, such as another system's id, would be saved with other last
+// digits than were typed; it belongs in a text column.
+const maxExact int64 = 1<<53 - 1
 
 // checkValue checks the rules a value is held to for what it is: a text's
 // length and pattern, a number's bounds, a list's length.
@@ -63,8 +68,15 @@ func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
 			checkCount(spec, len(strings.Split(v, ",")), errs)
 		}
 	case float64:
-		if v != math.Trunc(v) && lg.IsInteger(res.modelType(), spec.Name) {
-			errs.add(spec.Name, "integer", nil)
+		if lg.IsInteger(res.modelType(), spec.Name) {
+			switch {
+			case v != math.Trunc(v):
+				errs.add(spec.Name, "integer", nil)
+			case v > float64(maxExact):
+				errs.add(spec.Name, "max", maxExact)
+			case v < float64(-maxExact):
+				errs.add(spec.Name, "min", -maxExact)
+			}
 		}
 		checkBounds(spec, v, "min", "max", errs)
 	case numeric.Decimal:

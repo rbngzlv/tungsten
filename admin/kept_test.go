@@ -1,0 +1,151 @@
+package admin_test
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"testing"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/schema"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
+)
+
+// What a form or a filter is given is turned into what the column keeps
+// before it is saved or looked for.
+
+// Town has a text for an id. A company's City names one.
+type Town struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func createTowns(ctx context.Context) error {
+	return schema.Create(ctx, "towns", func(table *schema.Blueprint) {
+		table.String("id").Primary()
+		table.String("name")
+	})
+}
+
+type Towns struct{ admin.Base[Town] }
+
+func (Towns) Meta() admin.Meta       { return admin.Meta{Slug: "towns", DefaultSort: "name"} }
+func (Towns) Table() []column.Column { return []column.Column{column.Text("name")} }
+
+var liveOrDraft = []field.Option{{Value: true, Label: "Live"}, {Value: false, Label: "Draft"}}
+
+type keptCompanies struct{ auditCompanies }
+
+func (keptCompanies) Filters() []filter.Filter {
+	return []filter.Filter{filter.Select("published").Options(liveOrDraft), filter.BelongsTo("city", "towns")}
+}
+
+// A Radio, a Select and a Select filter over a yes-or-no column take true and
+// false for options: the save was a server error, and the filter found
+// nothing.
+func TestAChoiceOfTrueAndFalse(t *testing.T) {
+	for name, choice := range map[string]field.Field{
+		"radio":  field.Radio("published").Options(liveOrDraft).Required(),
+		"select": field.Select("published").Options(liveOrDraft),
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := newAuditApp(t, keptCompanies{auditCompanies{
+				table: []column.Column{column.Text("name")}, form: []field.Field{field.Text("name"), choice},
+			}}, Towns{})
+			const list = "/admin/api/r/companies"
+			for sent, want := range map[any]bool{"true": true, true: true, "false": false} {
+				id := jsonID(t, client.PostJSON(list, map[string]any{"name": fmt.Sprintf("%v %T", sent, sent), "published": sent}).AssertCreated())
+				client.AssertDatabaseHas("companies", db.Values{"id": id, "published": want})
+			}
+			client.PostJSON(list, map[string]any{"name": "X", "published": "maybe"}).AssertUnprocessable().AssertJSONPath("errors.published.0.rule", "in")
+			client.GetJSON(list+"?filter[published]=true").AssertOK().AssertJSONPath("total", 2)
+			client.GetJSON(list+"?filter[published]=false").AssertOK().AssertJSONPath("total", 1).AssertSee("false string")
+		})
+	}
+}
+
+// A filter by a related record finds it by an id that is a text too.
+func TestABelongsToFilterTakesTextIDs(t *testing.T) {
+	client := newAuditApp(t, keptCompanies{auditCompanies{
+		table: []column.Column{column.Text("name")}, form: []field.Field{field.Text("name"), field.BelongsTo("city", "towns")},
+	}}, Towns{})
+	for _, id := range []string{"A-7", "34"} {
+		if err := model.Create(client.Context(), &Town{ID: id, Name: "Town " + id}); err != nil {
+			t.Fatal(err)
+		}
+		client.PostJSON("/admin/api/r/companies", map[string]any{"name": "In " + id, "city": id}).AssertCreated()
+	}
+	for id, total := range map[string]int{"A-7": 1, "34": 1, "B-1": 0} {
+		client.GetJSON("/admin/api/r/companies?filter[city]="+url.QueryEscape(id)).AssertOK().AssertJSONPath("total", total)
+	}
+}
+
+type fixedTrips struct{ Trips }
+
+func (fixedTrips) Form() []field.Field {
+	return []field.Field{field.Text("name"), field.Date("left_on").Unique("trips", "left_on"), field.Number("fare")}
+}
+
+// A day is taken once: SQLite keeps a date.Date without a time, and was asked
+// for one with midnight.
+func TestADayIsUnique(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{fixedTrips{}} })
+	signIn(t, client, "admin@example.com")
+	const trips = "/admin/api/r/trips"
+	id := jsonID(t, client.PostJSON(trips, map[string]any{"name": "A", "left_on": "2027-01-04", "fare": 1}).AssertCreated())
+	client.PostJSON(trips, map[string]any{"name": "B", "left_on": "2027-01-04", "fare": 1}).
+		AssertUnprocessable().AssertJSONPath("errors.left_on.0.rule", "unique")
+	client.PostJSON(trips, map[string]any{"name": "B", "left_on": "2027-01-05", "fare": 1}).AssertCreated()
+	client.PatchJSON(recordURL("trips", id), map[string]any{"name": "A2", "left_on": "2027-01-04"}).AssertOK()
+}
+
+// A whole number is saved as typed or refused: past what a browser holds, its
+// last digits were changed without a word.
+func TestAWholeNumberKeepsItsDigits(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{fixedTrips{}} })
+	signIn(t, client, "admin@example.com")
+	const trips, most = "/admin/api/r/trips", "9007199254740991"
+	id := jsonID(t, client.PostJSON(trips, map[string]any{"name": "A", "left_on": "2027-01-04", "fare": most}).AssertCreated())
+	client.AssertDatabaseHas("trips", db.Values{"id": id, "fare": int64(9007199254740991)})
+	for sent, rule := range map[string]string{"1234567890123456789": "max", "9007199254740993": "max", "-1234567890123456789": "min"} {
+		client.PostJSON(trips, map[string]any{"name": "B", "left_on": "2027-01-05", "fare": sent}).
+			AssertUnprocessable().AssertJSONCount("errors.fare", 1).AssertJSONPath("errors.fare.0.rule", rule).AssertSee(most)
+	}
+}
+
+type countedBills struct{ Bills }
+
+func (countedBills) Filters() []filter.Filter {
+	return []filter.Filter{filter.NumberRange("boxes"), filter.NumberRange("amount")}
+}
+
+// A number range takes any number: half a box in a column of whole ones, or
+// more than the column holds, was a server error on PostgreSQL.
+func TestARangeTakesAnyNumber(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{countedBills{}} })
+	signIn(t, client, "admin@example.com")
+	for _, boxes := range []int{-3, 2, 3} {
+		client.PostJSON("/admin/api/r/bills", map[string]any{"name": "A", "amount": boxes + 10, "boxes": boxes}).AssertCreated()
+	}
+	for _, c := range []struct {
+		number   string
+		min, max int
+	}{
+		{"2.5", 1, 2}, {"2", 2, 2}, {"-2.5", 2, 1}, {"3000000000", 0, 3}, {"-3000000000", 3, 0}, {"9223372036854775808", 0, 3}, {"1e308", 0, 3}, {"-1e308", 3, 0},
+		// No numbers, so no limits.
+		{"NaN", 3, 3}, {"Inf", 3, 3}, {"-Inf", 3, 3}, {"two", 3, 3}, {"", 3, 3},
+	} {
+		for end, want := range map[string]int{"min": c.min, "max": c.max} {
+			res := client.GetJSON("/admin/api/r/bills?filter[boxes][" + end + "]=" + url.QueryEscape(c.number)).AssertOK()
+			t.Log(end, c.number)
+			res.AssertJSONPath("total", want)
+		}
+	}
+	client.GetJSON("/admin/api/r/bills?filter[amount][min]=12.5").AssertOK().AssertJSONPath("total", 1)
+	client.GetJSON("/admin/api/r/bills?filter[amount][min]=1e308").AssertOK().AssertJSONPath("total", 0)
+}

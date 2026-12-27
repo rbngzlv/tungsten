@@ -500,6 +500,9 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []de
 	}
 
 	for _, c := range q.Where {
+		if n, ok := c.Value.(int64); ok {
+			c.Value = lg.Whole(r, n)
+		}
 		switch c.Op {
 		case "=":
 			query = query.WhereEq(c.Column, c.Value)
