@@ -3,6 +3,22 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.48
+2026-12-27 action
+
+For Laravel for Go v0.7.0, which came out on 27 December. Trying it showed a fault of the panel's own as well: an amount in Laravel's exact number, `numeric.Decimal`, could be shown but not saved.
+
+- **Your app moves to Laravel for Go v0.7.0.** The panel asks nothing of you for it; four things in your own code to look at: [Upgrading](/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-7-0).
+- **A `numeric.Decimal` field can be saved,** from the form, the list and an import, with every digit that was typed. Each save answered with a server error. [Field types](/docs/forms/#field-types)
+- `column.Number` writes such an amount in the user's language: `1.250,5` in Turkish.
+- Back from a record puts the keyboard focus on the row it was opened from, not on the list's title.
+
+## plugins/mcp/v0.1.0-alpha.5
+2026-12-27
+
+- The key of a user your app's own finder keeps out gets a `401`, also when the finder says so with an error, as Laravel for Go v0.7.0 writes one. It was a `404` or a `500`; the key was refused either way.
+- Needs the panel from alpha.44 on, and Laravel for Go v0.7.0.
+
 ## admin/v0.1.0-alpha.47
 2026-12-27 action
 
