@@ -1,0 +1,144 @@
+migration 2026_12_05_000000_create_admin_activity_table
+migration 2026_12_06_000001_create_admin_settings_table
+migration 2026_12_06_000002_create_admin_notifications_table
+migration 2026_12_06_000003_create_admin_views_table
+migration 2026_12_06_000004_create_admin_permissions_table
+migration 2026_12_06_000005_create_admin_two_factor_table
+migration 2026_12_06_000007_create_admin_media_table
+migration 2026_12_06_000009_create_admin_dashboards_table
+migration 2026_12_12_000000_create_admin_uploads_table
+migration 2026_12_12_100000_create_queue_panel_tables
+migration 2026_12_13_000000_create_health_state_table
+migration 2026_12_13_010000_create_log_entries_table
+migration 2027_01_01_000400_create_mcp_keys_table
+admin_activity.id INTEGER
+admin_activity.resource varchar
+admin_activity.record_id varchar
+admin_activity.title varchar null
+admin_activity.action varchar
+admin_activity.user_id varchar null
+admin_activity.user_name varchar null
+admin_activity.changes TEXT null
+admin_activity.created_at datetime
+admin_activity index admin_activity_resource_record_id_index (resource, record_id)
+admin_activity primary primary (id)
+admin_dashboards.id INTEGER
+admin_dashboards.user_id varchar
+admin_dashboards.tenant varchar default ''
+admin_dashboards.name varchar
+admin_dashboards.widgets TEXT
+admin_dashboards.shared tinyint(1) default '0'
+admin_dashboards.created_at datetime null
+admin_dashboards.updated_at datetime null
+admin_dashboards index admin_dashboards_tenant_index (tenant)
+admin_dashboards index admin_dashboards_user_id_index (user_id)
+admin_dashboards primary primary (id)
+admin_media.id INTEGER
+admin_media.resource varchar
+admin_media.record_id varchar
+admin_media.collection varchar
+admin_media.disk varchar null
+admin_media.path varchar
+admin_media.name varchar
+admin_media.mime varchar
+admin_media.size INTEGER
+admin_media.width INTEGER null
+admin_media.height INTEGER null
+admin_media.alt varchar null
+admin_media.position INTEGER
+admin_media.conversions TEXT null
+admin_media.created_at datetime null
+admin_media.updated_at datetime null
+admin_media index admin_media_resource_record_id_collection_position_index (resource, record_id, collection, position)
+admin_media primary primary (id)
+admin_notifications.id INTEGER
+admin_notifications.user_id varchar
+admin_notifications.title varchar
+admin_notifications.body TEXT null
+admin_notifications.url varchar null
+admin_notifications.level varchar default 'info'
+admin_notifications.read_at datetime null
+admin_notifications.created_at datetime
+admin_notifications index admin_notifications_user_id_read_at_index (user_id, read_at)
+admin_notifications primary primary (id)
+admin_permissions.role varchar
+admin_permissions.resource varchar
+admin_permissions.op varchar
+admin_permissions primary sqlite_autoindex_admin_permissions_1 (role, resource, op)
+admin_settings.name varchar
+admin_settings.value TEXT null
+admin_settings.updated_at datetime null
+admin_settings primary sqlite_autoindex_admin_settings_1 (name)
+admin_two_factor.user_id varchar
+admin_two_factor.secret TEXT
+admin_two_factor.recovery TEXT null
+admin_two_factor.last_step INTEGER default '0'
+admin_two_factor.confirmed_at datetime null
+admin_two_factor primary sqlite_autoindex_admin_two_factor_1 (user_id)
+admin_uploads.id INTEGER
+admin_uploads.disk varchar null
+admin_uploads.path varchar
+admin_uploads.user_id varchar
+admin_uploads.size INTEGER
+admin_uploads.created_at datetime
+admin_uploads.claimed_at datetime null
+admin_uploads index admin_uploads_claimed_at_created_at_index (claimed_at, created_at)
+admin_uploads unique admin_uploads_path_unique (path)
+admin_uploads index admin_uploads_user_id_created_at_index (user_id, created_at)
+admin_uploads primary primary (id)
+admin_views.id INTEGER
+admin_views.user_id varchar
+admin_views.resource varchar
+admin_views.name varchar
+admin_views.query TEXT
+admin_views.created_at datetime
+admin_views unique admin_views_user_id_resource_name_unique (user_id, resource, name)
+admin_views primary primary (id)
+health_state.key varchar
+health_state.at datetime
+health_state primary sqlite_autoindex_health_state_1 (key)
+log_entries.id INTEGER
+log_entries.level varchar
+log_entries.message TEXT
+log_entries.context TEXT null
+log_entries.host varchar null
+log_entries.logged_at datetime
+log_entries index log_entries_level_logged_at_index (level, logged_at)
+log_entries index log_entries_logged_at_index (logged_at)
+log_entries primary primary (id)
+mcp_keys.id INTEGER
+mcp_keys.name varchar
+mcp_keys.user_id varchar
+mcp_keys.owner varchar
+mcp_keys.digest varchar
+mcp_keys.ending varchar
+mcp_keys.proof varchar
+mcp_keys.made_in varchar
+mcp_keys.expires_at datetime
+mcp_keys.last_used_at datetime null
+mcp_keys.created_at datetime
+mcp_keys unique mcp_keys_digest_unique (digest)
+mcp_keys index mcp_keys_user_id_index (user_id)
+mcp_keys primary primary (id)
+queue_panel_jobs.id INTEGER
+queue_panel_jobs.hour datetime
+queue_panel_jobs.job varchar
+queue_panel_jobs.queue varchar
+queue_panel_jobs.processed INTEGER default '0'
+queue_panel_jobs.failed INTEGER default '0'
+queue_panel_jobs.total_ms INTEGER default '0'
+queue_panel_jobs unique queue_panel_jobs_hour_job_queue_unique (hour, job, queue)
+queue_panel_jobs primary primary (id)
+queue_panel_runs.id INTEGER
+queue_panel_runs.task varchar
+queue_panel_runs.expression varchar
+queue_panel_runs.status varchar
+queue_panel_runs.duration_ms INTEGER
+queue_panel_runs.error TEXT null
+queue_panel_runs.ran_at datetime
+queue_panel_runs index queue_panel_runs_ran_at_index (ran_at)
+queue_panel_runs index queue_panel_runs_task_ran_at_index (task, ran_at)
+queue_panel_runs primary primary (id)
+queue_panel_state.key varchar
+queue_panel_state.at datetime
+queue_panel_state primary sqlite_autoindex_queue_panel_state_1 (key)

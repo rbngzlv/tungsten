@@ -16,11 +16,11 @@ import (
 // Relation lists, on a record's detail page, the records of another
 // resource that point at it. Build one with HasMany.
 type Relation struct {
-	spec RelationSpec
+	spec relationSpec
 }
 
-// RelationSpec is the relation as the frontend receives it in the schema.
-type RelationSpec struct {
+// relationSpec is the relation as the frontend receives it in the schema.
+type relationSpec struct {
 	// Resource is the related resource's slug, e.g. "companies".
 	Resource string `json:"resource"`
 	// ForeignKey is its column holding this record's id, e.g. "category_id".
@@ -35,14 +35,11 @@ type RelationSpec struct {
 //		return []admin.Relation{admin.HasMany("companies", "category_id")}
 //	}
 func HasMany(resource, foreignKey string) Relation {
-	return Relation{RelationSpec{Resource: resource, ForeignKey: foreignKey, Label: def.Humanize(resource)}}
+	return Relation{relationSpec{Resource: resource, ForeignKey: foreignKey, Label: def.Humanize(resource)}}
 }
 
 // Label replaces the relation's heading, which defaults to the resource's.
 func (rel Relation) Label(label string) Relation { rel.spec.Label = label; return rel }
-
-// Spec returns the relation's description for the schema.
-func (rel Relation) Spec() RelationSpec { return rel.spec }
 
 type relationResource interface {
 	Resource
@@ -56,8 +53,8 @@ type detailResource interface {
 	Detail() []column.Column
 }
 
-func relationsOf(p *Panel, res Resource) []RelationSpec {
-	out := []RelationSpec{}
+func relationsOf(p *Panel, res Resource) []relationSpec {
+	out := []relationSpec{}
 	rr, ok := res.(relationResource)
 	if !ok {
 		return out
@@ -75,8 +72,8 @@ func relationsOf(p *Panel, res Resource) []RelationSpec {
 // relationsFor drops the relations to a resource this user may not view, whose
 // name alone says something, and those by a column that the related resource
 // hides from them: the list of one record's rows tells its value.
-func relationsFor(r *web.Request, p *Panel, res Resource) []RelationSpec {
-	return slices.DeleteFunc(relationsOf(p, res), func(rel RelationSpec) bool {
+func relationsFor(r *web.Request, p *Panel, res Resource) []relationSpec {
+	return slices.DeleteFunc(relationsOf(p, res), func(rel relationSpec) bool {
 		child, ok := p.bySlug[rel.Resource]
 		return ok && (child.permits(r, child, OpView) != nil || slices.Contains(hiddenValues(r, child), rel.ForeignKey))
 	})
@@ -214,7 +211,7 @@ func (p *Panel) parentCondition(r *web.Request, child Resource) (*condition, *we
 
 	by := r.URL.Query().Get("parent_by")
 	relations := relationsFor(r, p, parent)
-	at := slices.IndexFunc(relations, func(rel RelationSpec) bool {
+	at := slices.IndexFunc(relations, func(rel relationSpec) bool {
 		return rel.Resource == child.Meta().Slug && (by == "" || rel.ForeignKey == by)
 	})
 	if at < 0 {

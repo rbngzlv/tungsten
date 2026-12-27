@@ -87,9 +87,9 @@ func sayFilter(ctx context.Context, f *def.Filter) {
 	f.Options = sayOptions(ctx, f.Options, f.ByLabel)
 }
 
-func sayTab(ctx context.Context, t *TabSpec) { say(ctx, &t.Label) }
+func sayTab(ctx context.Context, t *tabSpec) { say(ctx, &t.Label) }
 
-func sayRelation(ctx context.Context, rel *RelationSpec) { say(ctx, &rel.Label) }
+func sayRelation(ctx context.Context, rel *relationSpec) { say(ctx, &rel.Label) }
 
 // sayConfirm says an action's or a form's question. "default" is not one: it
 // asks for the panel's own.

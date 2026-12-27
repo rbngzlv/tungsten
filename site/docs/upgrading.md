@@ -25,7 +25,7 @@ Start the app and open the panel. A name the panel cannot place, such as a colum
 
 ## From an alpha to 0.1
 
-Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does; the compiler finds every one. What else changed is below. Look up the release you are on in `go.mod`, and read the parts for the releases after it.
+Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does, and alpha.50 takes away the last four that only the panel itself used; the compiler finds every one. What else changed is below. Look up the release you are on in `go.mod`, and read the parts for the releases after it.
 
 ### Your app's own access rule
 
@@ -47,7 +47,7 @@ return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 
 ### Names that changed
 
-*Coming from alpha.35 or before.*
+*Coming from alpha.35 or before; the last row, from alpha.49 or before.*
 
 | Was | Now |
 | --- | --- |
@@ -64,6 +64,7 @@ return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 | `field.Spec`, `field.Rules`, `field.Condition`, `Field.Spec()`, `IsInput()`, `Children()`, `Pattern()`, `WithoutUnique()` | gone: the panel's own reading of a field; building one is unchanged |
 | `action.Spec`, `Action.Spec()`, `Conditions()`, `Holds()`, `Fields()`, `Handler()` | gone: the panel's own reading of an action; `action.Handler`, `Input`, `Result`, `Values` and `Invalid` stay |
 | `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
+| `Tab.Spec()`, `admin.TabSpec`, `Relation.Spec()`, `admin.RelationSpec` | gone: the panel's own reading of a tab and a relation; building one is unchanged |
 
 ### Your app moves to Laravel for Go v0.7.0
 

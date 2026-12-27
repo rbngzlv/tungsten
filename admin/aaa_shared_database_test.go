@@ -1,7 +1,10 @@
 package admin_test
 
 import (
+	"strings"
 	"testing"
+
+	"go.laravel.com/schema"
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/field"
@@ -32,4 +35,28 @@ func TestSharedDatabaseHasEveryTable(t *testing.T) {
 		client.AssertDatabaseCount(table, 0)
 	}
 	client.AssertDatabaseCount("admin_permissions", 2) // the roles' own rows
+
+	// The demo's TestReleasedTablesAreFrozen holds the released tables, but
+	// the demo has no shared tags and no tenants. As there, a column that
+	// was released stays as it is.
+	for table, want := range map[string]string{
+		"admin_tags":      "id, type, name, slug, created_at null, updated_at null",
+		"admin_taggables": "id, tag_id, resource, record_id, position",
+		"admin_activity":  "id, resource, record_id, title null, action, user_id null, user_name null, changes null, created_at, tenant null",
+	} {
+		columns, err := schema.Columns(client.Context(), table)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, c := range columns {
+			if c.Nullable {
+				c.Name += " null"
+			}
+			got = append(got, c.Name)
+		}
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%s was released with %s, and has %s", table, want, strings.Join(got, ", "))
+		}
+	}
 }

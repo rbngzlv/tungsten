@@ -10,7 +10,8 @@ import (
 // TestMigrationNamesAreFrozen guards upgrades: an app's database records
 // the panel's migrations by name, so a renamed or reordered one would run
 // twice or never. Once released, a name never changes; a new table or
-// column comes as a new migration added at the end of this list.
+// column comes as a new migration added at the end of this list. What each
+// one makes is held by the demo app's TestReleasedTablesAreFrozen.
 func TestMigrationNamesAreFrozen(t *testing.T) {
 	got := []string{
 		admin.ActivityMigration,
@@ -23,6 +24,7 @@ func TestMigrationNamesAreFrozen(t *testing.T) {
 		admin.MediaMigration,
 		admin.TagsMigration,
 		admin.DashboardsMigration,
+		admin.UploadsMigration,
 	}
 	want := []string{
 		"2026_12_05_000000_create_admin_activity_table",
@@ -35,6 +37,7 @@ func TestMigrationNamesAreFrozen(t *testing.T) {
 		"2026_12_06_000007_create_admin_media_table",
 		"2026_12_06_000008_create_admin_tags_tables",
 		"2026_12_06_000009_create_admin_dashboards_table",
+		"2026_12_12_000000_create_admin_uploads_table",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("migration names changed:\n got %q\nwant %q", got, want)

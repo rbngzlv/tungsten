@@ -1,0 +1,144 @@
+migration 2026_12_05_000000_create_admin_activity_table
+migration 2026_12_06_000001_create_admin_settings_table
+migration 2026_12_06_000002_create_admin_notifications_table
+migration 2026_12_06_000003_create_admin_views_table
+migration 2026_12_06_000004_create_admin_permissions_table
+migration 2026_12_06_000005_create_admin_two_factor_table
+migration 2026_12_06_000007_create_admin_media_table
+migration 2026_12_06_000009_create_admin_dashboards_table
+migration 2026_12_12_000000_create_admin_uploads_table
+migration 2026_12_12_100000_create_queue_panel_tables
+migration 2026_12_13_000000_create_health_state_table
+migration 2026_12_13_010000_create_log_entries_table
+migration 2027_01_01_000400_create_mcp_keys_table
+admin_activity.id bigint
+admin_activity.resource character varying(255)
+admin_activity.record_id character varying(255)
+admin_activity.title character varying(255) null
+admin_activity.action character varying(255)
+admin_activity.user_id character varying(255) null
+admin_activity.user_name character varying(255) null
+admin_activity.changes text null
+admin_activity.created_at timestamp(6) without time zone
+admin_activity primary admin_activity_pkey (id)
+admin_activity index admin_activity_resource_record_id_index (resource, record_id)
+admin_dashboards.id bigint
+admin_dashboards.user_id character varying(255)
+admin_dashboards.tenant character varying(255) default ''::character varying
+admin_dashboards.name character varying(255)
+admin_dashboards.widgets text
+admin_dashboards.shared boolean default false
+admin_dashboards.created_at timestamp(6) without time zone null
+admin_dashboards.updated_at timestamp(6) without time zone null
+admin_dashboards primary admin_dashboards_pkey (id)
+admin_dashboards index admin_dashboards_tenant_index (tenant)
+admin_dashboards index admin_dashboards_user_id_index (user_id)
+admin_media.id bigint
+admin_media.resource character varying(255)
+admin_media.record_id character varying(255)
+admin_media.collection character varying(255)
+admin_media.disk character varying(255) null
+admin_media.path character varying(255)
+admin_media.name character varying(255)
+admin_media.mime character varying(255)
+admin_media.size bigint
+admin_media.width integer null
+admin_media.height integer null
+admin_media.alt character varying(255) null
+admin_media.position integer
+admin_media.conversions text null
+admin_media.created_at timestamp(6) without time zone null
+admin_media.updated_at timestamp(6) without time zone null
+admin_media primary admin_media_pkey (id)
+admin_media index admin_media_resource_record_id_collection_position_index (resource, record_id, collection, position)
+admin_notifications.id bigint
+admin_notifications.user_id character varying(255)
+admin_notifications.title character varying(255)
+admin_notifications.body text null
+admin_notifications.url character varying(255) null
+admin_notifications.level character varying(255) default 'info'::character varying
+admin_notifications.read_at timestamp(6) without time zone null
+admin_notifications.created_at timestamp(6) without time zone
+admin_notifications primary admin_notifications_pkey (id)
+admin_notifications index admin_notifications_user_id_read_at_index (user_id, read_at)
+admin_permissions.role character varying(255)
+admin_permissions.resource character varying(255)
+admin_permissions.op character varying(255)
+admin_permissions primary admin_permissions_pkey (role, resource, op)
+admin_settings.name character varying(255)
+admin_settings.value text null
+admin_settings.updated_at timestamp(6) without time zone null
+admin_settings primary admin_settings_pkey (name)
+admin_two_factor.user_id character varying(255)
+admin_two_factor.secret text
+admin_two_factor.recovery text null
+admin_two_factor.last_step bigint default '0'::bigint
+admin_two_factor.confirmed_at timestamp(6) without time zone null
+admin_two_factor primary admin_two_factor_pkey (user_id)
+admin_uploads.id bigint
+admin_uploads.disk character varying(255) null
+admin_uploads.path character varying(255)
+admin_uploads.user_id character varying(255)
+admin_uploads.size bigint
+admin_uploads.created_at timestamp(6) without time zone
+admin_uploads.claimed_at timestamp(6) without time zone null
+admin_uploads index admin_uploads_claimed_at_created_at_index (claimed_at, created_at)
+admin_uploads unique admin_uploads_path_unique (path)
+admin_uploads primary admin_uploads_pkey (id)
+admin_uploads index admin_uploads_user_id_created_at_index (user_id, created_at)
+admin_views.id bigint
+admin_views.user_id character varying(255)
+admin_views.resource character varying(255)
+admin_views.name character varying(255)
+admin_views.query text
+admin_views.created_at timestamp(6) without time zone
+admin_views primary admin_views_pkey (id)
+admin_views unique admin_views_user_id_resource_name_unique (user_id, resource, name)
+health_state.key character varying(255)
+health_state.at timestamp(6) without time zone
+health_state primary health_state_pkey (key)
+log_entries.id bigint
+log_entries.level character varying(255)
+log_entries.message text
+log_entries.context text null
+log_entries.host character varying(255) null
+log_entries.logged_at timestamp(6) without time zone
+log_entries index log_entries_level_logged_at_index (level, logged_at)
+log_entries index log_entries_logged_at_index (logged_at)
+log_entries primary log_entries_pkey (id)
+mcp_keys.id bigint
+mcp_keys.name character varying(255)
+mcp_keys.user_id character varying(255)
+mcp_keys.owner character varying(255)
+mcp_keys.digest character varying(255)
+mcp_keys.ending character varying(255)
+mcp_keys.proof character varying(255)
+mcp_keys.made_in character varying(255)
+mcp_keys.expires_at timestamp(6) without time zone
+mcp_keys.last_used_at timestamp(6) without time zone null
+mcp_keys.created_at timestamp(6) without time zone
+mcp_keys unique mcp_keys_digest_unique (digest)
+mcp_keys primary mcp_keys_pkey (id)
+mcp_keys index mcp_keys_user_id_index (user_id)
+queue_panel_jobs.id bigint
+queue_panel_jobs.hour timestamp(6) without time zone
+queue_panel_jobs.job character varying(255)
+queue_panel_jobs.queue character varying(255)
+queue_panel_jobs.processed integer default 0
+queue_panel_jobs.failed integer default 0
+queue_panel_jobs.total_ms bigint default '0'::bigint
+queue_panel_jobs unique queue_panel_jobs_hour_job_queue_unique (hour, job, queue)
+queue_panel_jobs primary queue_panel_jobs_pkey (id)
+queue_panel_runs.id bigint
+queue_panel_runs.task character varying(255)
+queue_panel_runs.expression character varying(255)
+queue_panel_runs.status character varying(255)
+queue_panel_runs.duration_ms integer
+queue_panel_runs.error text null
+queue_panel_runs.ran_at timestamp(6) without time zone
+queue_panel_runs primary queue_panel_runs_pkey (id)
+queue_panel_runs index queue_panel_runs_ran_at_index (ran_at)
+queue_panel_runs index queue_panel_runs_task_ran_at_index (task, ran_at)
+queue_panel_state.key character varying(255)
+queue_panel_state.at timestamp(6) without time zone
+queue_panel_state primary queue_panel_state_pkey (key)

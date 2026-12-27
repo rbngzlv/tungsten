@@ -109,7 +109,7 @@ type source struct {
 	Numbers []sourceCol `json:"numbers"`
 	Dates   []sourceCol `json:"dates"`
 	Groups  []sourceCol `json:"groups"`
-	Tabs    []TabSpec   `json:"tabs"`
+	Tabs    []tabSpec   `json:"tabs"`
 }
 
 type sourceCol struct {
@@ -181,7 +181,7 @@ func (p *Panel) checkWidget(r *web.Request, w DashboardWidget) string {
 	case w.Metric != "count" && !has(src.Numbers, w.Column),
 		w.Date != "" && !has(src.Dates, w.Date),
 		w.Group != "" && !has(src.Groups, w.Group),
-		w.Tab != "" && !slices.ContainsFunc(src.Tabs, func(t TabSpec) bool { return t.Name == w.Tab }),
+		w.Tab != "" && !slices.ContainsFunc(src.Tabs, func(t tabSpec) bool { return t.Name == w.Tab }),
 		w.Interval != "" && (!slices.Contains(intervals, w.Interval) || w.Date == ""),
 		w.Days < 0 || w.Days > 3660,
 		w.Type == "line" && w.Interval == "",

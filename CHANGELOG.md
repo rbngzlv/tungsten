@@ -33,6 +33,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A related record with a name in several languages is found by any of them in an imported file, where every cell was refused, and a `filter.Text` and the search in a `BelongsTo` column read its languages, as the search box does, not the JSON around them: `en` found every record
 - A field in no column that `VisibleTo` hides is also kept out of another resource's tag suggestions and of the lists of related records, as a hidden column is
 
+**Changed**
+
+- `Tab.Spec()`, `TabSpec`, `Relation.Spec()` and `RelationSpec` are gone from the public API, as the other builders' were before: they were the panel's own reading of a tab and a relation. Building one is unchanged
+
 ## admin/v0.1.0-alpha.49 (2026-12-27)
 
 An invoicing app was built on the last release, with customers, VAT, discounts and payments, every amount in an exact number. The sums were right to the last cent; typing and showing the numbers was not.

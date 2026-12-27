@@ -25,18 +25,18 @@ import (
 // An "All" tab comes first on its own. Filters and search apply on top of
 // the chosen tab.
 type Tab struct {
-	spec  TabSpec
+	spec  tabSpec
 	where []condition
 }
 
-// TabSpec is the tab as the frontend receives it in the schema.
-type TabSpec struct {
+// tabSpec is the tab as the frontend receives it in the schema.
+type tabSpec struct {
 	Name  string `json:"name"`
 	Label string `json:"label"`
 }
 
 // NewTab starts a tab; name goes in the URL (?tab=live), label on screen.
-func NewTab(name, label string) Tab { return Tab{spec: TabSpec{Name: name, Label: label}} }
+func NewTab(name, label string) Tab { return Tab{spec: tabSpec{Name: name, Label: label}} }
 
 // Where keeps rows whose column equals value.
 func (t Tab) Where(column string, value any) Tab {
@@ -83,9 +83,6 @@ func (t Tab) WhereGe(column string, value any) Tab {
 	return t
 }
 
-// Spec returns the tab's description for the schema.
-func (t Tab) Spec() TabSpec { return t.spec }
-
 type tabResource interface {
 	Resource
 	Tabs() []Tab
@@ -111,8 +108,8 @@ func tabsFor(r *web.Request, res Resource) []Tab {
 	})
 }
 
-func tabSpecs(tabs []Tab) []TabSpec {
-	out := []TabSpec{}
+func tabSpecs(tabs []Tab) []tabSpec {
+	out := []tabSpec{}
 	for _, t := range tabs {
 		out = append(out, t.spec)
 	}

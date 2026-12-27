@@ -202,10 +202,10 @@ type resourceSchema struct {
 	// Form is empty for a read-only resource.
 	Form      []def.Field    `json:"form"`
 	Filters   []def.Filter   `json:"filters"`
-	Tabs      []TabSpec      `json:"tabs"`
+	Tabs      []tabSpec      `json:"tabs"`
 	Actions   []actionSchema `json:"actions"`
 	Detail    []def.Column   `json:"detail"`
-	Relations []RelationSpec `json:"relations"`
+	Relations []relationSpec `json:"relations"`
 	// Can answers the resource's Can for "any record", so the frontend can
 	// hide buttons; the server checks every request regardless.
 	Can permissions `json:"can"`
