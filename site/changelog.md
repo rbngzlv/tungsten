@@ -3,6 +3,17 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.49
+2026-12-27 action
+
+An invoicing app was built on the last release, with customers, VAT, discounts and payments, every amount in an exact number. The sums were right to the last cent; typing and showing the numbers was not.
+
+- **A number is read as the user's language writes it.** `25.000` typed in a Turkish panel, or `25,000` in an English one, was saved as 25 without a warning; now it is 25000. Money fields were not affected. [Look for such numbers in your data](/docs/upgrading/#things-only-you-can-check).
+- **A value larger than its column holds is refused at its field,** with the most it takes. It was a server error on PostgreSQL and MySQL. An import names every such line.
+- An exact number (`numeric.Decimal`) shows every digit it has, and the total under a list its last cent.
+- A number range filter takes `1.000.000,50`, and says so when what was typed is no number. It listed every record.
+- The notice of a change that failed has a warning sign, not a green check mark.
+
 ## admin/v0.1.0-alpha.48
 2026-12-27 action
 
