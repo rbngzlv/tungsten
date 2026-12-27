@@ -132,6 +132,12 @@ func uploadWaits(ctx context.Context, path string) (bool, error) {
 	return db.Table(uploadsTable).WhereEq("path", path).WhereNull("claimed_at").Exists(ctx)
 }
 
+// uploadClaimed reports whether a save has put the upload in a record. One
+// sent before the panel kept its note is not known to be.
+func uploadClaimed(ctx context.Context, path string) (bool, error) {
+	return db.Table(uploadsTable).WhereEq("path", path).WhereNotNull("claimed_at").Exists(ctx)
+}
+
 // uploader is who an upload counts against: the user, or the address of a
 // guest (the endpoint is behind the panel's guard, so rarely one).
 func uploader(r *web.Request) string {

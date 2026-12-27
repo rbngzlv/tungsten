@@ -211,3 +211,40 @@ func TestPrivateThatWouldNotBeIsRefusedAtStartup(t *testing.T) {
 		}
 	}
 }
+
+// ownPapers are each user's own, to see and to change.
+type ownPapers struct{ paperCompanies }
+
+func (ownPapers) Query(r *web.Request, q *model.Builder[Company]) *model.Builder[Company] {
+	return q.WhereEq("city", "of "+auth.ID(r))
+}
+func (ownPapers) Can(*web.Request, admin.Op, *Company) error { return nil }
+
+// A private file is one record's: who uploaded it cannot put it in a second
+// one, and so go on opening it once the first is no longer theirs to see.
+func TestAPrivateFileGoesInOneRecord(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+		c.Resources = []admin.Resource{ownPapers{}}
+	})
+	users, err := model.Query[User]().OrderBy("id").Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	clerk, mine := client.ActingAs(&users[1]), "of "+strconv.FormatInt(users[1].ID, 10)
+	const list = "/admin/api/r/companies"
+	contract, _ := sendTo(t, clerk, "brochure", webtest.File{Field: "file", Name: "contract.pdf", Content: []byte("%PDF-1.4 secret")})
+	id := jsonID(t, clerk.PostJSON(list, map[string]any{"name": "First", "city": mine, "brochure": contract}).AssertCreated())
+	// The record keeps it through its own edits.
+	clerk.PatchJSON(recordURL("companies", id), map[string]any{"name": "Renamed", "brochure": contract}).AssertOK()
+
+	clerk.PostJSON(list, map[string]any{"name": "Second", "city": mine, "brochure": contract}).
+		AssertUnprocessable().AssertJSONPath("errors.brochure.0.rule", "file_path")
+	other := jsonID(t, clerk.PostJSON(list, map[string]any{"name": "Third", "city": mine}).AssertCreated())
+	clerk.PatchJSON(recordURL("companies", other), map[string]any{"brochure": contract}).AssertUnprocessable()
+
+	// A save that is refused has not used it up.
+	fresh, _ := sendTo(t, clerk, "brochure", webtest.File{Field: "file", Name: "b.pdf", Content: []byte("%PDF-1.4 b")})
+	clerk.PatchJSON(recordURL("companies", other), map[string]any{"brochure": fresh, "logo": "../x"}).AssertUnprocessable()
+	clerk.PatchJSON(recordURL("companies", other), map[string]any{"brochure": fresh}).AssertOK()
+}

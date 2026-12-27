@@ -115,7 +115,8 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 // filesAllowed reports whether every path a save gives a File field is the
 // record's already, or one this user uploaded for this field. Without it, a
 // user who may edit could point a record at any file on the disk, another
-// record's or the app's own, and open it from the panel.
+// record's or the app's own, and open it from the panel. A Private file goes
+// in one record alone: who may see that record decides who opens it.
 func (p *Panel) filesAllowed(r *web.Request, res Resource, spec def.Field, value any, currentKey string) (bool, error) {
 	var paths []string
 	switch v := value.(type) {
@@ -135,8 +136,16 @@ func (p *Panel) filesAllowed(r *web.Request, res Resource, spec def.Field, value
 		}
 	}
 	for _, path := range paths {
-		if !kept[path] && !uploadedHere(r, res.Meta().Slug, spec.Name, path) {
+		if kept[path] {
+			continue
+		}
+		if !uploadedHere(r, res.Meta().Slug, spec.Name, path) {
 			return false, nil
+		}
+		if spec.Private {
+			if used, err := uploadClaimed(r, path); err != nil || used {
+				return false, err
+			}
 		}
 	}
 	return true, nil

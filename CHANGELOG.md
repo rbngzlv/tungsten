@@ -26,6 +26,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A whole number of more than 16 digits, such as another system's id, is refused with the most the field takes. It was saved with other last digits than were typed; keep such an id in a text column
 - A `Radio`, a `Select` and a `filter.Select` over a `bool` take `true` and `false` for options, where a save was a server error and the filter found nothing on SQLite, and a `filter.BelongsTo` finds a record by an id that is a text or a UUID
 - `Unique` on a `date.Date` holds on SQLite, where the same day could be saved twice
+- A `Private` file goes in one record: the user who uploaded it could save it in a second one, and go on opening it once they could no longer see the first
+- When a record was changed while a user had it open, the form names who changed it only to those who may read the activity log
 - A related record with a name in several languages is found by any of them in an imported file, where every cell was refused, and a `filter.Text` and the search in a `BelongsTo` column read its languages, as the search box does, not the JSON around them: `en` found every record
 - A field in no column that `VisibleTo` hides is also kept out of another resource's tag suggestions and of the lists of related records, as a hidden column is
 

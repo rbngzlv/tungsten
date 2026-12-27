@@ -1003,10 +1003,11 @@ func keepChanged(values map[string]any, changed map[string]bool) {
 	}
 }
 
-// conflict is checkVersion's 409.
+// conflict is checkVersion's 409. It names who made the change to those who
+// may read the log it is taken from.
 func (p *Panel) conflict(r *web.Request, res Resource, key, current string) *web.Response {
 	out := map[string]any{"message": tell(r, "This record was changed after you opened it."), "version": current}
-	if p.cfg.ActivityLog {
+	if p.activityAccess(r) > ActivityNone {
 		rows, err := db.Table(activityTable).WhereEq("resource", res.Meta().Slug).WhereEq("record_id", key).
 			OrderByDesc("id").Limit(1).Get[activityRow](r)
 		if err == nil && len(rows) == 1 {

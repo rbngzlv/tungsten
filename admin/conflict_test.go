@@ -5,7 +5,32 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
 )
+
+// Who made the other change is told to who may read the log it comes from.
+func TestAConflictNamesNoOneToWhoReadsNoLog(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.ActivityLog = true
+		c.ActivityAccess = func(r *web.Request) admin.ActivityAccess {
+			if as("boss")(r) {
+				return admin.ActivitySeen
+			}
+			return admin.ActivityNone
+		}
+		c.Resources = []admin.Resource{auditCompanies{table: []column.Column{column.Text("name")}, form: []field.Field{field.Text("name")}}}
+	})
+	signIn(t, client, "admin@example.com")
+	id := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada"}).AssertCreated())
+	mine := map[string]any{"name": "Mine", "_version": "2020-01-01T00:00:00Z"}
+	client.PatchJSON(recordURL("companies", id)+"?as=boss", mine).AssertStatus(409).AssertJSONPath("changed_by", "Ayşe Admin").AssertSee("changed_at")
+	client.PatchJSON(recordURL("companies", id), mine).AssertStatus(409).
+		AssertSee("This record was changed").AssertDontSee("changed_by").AssertDontSee("changed_at")
+}
 
 func TestEditConflict(t *testing.T) {
 	client := newApp(t, allow)
