@@ -135,7 +135,7 @@ func checkKeyValues(form string, fields []field.Field) error {
 func checkMoney(res Resource, fields []field.Field) error {
 	for _, f := range fields {
 		if s := fieldDef(f); s.Type == "money" && lg.HasColumn(res.modelType(), s.Name) && !lg.IsInteger(res.modelType(), s.Name) {
-			return fmt.Errorf("admin: Money field %s of %q needs an integer model field (minor units, e.g. int64 cents)", s.Name, res.Meta().Slug)
+			return fmt.Errorf("admin: Money field %s of %q needs an integer model field (minor units, e.g. int64 cents); a decimal one takes field.Number", s.Name, res.Meta().Slug)
 		}
 	}
 	// A column would show the 12.50 of a decimal field as 0.13.

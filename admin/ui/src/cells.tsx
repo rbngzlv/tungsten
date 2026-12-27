@@ -12,6 +12,7 @@ import { locale, t } from './i18n';
 import { renderMarkdown } from './markdown';
 import { since } from './since';
 import { formatMoney } from './money';
+import { formatNumber } from './numbers';
 import { isTranslations, pick, useContentLocale } from './contentLocale';
 import { fileSize, mediaOf, type MediaValue } from './fields-media';
 import { useLightbox } from './Lightbox';
@@ -26,7 +27,6 @@ const utcDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', tim
 // or as "2026-12-06"; it is that day for every viewer, not the evening
 // before west of Greenwich.
 const isDateOnly = (v: string) => /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/.test(v);
-const numberFormat = new Intl.NumberFormat(locale);
 
 // names is the column's id → label map, for BelongsToMany chips.
 // sub is a Repeater column's sub-fields, from the form, for the detail page.
@@ -186,7 +186,7 @@ function BuiltinCell({ column, value, label, names, full, sub, linked }: CellPro
         case 'money':
             return <bdi className="tabular-nums">{formatMoney(value, column.currency, column.whole)}</bdi>;
         case 'number':
-            return <bdi className="tabular-nums">{typeof value === 'number' ? numberFormat.format(value) : String(value)}</bdi>;
+            return <bdi className="tabular-nums">{formatNumber(value)}</bdi>;
         case 'boolean':
         case 'toggle':
             // The detail page spells it out; a table column of ticks reads at a glance.

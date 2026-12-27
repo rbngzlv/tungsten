@@ -457,7 +457,7 @@ func classify(f Field) kindOf {
 			field:    moneyNote + `field.Money(%q).Currency("USD")`,
 			required: true,
 		}
-	case isInt(typ) || typ == "float64" || typ == "float32":
+	case isInt(typ) || typ == "float64" || typ == "float32" || typ == "numeric.Decimal":
 		return kindOf{column: `column.Number(%q).Sortable()`, field: `field.Number(%q)`, required: true}
 	case typ == "string":
 		switch {

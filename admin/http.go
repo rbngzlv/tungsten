@@ -504,7 +504,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		return resp
 	}
 
-	values, errs, err := p.formInput(r, res, fields, body, "")
+	values, errs, err := p.recordInput(r, res, fields, body, "")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -637,7 +637,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	}
 	changed := takeChanged(body)
 
-	values, errs, err := p.formInput(r, res, fields, body, key)
+	values, errs, err := p.recordInput(r, res, fields, body, key)
 	if err != nil {
 		return web.Fail(err)
 	}

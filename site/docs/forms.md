@@ -50,6 +50,8 @@ func (Companies) Form() []field.Field {
 
 Money is stored as an integer: the model's field must be `int64` (or another integer type), and the app refuses to start on a float. Through the JSON API, a number is minor units and a string is an amount. A quantity with decimals, such as 1.5 kg, is a `Number` over a `float64` field: round it in your own calculations, since a float is not exact.
 
+An amount your app keeps in Laravel's exact number, a `numeric.Decimal` over a `decimal` column, is a `Number` as well: `field.Number("total")` saves every digit that was typed, and `column.Number("total")` shows it. The database refuses more than its column holds, so give the field the same limit: `.Max(99999999.99)` for a `decimal(10, 2)`. Through the JSON API, send it as a string, `"149.99"`, as you get it.
+
 ## Rules
 
 Rules run on the server on every save; errors come back next to each field, in the user's language.
@@ -60,7 +62,7 @@ Rules run on the server on every save; errors come back next to each field, in t
 | `.Min(n)`, `.Max(n)` | Characters for text (a RichText field's as they are stored, tags included), the value for numbers, whole amounts for money |
 | `.Regex(pattern)` | The text matches |
 | `.Unique(table, column)` | No other row has the value |
-| none needed | A `Number` over an integer column takes whole numbers only; over a `float64` it takes decimals, as many as are typed |
+| none needed | A `Number` over an integer column takes whole numbers only; over a `float64` or a `numeric.Decimal` it takes decimals, as many as are typed |
 | `.MinItems(n)`, `.MaxItems(n)` | How many a list field holds: the values of `Tags` and `CheckboxList` (500 without `MaxItems`, each counted once), the pairs of a `KeyValue` (50 without it), the records of a `BelongsToMany`, the items of a `Repeater`. A request holds about 1,000 values in all, which is what bounds a long Repeater |
 | `.MaxKB(n)` | The size of an upload: 5 MB for `File` and 10 MB for `Media` unless set. The request is refused before it is read when it is larger. |
 

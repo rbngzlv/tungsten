@@ -15,6 +15,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 var errNotFound = errors.New("record not found")
@@ -45,7 +46,18 @@ func (e fieldErrors) add(name, rule string, value any) {
 //
 // currentKey is the record being edited, or "" when creating.
 func (p *Panel) formInput(ctx *web.Request, res Resource, fields []field.Field, body map[string]any, currentKey string) (map[string]any, fieldErrors, error) {
-	in := &formTaker{p: p, r: ctx, res: res, key: currentKey, errs: fieldErrors{}}
+	return p.takeForm(&formTaker{p: p, r: ctx, res: res, key: currentKey, errs: fieldErrors{}}, fields, body)
+}
+
+// recordInput is formInput for a record's own form, whose fields are the
+// model's columns. An action's form and a Repeater's items may give a value
+// of their own a column's name, and get it as their field's type says.
+func (p *Panel) recordInput(ctx *web.Request, res Resource, fields []field.Field, body map[string]any, currentKey string) (map[string]any, fieldErrors, error) {
+	return p.takeForm(&formTaker{p: p, r: ctx, res: res, key: currentKey, errs: fieldErrors{}, record: true}, fields, body)
+}
+
+func (p *Panel) takeForm(in *formTaker, fields []field.Field, body map[string]any) (map[string]any, fieldErrors, error) {
+	ctx, res, currentKey := in.r, in.res, in.key
 	values := map[string]any{}
 	visible, err := p.visibility(ctx, res, fields, body, currentKey)
 	if err != nil {
@@ -99,6 +111,8 @@ type formTaker struct {
 	res  Resource
 	key  string // the record being edited, or "" when creating
 	errs fieldErrors
+	// record is set when the fields are the model's columns (recordInput).
+	record bool
 }
 
 // checkCurrentPassword holds a CurrentPassword field to the signed-in
@@ -182,6 +196,10 @@ func (in *formTaker) takeMedia(spec def.Field, raw any) (any, bool, error) {
 func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 	spec := fieldDef(f)
 	value, rule := normalize(spec, raw)
+	exact := in.record && lg.IsDecimal(in.res.modelType(), spec.Name)
+	if exact && spec.Type == "number" && raw != nil {
+		value, rule = decimalOf(raw)
+	}
 	switch {
 	case rule == "max_length" && spec.Type == "tags":
 		return in.refuse(spec, rule, maxTagLength)
@@ -207,6 +225,12 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 		}
 		if !ok {
 			return in.refuse(spec, "file_path", nil)
+		}
+	}
+	if text, ok := value.(string); ok && exact {
+		// Another field over an exact number, such as a Select of rates.
+		if value, rule = decimalOf(text); rule != "" {
+			return in.refuse(spec, rule, nil)
 		}
 	}
 	stored, err := storedValue(in.r, spec, value)

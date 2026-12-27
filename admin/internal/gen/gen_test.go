@@ -54,6 +54,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/numeric"
 )
 
 type Repair struct {
@@ -62,6 +63,7 @@ type Repair struct {
 	Arrived   date.Date
 	ReadyOn   *date.Date
 	Status    string
+	Quote     *numeric.Decimal
 	DeletedAt *time.Time
 }
 `
@@ -86,6 +88,8 @@ type Repair struct {
 		`// One of a few words? Say so with field.Select and .Options here, and column.Badge in the list. field.Text("status")`,
 		`then list Repairs{} in the panel's`,
 		`field.Date("ready_on"),`,
+		`column.Number("quote").Sortable(),`,
+		`field.Number("quote"),`,
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("generated code is missing %s\n%s", want, out)

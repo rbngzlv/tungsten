@@ -164,7 +164,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 			if err != nil {
 				return err
 			}
-			values, rowErrs, err := p.formInput(tr, res, fields, body, "")
+			values, rowErrs, err := p.recordInput(tr, res, fields, body, "")
 			if err != nil {
 				return err
 			}

@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"go.laravel.com/db"
+	"go.laravel.com/numeric"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
@@ -66,6 +67,8 @@ func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
 			errs.add(spec.Name, "integer", nil)
 		}
 		checkBounds(spec, v, "min", "max", errs)
+	case numeric.Decimal:
+		checkBounds(spec, v.Float64(), "min", "max", errs)
 	case minorUnits:
 		checkBounds(spec, v.amount(spec.MinorDigits()), "min", "max", errs)
 	case checkedList:

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/numeric"
 )
 
 type setModel struct {
@@ -20,6 +21,8 @@ type setModel struct {
 	Price     float64
 	Ratio     float32
 	Count     *int
+	Total     numeric.Decimal
+	Tax       *numeric.Decimal
 	CreatedAt time.Time
 }
 
@@ -44,6 +47,12 @@ func TestSet(t *testing.T) {
 		{"price", "2.25", func(m *setModel) bool { return m.Price == 2.25 }},
 		{"ratio", 0.5, func(m *setModel) bool { return m.Ratio == 0.5 }},
 		{"count", int64(4), func(m *setModel) bool { return m.Count != nil && *m.Count == 4 }},
+		{"total", "12.50", func(m *setModel) bool { return m.Total.String() == "12.50" }},
+		{"total", 0.1, func(m *setModel) bool { return m.Total.String() == "0.1" }},
+		{"total", float32(0.1), func(m *setModel) bool { return m.Total.String() == "0.1" }},
+		{"total", int64(math.MaxInt64), func(m *setModel) bool { return m.Total.String() == "9223372036854775807" }},
+		{"tax", numeric.MustParse("0.18"), func(m *setModel) bool { return m.Tax != nil && m.Tax.String() == "0.18" }},
+		{"tax", nil, func(m *setModel) bool { return m.Tax == nil }},
 		{"created_at", time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC), func(m *setModel) bool { return m.CreatedAt.Year() == 2026 }},
 		{"id", nil, func(m *setModel) bool { return m.ID == 0 }},
 	}
@@ -72,6 +81,8 @@ func TestSetRefuses(t *testing.T) {
 		{"rank", 300, "does not fit"},
 		{"stock", "seven", "invalid syntax"},
 		{"price", []int{1}, "as a number"},
+		{"total", "ten", "decimal number"},
+		{"total", math.Inf(1), "decimal number"},
 		{"created_at", "2026-12-13", "time.Time"},
 		{"missing", 1, "no field"},
 	}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/numeric"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/internal/def"
@@ -131,6 +132,12 @@ func typedWhere(r *web.Request, res Resource, col def.Column, w Where) ([]condit
 		return bad("holds times, which take =, >, >=, < and <= but not !=")
 	case t == nil:
 		return bad("cannot be compared with a value")
+	case t == reflect.TypeFor[numeric.Decimal]():
+		n, err := numeric.Parse(text)
+		if err != nil {
+			return bad("holds numbers, not %q", w.Text)
+		}
+		return one(n)
 	}
 	switch t.Kind() {
 	case reflect.Bool:

@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"go.laravel.com/date"
+	"go.laravel.com/numeric"
 )
 
 // Values returns the given columns of a model value (a struct or a pointer to
@@ -174,6 +175,13 @@ func IsInteger(t reflect.Type, column string) bool {
 		return true
 	}
 	return false
+}
+
+// IsDecimal reports whether the model type's field for column is the
+// framework's exact number, a numeric.Decimal.
+func IsDecimal(t reflect.Type, column string) bool {
+	ft, ok := FieldType(t, column)
+	return ok && ft == reflect.TypeFor[numeric.Decimal]()
 }
 
 // NeedsDay reports whether column is a plain date.Date, which has no way to

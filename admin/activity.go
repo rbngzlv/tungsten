@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/numeric"
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
 
@@ -178,6 +179,11 @@ func sameValue(a, b any) bool {
 	tb, okB := asTime(b)
 	if okA && okB {
 		return ta.Equal(tb)
+	}
+	na, okA := a.(numeric.Decimal)
+	nb, okB := b.(numeric.Decimal)
+	if okA && okB { // 12.5 typed over 12.50 is no change
+		return na.Equal(nb)
 	}
 	sa, sb := fmt.Sprint(deref(a)), fmt.Sprint(deref(b))
 	if sa == sb {

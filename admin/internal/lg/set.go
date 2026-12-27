@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/numeric"
 )
 
 // Set writes value into the field of model (a pointer to a struct) that maps
@@ -50,6 +51,15 @@ func assign(dst reflect.Value, value any) error {
 	}
 	if src.Type().AssignableTo(dst.Type()) {
 		dst.Set(src)
+		return nil
+	}
+
+	if dst.Type() == reflect.TypeFor[numeric.Decimal]() {
+		d, err := toDecimal(value)
+		if err != nil {
+			return err
+		}
+		dst.Set(reflect.ValueOf(d))
 		return nil
 	}
 
@@ -134,6 +144,16 @@ func toFloat(value any) (float64, error) {
 		return strconv.ParseFloat(v.String(), 64)
 	}
 	return 0, fmt.Errorf("cannot use %T as a number", value)
+}
+
+// toDecimal reads any Go number, or decimal text, as an exact number: a
+// float as the shortest text that names it, 0.1 and not 0.1000000000000000055.
+func toDecimal(value any) (numeric.Decimal, error) {
+	text := fmt.Sprint(value)
+	if v := reflect.ValueOf(value); v.CanFloat() {
+		text = strconv.FormatFloat(v.Float(), 'f', -1, v.Type().Bits())
+	}
+	return numeric.Parse(text)
 }
 
 // ParseKey converts a primary key from a URL into the type of T's id field,

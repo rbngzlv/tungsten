@@ -9,6 +9,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Fixed**
 
 - Back from a record puts the keyboard focus on the row it was opened from, where it went to the list's title and the user had to pass the search and the filters again. If the row is gone, deleted or no longer on the filtered list, the title takes it as before
+- A model field of Laravel's exact number, `numeric.Decimal`, can be written in the panel. A form with one answered with a server error on every save, and so did an edit in the list and an import; only showing it worked. `field.Number` now saves every digit that was typed, `column.Number` writes it in the user's language (`1.250,5` in Turkish, where it showed `1250.5`), the activity log knows that 12.5 is 12.50, the MCP plugin can compare such a column, and `admin:resource` writes a column and a field for one, where it left a comment
 
 ## admin/v0.1.0-alpha.47 (2026-12-27)
 

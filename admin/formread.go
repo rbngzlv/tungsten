@@ -7,6 +7,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"go.laravel.com/numeric"
+
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
@@ -106,6 +108,32 @@ func numberOf(raw any) (any, string) {
 		return n, ""
 	}
 	return nil, "number"
+}
+
+// decimalOf reads a Number that is kept in a numeric.Decimal, digit for
+// digit: a float64 would lose the last ones of a long amount.
+func decimalOf(raw any) (any, string) {
+	text, ok := raw.(string)
+	if !ok {
+		if d, ok := raw.(numeric.Decimal); ok { // a Default written in Go
+			return d, ""
+		}
+		n, rule := numberOf(raw)
+		if rule != "" {
+			return nil, rule
+		}
+		text = strconv.FormatFloat(n.(float64), 'f', -1, 64)
+	}
+	if text = strings.TrimSpace(text); text == "" {
+		return nil, ""
+	}
+	d, err := numeric.Parse(strings.ReplaceAll(text, ",", "."))
+	// SQLite keeps a number too large for a float as infinity, and the row
+	// could not be read again.
+	if err != nil || math.IsInf(d.Float64(), 0) {
+		return nil, "number"
+	}
+	return d, ""
 }
 
 // dateLayouts are the ways a date may be written: as browsers and APIs send
