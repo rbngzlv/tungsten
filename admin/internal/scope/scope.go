@@ -15,21 +15,31 @@ import (
 // Query, tenant and Can applied. It goes inside another query as a subquery.
 type Rows func(r *web.Request, resource string) (string, []any, error)
 
+// HoldsDays reports whether a column of the resource with the given slug
+// holds a day without a time (lg.HoldsDays).
+type HoldsDays func(r *web.Request, resource, column string) (bool, error)
+
+// Panel is what a widget may ask the panel.
+type Panel struct {
+	Rows      Rows
+	HoldsDays HoldsDays
+}
+
 type key struct{}
 
-// With is ctx carrying rows.
-func With(ctx context.Context, rows Rows) context.Context {
-	return context.WithValue(ctx, key{}, rows)
+// With is ctx carrying p.
+func With(ctx context.Context, p Panel) context.Context {
+	return context.WithValue(ctx, key{}, p)
 }
 
 // ErrOutside is the error of a resource widget used outside the panel.
 var ErrOutside = errors.New("a resource widget runs only inside the panel")
 
-// Of is the Rows ctx carries.
-func Of(ctx context.Context) (Rows, error) {
-	rows, ok := ctx.Value(key{}).(Rows)
+// Of is the Panel ctx carries.
+func Of(ctx context.Context) (Panel, error) {
+	p, ok := ctx.Value(key{}).(Panel)
 	if !ok {
-		return nil, ErrOutside
+		return Panel{}, ErrOutside
 	}
-	return rows, nil
+	return p, nil
 }

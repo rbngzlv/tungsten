@@ -188,7 +188,7 @@ func Count(label, resource string) Widget {
 }
 
 // CountPerDay charts how many records of a resource the user may see got
-// their column (a timestamp) on each of the last days days, today
+// their column (a time or a day) on each of the last days days, today
 // included; as Count, only for users who may view the resource.
 func CountPerDay(label, resource, column string, days int) Widget {
 	w := Line(label, func(r *web.Request) (Chart, error) {
@@ -196,7 +196,15 @@ func CountPerDay(label, resource, column string, days int) Widget {
 		if err != nil {
 			return Chart{}, err
 		}
-		return perDay(r, startOfDay(date.Now(r)), days, from, args, column)
+		panel, err := scope.Of(r)
+		if err != nil {
+			return Chart{}, err
+		}
+		holdsDays, err := panel.HoldsDays(r, resource, column)
+		if err != nil {
+			return Chart{}, err
+		}
+		return perDay(r, startOfDay(date.Now(r)), days, from, args, column, holdsDays)
 	})
 	w.spec.Resource, w.spec.Column = resource, column
 	return w
@@ -204,11 +212,11 @@ func CountPerDay(label, resource, column string, days int) Widget {
 
 // scopedFrom is " FROM (the user's rows) src" for a resource.
 func scopedFrom(r *web.Request, resource string) (string, []any, error) {
-	rows, err := scope.Of(r)
+	panel, err := scope.Of(r)
 	if err != nil {
 		return "", nil, err
 	}
-	sub, args, err := rows(r, resource)
+	sub, args, err := panel.Rows(r, resource)
 	if err != nil {
 		return "", nil, err
 	}
@@ -228,18 +236,18 @@ func tableFrom(ctx context.Context, table string) (string, []any, error) {
 	return " FROM (" + sub + ") " + lg.Quote(ctx, "src"), args, nil
 }
 
-// countsSince counts the rows of from whose column is at since or later, by
-// key, an SQL expression over src. The database counts: a busy table has
+// countsSince counts the rows of from whose column is at since (SQL, as
+// sqlTime writes it) or later, by key, an SQL expression over src. The database counts: a busy table has
 // more rows in a few weeks than the app should read. The times go into the
 // SQL as text the panel wrote, as the bindings are already numbered for the
 // subquery.
-func countsSince(ctx context.Context, from string, args []any, column, key string, since time.Time) (map[string]float64, error) {
+func countsSince(ctx context.Context, from string, args []any, column, key, since string) (map[string]float64, error) {
 	type group struct {
 		Bucket string
 		N      int64
 	}
 	rows, err := db.Select[group](ctx, "SELECT "+key+" AS "+lg.Quote(ctx, "bucket")+", count(*) AS "+lg.Quote(ctx, "n")+from+
-		" WHERE "+lg.Quote(ctx, "src."+column)+" >= "+sqlTime(since)+" GROUP BY 1", args...)
+		" WHERE "+lg.Quote(ctx, "src."+column)+" >= "+since+" GROUP BY 1", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -252,6 +260,9 @@ func countsSince(ctx context.Context, from string, args []any, column, key strin
 
 // sqlTime is t as a stored timestamp reads.
 func sqlTime(t time.Time) string { return "'" + t.UTC().Format(time.DateTime) + "'" }
+
+// sqlDay is t's day as a column that holds days without a time reads.
+func sqlDay(t time.Time) string { return "'" + t.Format(time.DateOnly) + "'" }
 
 // TableCount counts every row of a table in the current tenant, trashed
 // ones included. It reads the table itself, not a resource: rows a
@@ -292,7 +303,7 @@ func countStat(ctx context.Context, now time.Time, total int64, from string, arg
 		fmt.Fprintf(&key, " WHEN %s > %s THEN '%d'", lg.Quote(ctx, "src.created_at"), sqlTime(now.Add(-time.Duration(days)*24*time.Hour)), days)
 	}
 	key.WriteString(" ELSE '' END")
-	counts, err := countsSince(ctx, from, args, "created_at", key.String(), now.Add(-84*24*time.Hour))
+	counts, err := countsSince(ctx, from, args, "created_at", key.String(), sqlTime(now.Add(-84*24*time.Hour)))
 	if err != nil {
 		return Stat{}, err
 	}
@@ -317,7 +328,7 @@ func countStat(ctx context.Context, now time.Time, total int64, from string, arg
 }
 
 // TableCountPerDay charts how many rows of table, in the current tenant,
-// got their column (a timestamp) on each of the last days days, today
+// got their column (a time or a day) on each of the last days days, today
 // included. Like TableCount it reads the table, not a resource: give it
 // VisibleTo, or use CountPerDay.
 func TableCountPerDay(label, table, column string, days int) Widget {
@@ -326,18 +337,26 @@ func TableCountPerDay(label, table, column string, days int) Widget {
 		if err != nil {
 			return Chart{}, err
 		}
-		return perDay(r, startOfDay(date.Now(r)), days, from, args, column)
+		holdsDays, err := lg.HoldsDays(r, nil, table, column)
+		if err != nil {
+			return Chart{}, err
+		}
+		return perDay(r, startOfDay(date.Now(r)), days, from, args, column, holdsDays)
 	})
 	w.spec.Table, w.spec.Column = table, column
 	return w
 }
 
 // perDay counts the rows of from by the day their column falls on, in
-// today's time zone, for the days days up to today.
-func perDay(ctx context.Context, today time.Time, days int, from string, args []any, column string) (Chart, error) {
+// today's time zone, for the days days up to today. A column that holdsDays
+// has no time to move into that zone.
+func perDay(ctx context.Context, today time.Time, days int, from string, args []any, column string, holdsDays bool) (Chart, error) {
 	first := today.AddDate(0, 0, -(days - 1))
-	key := lg.ZonedBucket(ctx, "src."+column, "day", dayShifts(first, today.AddDate(0, 0, 1)))
-	counts, err := countsSince(ctx, from, args, column, key, first)
+	shifts, since := dayShifts(first, today.AddDate(0, 0, 1)), sqlTime(first)
+	if holdsDays {
+		shifts, since = []lg.Shift{{}}, sqlDay(first)
+	}
+	counts, err := countsSince(ctx, from, args, column, lg.ZonedBucket(ctx, "src."+column, "day", shifts), since)
 	if err != nil {
 		return Chart{}, err
 	}

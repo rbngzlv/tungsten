@@ -18,7 +18,7 @@ c.Widgets = []widget.Widget{
 | Widget | Shows |
 | --- | --- |
 | `widget.Count(label, resource)` | The records of a resource the user may see, the change against the 30 days before, and a sparkline of the last 12 weeks |
-| `widget.CountPerDay(label, resource, column, days)` | A line of how many of those records got their timestamp `column` on each of the last `days` days |
+| `widget.CountPerDay(label, resource, column, days)` | A line of how many of those records got their `column`, a time or a day, on each of the last `days` days |
 | `widget.TableCount(label, table)` | As `Count`, over every row of a table in the current tenant |
 | `widget.TableCountPerDay(label, table, column, days)` | As `CountPerDay`, over every row of a table in the current tenant |
 

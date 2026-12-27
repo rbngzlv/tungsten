@@ -289,14 +289,9 @@ func figureText(v *string, c def.Column) string {
 // shiftsOf is how far the reader's zone is from UTC over the years column
 // has times in, for lg.ZonedBucket; a day is the same day in every zone.
 func shiftsOf(r *web.Request, res Resource, column string, years func() ([]int, error)) ([]lg.Shift, error) {
-	if t, _ := lg.FieldType(res.modelType(), column); t == reflect.TypeFor[date.Date]() {
-		return []lg.Shift{{}}, nil
-	}
-	dateOnly, err := lg.DateColumns(r, res.tableName(r))
-	if err != nil {
+	if days, err := lg.HoldsDays(r, res.modelType(), res.tableName(r), column); err != nil {
 		return nil, err
-	}
-	if dateOnly[column] {
+	} else if days {
 		return []lg.Shift{{}}, nil
 	}
 	now := time.Now().In(viewerZone(r))

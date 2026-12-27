@@ -30,7 +30,7 @@ There are no data sources to declare: every widget runs the resource's own query
 
 The columns a user can pick are only the table's columns they can see, including `VisibleTo`. Names reach the SQL only from that list, quoted; the dates come from the server's clock. Results are cached for a minute, keyed by the query itself: its SQL carries the viewer's scope and tenant, so two people whose rights differ never share a number.
 
-Charts group by the local day, week (from Monday) or month, across summer-time changes, and the first bar is always a whole period.
+Charts group by the local day, week (from Monday) or month, across summer-time changes, and the first bar is always a whole period. A column that holds days without a time counts each day as itself, in every time zone.
 
 ## Sharing
 

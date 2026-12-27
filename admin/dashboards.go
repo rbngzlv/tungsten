@@ -227,13 +227,25 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 		}
 		return cond
 	}
+	holdsDays := false
+	if w.Date != "" {
+		if holdsDays, err = p.holdsDays(r, w.Resource, w.Date); err != nil {
+			return nil, err
+		}
+	}
+	bound := func(t time.Time) any {
+		if holdsDays {
+			return t.Format(time.DateOnly)
+		}
+		return t.UTC().Format(time.DateTime)
+	}
 	window := func(from, to time.Time) []any {
 		if w.Date == "" || days == 0 {
 			return nil
 		}
-		bounds := []any{from.UTC().Format(time.DateTime)}
+		bounds := []any{bound(from)}
 		if !to.IsZero() {
-			bounds = append(bounds, to.UTC().Format(time.DateTime))
+			bounds = append(bounds, bound(to))
 		}
 		return bounds
 	}
@@ -281,7 +293,12 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 		start = bucketStart(start, w.Interval)
 		// Rows are bucketed in local time. Where the zone's offset changes
 		// (summer time), each stretch is asked with its own offset and the
-		// parts are merged; an average comes back as a total and a count.
+		// parts are merged; an average comes back as a total and a count. A
+		// day without a time is the same in every zone.
+		spans := offsetSpans(start, tomorrow)
+		if holdsDays {
+			spans = []offsetSpan{{from: start, to: tomorrow}}
+		}
 		value, count := agg, "count(*)"
 		if w.Metric == "avg" {
 			value, count = "sum("+lg.Quote(r, "src."+w.Column)+")", "count("+lg.Quote(r, "src."+w.Column)+")"
@@ -289,7 +306,7 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 		type part struct{ v, n float64 }
 		byKey := map[string]part{}
 		seen := map[string]bool{}
-		for _, span := range offsetSpans(start, tomorrow) {
+		for _, span := range spans {
 			key := lg.TimeBucket(r, "src."+w.Date, w.Interval, span.offset/60)
 			rows, err := run("SELECT "+key+" AS "+lg.Quote(r, "k")+", "+value+" AS "+lg.Quote(r, "v")+", "+count+" AS "+lg.Quote(r, "n")+
 				from+since(span.to)+" GROUP BY 1 ORDER BY 1", window(span.from, span.to))

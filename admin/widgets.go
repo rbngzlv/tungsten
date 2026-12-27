@@ -47,6 +47,15 @@ func (p *Panel) scopedRows(r *web.Request, slug string) (string, []any, error) {
 	return res.scopedSQL(r, res, listQuery{})
 }
 
+// holdsDays is scope.HoldsDays for widgets.
+func (p *Panel) holdsDays(r *web.Request, slug, column string) (bool, error) {
+	res, ok := p.bySlug[slug]
+	if !ok {
+		return false, fmt.Errorf("admin: no resource %q", slug)
+	}
+	return lg.HoldsDays(r, res.modelType(), res.tableName(r), column)
+}
+
 // checkWidgets stops the app on a resource widget naming no resource.
 func (p *Panel) checkWidgets() error {
 	for _, w := range p.allWidgets() {
