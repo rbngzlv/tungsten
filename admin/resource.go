@@ -530,7 +530,15 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []de
 			if table := lg.Table[T](r); table != "" {
 				id = table + ".id"
 			}
-			sql, args := lg.TaggedWith(r, id, self.Meta().Slug, tagType(r, v.Shared), v.Slug)
+			tag, ok, err := findTag(r, db.Table(tagsTable), tagType(r, v.Shared), v.Name)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				query = query.WhereRaw("1 = 0")
+				continue
+			}
+			sql, args := lg.TaggedWith(r, id, self.Meta().Slug, tag.ID)
 			query = query.WhereRaw(sql, args...)
 		case "like":
 			sql, args := lg.Contains(r, c.Column, fmt.Sprint(c.Value))

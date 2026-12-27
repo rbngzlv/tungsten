@@ -17,7 +17,7 @@ filter.Tags("topics")
 Run `go run . migrate` after adding the first one.
 
 - As the user types, the form suggests up to 20 of the pool's tags: the one that was typed, then those that start with it, then those that contain it, each most used first.
-- "Vegan" and " vegan " are one tag; the first spelling names it. A tag is at most 100 characters.
+- "Vegan" and " vegan " are one tag; the first spelling names it. Signs count: C, C++ and C# are three. A tag is at most 100 characters.
 - The pool is named after the field. `Shared("product")` on fields of several resources makes them share one pool.
 - Under tenancy each tenant has its own pool.
 - Suggestions come only from records the user may see: a pool shared with a resource they may not open, or rows a `Query` hides, never shows its tag names.

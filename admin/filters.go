@@ -121,8 +121,8 @@ func conditions(params url.Values, specs []def.Filter, model reflect.Type, zone 
 				out = append(out, condition{f.Name, "like", v})
 			}
 		case "tags":
-			if slug := tagSlug(params.Get(key)); slug != "" && f.Shared != "" {
-				out = append(out, condition{f.Name, taggedOp, tagFilterValue{f.Shared, slug}})
+			if name := tagKey(params.Get(key)); name != "" && f.Shared != "" {
+				out = append(out, condition{f.Name, taggedOp, tagFilterValue{f.Shared, name}})
 			}
 		case "belongs_to":
 			// Record ids are integers: anything else matches no record,

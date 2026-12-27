@@ -13,6 +13,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - An amount is worth the same in the form and everywhere else, in every currency. For the ones above, the browser took a different number of decimals than the server: 125000 forint typed in the form were shown right in the list, exported as 1250.00 and missed by the filter, and 125000 in an imported file was saved as a hundred times as much. Both now go by the same list, in which these have two decimals and the dinar of Iraq three; a whole amount in one of them still shows without any, "HUF 125,000"
 - `25,000` typed as an amount in dinar, a currency with three decimals, is read as the user's language writes it, as in a `field.Number`: twenty-five thousand in an English or Arabic panel, where it was saved as 25
 - A number or chart over a column of days, a `date.Date` or a `DATE` column, counts each day as itself. "Today" on a user's dashboard took in tomorrow's records on SQLite, and east of Greenwich yesterday's on PostgreSQL; west of it the bars of a dashboard, `widget.CountPerDay` and `widget.TableCountPerDay` stood a day early. Columns of times, such as `created_at`, were counted right, and so was the list's filter
+- Shared tags that differ only in a sign are tags of their own: C, C++ and C#, .NET and NET. The panel kept the first of them and saved the others as it, without a word; a tag of signs alone, such as an emoji, was dropped. Tags in use stay as they are, and a record whose tag became another one needs it typed again
 
 ## admin/v0.1.0-alpha.49 (2026-12-27)
 

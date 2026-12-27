@@ -188,16 +188,15 @@ func quote(dialect db.Dialect, column string) string {
 	return strings.Join(parts, ".")
 }
 
-// TaggedWith is a WHERE condition for rows whose id has the tag slug of the
-// type in the panel's tag tables. The link table keeps ids as text, so the
+// TaggedWith is a WHERE condition for rows whose id has the tag with the id
+// tag in the panel's tag tables. The link table keeps ids as text, so the
 // row's id is cast to text, in the dialect's own spelling.
-func TaggedWith(ctx context.Context, idColumn, resource, tagType, slug string) (string, []any) {
+func TaggedWith(ctx context.Context, idColumn, resource string, tag int64) (string, []any) {
 	dialect := db.From(ctx).Dialect()
 	q := func(s string) string { return quote(dialect, s) }
 	sql := TextID(ctx, idColumn) + " IN (SELECT " + q("g.record_id") + " FROM " + q("admin_taggables") + " " + q("g") +
-		" JOIN " + q("admin_tags") + " " + q("t") + " ON " + q("t.id") + " = " + q("g.tag_id") +
-		" WHERE " + q("g.resource") + " = ? AND " + q("t.type") + " = ? AND " + q("t.slug") + " = ?)"
-	return sql, []any{resource, tagType, slug}
+		" WHERE " + q("g.resource") + " = ? AND " + q("g.tag_id") + " = ?)"
+	return sql, []any{resource, tag}
 }
 
 // TextID casts column, an id, to text as the panel's link tables keep

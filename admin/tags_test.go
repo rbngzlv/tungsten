@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"net/url"
 	"testing"
 
 	laravel "go.laravel.com"
@@ -54,6 +55,30 @@ func TestImportedTagsAreTold(t *testing.T) {
 	if len(heard.got) != 1 || heard.got[0].Action != "imported" || heard.got[0].Values["topics"] != "Vegan, Summer" {
 		t.Errorf("heard %+v", heard.got)
 	}
+}
+
+// C, C++ and C# shared a slug, and the pool kept only the first: a record
+// tagged C# was saved, and shown, as one tagged C. An emoji was dropped.
+func TestTagsThatDifferInASignAreTheirOwn(t *testing.T) {
+	client := newAttachedApp(t, &changes{})
+	ctx := client.Context()
+	// A tag of an earlier version keeps the slug it has, and is found by it.
+	if err := db.Table("admin_tags").Insert(ctx, db.Values{"type": "topics", "name": "C++", "slug": "c"}); err != nil {
+		t.Fatal(err)
+	}
+	const all = "C, C++, C#, NET, .NET, Gift idea, gift-idea, 🍕, 🍔"
+	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Book", "topics": all}).AssertCreated()
+	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "topics": "c++,  .net , GIFT   IDEA"}).AssertCreated()
+	client.GetJSON("/admin/api/r/gifts/1").AssertOK().AssertJSONPath("data.topics", all)
+	client.GetJSON("/admin/api/r/gifts/2").AssertOK().AssertJSONPath("data.topics", "C++, .NET, Gift idea")
+	client.AssertDatabaseCount("admin_tags", 9)
+
+	for tag, total := range map[string]int{"c": 1, "C++": 2, "C#": 1, "net": 1, ".Net": 2, "gift idea": 2, "Gift-Idea": 1, "🍕": 1, "🍟": 0, "C--": 0} {
+		client.GetJSON("/admin/api/r/gifts?filter[topics]="+url.QueryEscape(tag)).AssertOK().AssertJSONPath("total", total)
+	}
+	client.GetJSON("/admin/api/tags/gifts/topics?q=c").AssertOK().AssertJSONCount("data", 3).AssertJSONPath("data.0.name", "C")
+	client.GetJSON("/admin/api/tags/gifts/topics?q="+url.QueryEscape("c#")).AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.name", "C#")
+	client.GetJSON("/admin/api/tags/gifts/topics?q=.net").AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.name", ".NET")
 }
 
 func TestSharedTags(t *testing.T) {

@@ -2,6 +2,8 @@ package admin
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"slices"
@@ -65,9 +67,65 @@ type taggingRow struct {
 	Pool     string `db:"pool"`
 }
 
-// tagSlug is how tags are told apart: "Vegan", " vegan" and "VEGAN" are
-// one tag. Letters keep their accents (ş, ü), runs of anything else become
-// one dash.
+// tagKey is how tags are told apart: "Vegan", " vegan" and "VEGAN" are one
+// tag, "C", "C++" and "C#" are three.
+func tagKey(name string) string {
+	return strings.ToLower(strings.Join(strings.Fields(name), " "))
+}
+
+// tagSlugs are the slugs a tag may be stored under, the first of them that
+// was free: the plain one, which "C", "C++" and "C#" share, or one of its
+// own. A slug is only where a tag is looked for; its name says which it is.
+func tagSlugs(name string) []string {
+	sum := sha256.Sum256([]byte(tagKey(name)))
+	own := hex.EncodeToString(sum[:8])
+	slug := tagSlug(name)
+	if slug == "" {
+		return []string{own}
+	}
+	return []string{slug, slug + "-" + own}
+}
+
+// findTag is the tag of a pool that name names, read through q, a query of
+// the tag table.
+func findTag(ctx context.Context, q *db.Query, typ, name string) (tagRow, bool, error) {
+	rows, err := q.WhereEq("type", typ).WhereIn("slug", tagSlugs(name)).OrderBy("id").Get[tagRow](ctx)
+	if err != nil {
+		return tagRow{}, false, err
+	}
+	i := slices.IndexFunc(rows, func(t tagRow) bool { return tagKey(t.Name) == tagKey(name) })
+	if i < 0 {
+		return tagRow{}, false, nil
+	}
+	return rows[i], true, nil
+}
+
+// makeTag is the tag of a pool that name names, created if the pool does not
+// have it yet.
+func makeTag(ctx context.Context, typ, name string) (tagRow, error) {
+	tag, ok, err := findTag(ctx, db.Table(tagsTable), typ, name)
+	now := time.Now()
+	for _, slug := range tagSlugs(name) {
+		if ok || err != nil {
+			return tag, err
+		}
+		// The unique (type, slug) index keeps one row where another tag has
+		// this slug, or another save creates the same tag at this moment. The
+		// lock is for the latter: MySQL shows a transaction what others have
+		// committed since it began only when it reads with one.
+		if _, err = db.Table(tagsTable).InsertOrIgnore(ctx, db.Values{"type": typ, "name": name, "slug": slug, "created_at": now, "updated_at": now}); err != nil {
+			return tagRow{}, err
+		}
+		tag, ok, err = findTag(ctx, db.Table(tagsTable).SharedLock(), typ, name)
+	}
+	if err == nil && !ok {
+		err = fmt.Errorf("admin: tag %q was not saved", name)
+	}
+	return tag, err
+}
+
+// tagSlug is a tag's plain slug. Letters keep their accents (ş, ü), runs of
+// anything else become one dash.
 func tagSlug(name string) string {
 	var b strings.Builder
 	dash := false
@@ -161,17 +219,17 @@ func tagsFor(ctx context.Context, resource string, keys []string, shared string)
 }
 
 // sharedTagList splits a Tags value ("a, b", as normalize leaves it) into
-// names, one per slug.
+// names, each tag once.
 func sharedTagList(v any) []string {
 	s, _ := v.(string)
 	var out, seen []string
 	for _, part := range strings.Split(s, ",") {
 		name := strings.Join(strings.Fields(part), " ")
-		slug := tagSlug(name)
-		if slug == "" || slices.Contains(seen, slug) {
+		key := tagKey(name)
+		if key == "" || slices.Contains(seen, key) {
 			continue
 		}
-		seen = append(seen, slug)
+		seen = append(seen, key)
 		out = append(out, name)
 	}
 	return out
@@ -210,28 +268,12 @@ func (p *Panel) syncTags(r *web.Request, res Resource, fields []field.Field, key
 			WhereIn("tag_id", pool).Delete(r); err != nil {
 			return err
 		}
-		now := time.Now()
 		for pos, name := range names {
-			slug := tagSlug(name)
-			found, err := db.Table(tagsTable).WhereEq("type", typ).WhereEq("slug", slug).Get[tagRow](r)
+			tag, err := makeTag(r, typ, name)
 			if err != nil {
 				return err
 			}
-			if len(found) == 0 {
-				// Two saves may create the same tag at once: the unique
-				// (type, slug) index keeps one, and both read it back.
-				if _, err := db.Table(tagsTable).InsertOrIgnore(r, db.Values{"type": typ, "name": name, "slug": slug, "created_at": now, "updated_at": now}); err != nil {
-					return err
-				}
-				if found, err = db.Table(tagsTable).WhereEq("type", typ).WhereEq("slug", slug).Get[tagRow](r); err != nil {
-					return err
-				}
-				if len(found) == 0 {
-					return fmt.Errorf("admin: tag %q was not saved", name)
-				}
-			}
-			id := found[0].ID
-			if err := db.Table(taggingsTable).Insert(r, db.Values{"tag_id": id, "resource": res.Meta().Slug, "record_id": key, "position": pos}); err != nil {
+			if err := db.Table(taggingsTable).Insert(r, db.Values{"tag_id": tag.ID, "resource": res.Meta().Slug, "record_id": key, "position": pos}); err != nil {
 				return err
 			}
 		}
@@ -335,12 +377,21 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 		}
 		return g
 	})
-	if term := tagSlug(r.URL.Query().Get("q")); term != "" {
-		sql, args := lg.Contains(r, tagsTable+".slug", term)
+	if term := tagKey(r.URL.Query().Get("q")); term != "" {
+		sql, args := lg.Contains(r, tagsTable+".name", term)
 		q = q.WhereRaw(sql, args...)
 		// The tag that was typed is offered however little it is used.
-		sql, args = lg.MatchOrder(r, tagsTable+".slug", term)
-		q = q.OrderByRaw(sql, args...)
+		typed, ok, err := findTag(r, db.Table(tagsTable), tagType(r, spec.Shared), term)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if ok {
+			q = q.OrderByRaw("min(case when "+lg.Quote(r, tagsTable+".id")+" = ? then 0 else 1 end)", typed.ID)
+		}
+		if slug := tagSlug(term); slug != "" {
+			sql, args = lg.MatchOrder(r, tagsTable+".slug", slug)
+			q = q.OrderByRaw(sql, args...)
+		}
 	}
 	rows, err := q.OrderByRaw("count(*) desc").OrderBy(tagsTable + ".name").Limit(20).Get[suggestion](r)
 	if err != nil {
@@ -353,9 +404,9 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 }
 
 // tagFilterValue is what a Tags filter's condition carries: the pool and
-// the tag's slug.
+// the tag's name, as tagKey writes it.
 type tagFilterValue struct {
-	Shared, Slug string
+	Shared, Name string
 }
 
-func (v tagFilterValue) String() string { return v.Shared + ":" + v.Slug }
+func (v tagFilterValue) String() string { return v.Shared + ":" + v.Name }
