@@ -122,7 +122,9 @@ func (p *Plugin[U]) find(r *web.Request) (*Key, *U, error) {
 	} else if err != nil {
 		return nil, nil, err
 	}
-	u, err := p.users.Find(r, key.UserID)
+	// A finder may say "no such user" with an error of its own (since Laravel
+	// for Go v0.7.0): that is a key that does not work, not a failure.
+	u, err := auth.Found(p.users.Find(r, key.UserID))
 	if err != nil || u == nil || proof(u) != key.Proof {
 		return nil, nil, err
 	}

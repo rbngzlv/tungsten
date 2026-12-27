@@ -137,20 +137,43 @@ func TestDeadKeysLeaveThePage(t *testing.T) {
 	client.AssertDatabaseCount("mcp_keys", 1)
 }
 
-// suspending is an app's own user finder.
-type suspending struct{ auth.ModelUsers[User] }
+// An app's own user finder, in the three ways Laravel's docs have written
+// one: with auth.Found, with the query's error as it is, and turning away a
+// user the query did find.
+type (
+	suspending struct{ auth.ModelUsers[User] }
+	noRow      struct{ auth.ModelUsers[User] }
+	refusing   struct{ auth.ModelUsers[User] }
+)
 
 func (suspending) Find(ctx context.Context, id string) (*User, error) {
 	u, err := model.Query[User]().WhereEq("suspended", false).Find(ctx, id)
 	return auth.Found(&u, err)
 }
 
+func (noRow) Find(ctx context.Context, id string) (*User, error) {
+	u, err := model.Query[User]().WhereEq("suspended", false).Find(ctx, id)
+	return &u, err
+}
+
+func (refusing) Find(ctx context.Context, id string) (*User, error) {
+	u, err := model.Query[User]().Find(ctx, id)
+	if err == nil && u.Suspended {
+		return nil, auth.ErrUserNotFound
+	}
+	return &u, err
+}
+
 func TestTheAppsOwnFinderKeepsAnAccountOut(t *testing.T) {
-	client := newApp(t, plugin().Users(suspending{}))
-	key := makeKey(t, signedIn(t, client, bo), "Laptop")
-	wantStatus(t, client, key, http.StatusOK, "before")
-	update(t, client, bo, db.Values{"suspended": true})
-	wantStatus(t, client, key, http.StatusUnauthorized, "suspended")
+	for name, finder := range map[string]auth.Users[User]{"auth.Found": suspending{}, "no row": noRow{}, "auth.ErrUserNotFound": refusing{}} {
+		t.Run(name, func(t *testing.T) {
+			client := newApp(t, plugin().Users(finder))
+			key := makeKey(t, signedIn(t, client, bo), "Laptop")
+			wantStatus(t, client, key, http.StatusOK, "before")
+			update(t, client, bo, db.Values{"suspended": true})
+			wantStatus(t, client, key, http.StatusUnauthorized, "suspended")
+		})
+	}
 }
 
 // A page that would refuse the user refuses their keys: those of a role

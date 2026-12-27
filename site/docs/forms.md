@@ -50,7 +50,7 @@ func (Companies) Form() []field.Field {
 
 Money is stored as an integer: the model's field must be `int64` (or another integer type), and the app refuses to start on a float. Through the JSON API, a number is minor units and a string is an amount. A quantity with decimals, such as 1.5 kg, is a `Number` over a `float64` field: round it in your own calculations, since a float is not exact.
 
-An amount your app keeps in Laravel's exact number, a `numeric.Decimal` over a `decimal` column, is a `Number` as well: `field.Number("total")` saves every digit that was typed, and `column.Number("total")` shows it. The database refuses more than its column holds, so give the field the same limit: `.Max(99999999.99)` for a `decimal(10, 2)`. Through the JSON API, send it as a string, `"149.99"`, as you get it.
+An amount your app keeps in Laravel's exact number, a `numeric.Decimal` over a `decimal` column, is a `Number` as well: `field.Number("total")` saves every digit that was typed, and `column.Number("total")` shows it. PostgreSQL and MySQL refuse an amount larger than the column holds, so give the field the same limit: `.Max(99999999.99)` for a `decimal(10, 2)`. Through the JSON API, send it as a string, `"149.99"`, as you get it.
 
 ## Rules
 
