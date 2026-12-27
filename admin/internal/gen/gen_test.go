@@ -163,7 +163,7 @@ func TestResource(t *testing.T) {
 		`field.Toggle("verified")`,
 		`filter.Boolean("verified")`,
 		`field.Date("founded_on"),`,
-		`field.Password("api_token")`,
+		`// api_token is json:"-" in the model, so the panel leaves it out. For the form to set it: field.Password("api_token")`,
 		`column.Date("created_at").Since().Sortable()`,
 		`filter.DateRange("created_at")`,
 		`"github.com/tungstengo/tungsten/admin/filter"`,
@@ -175,6 +175,43 @@ func TestResource(t *testing.T) {
 	for _, unwanted := range []string{"internal", "SoftDeletes", "updated_at", `"id"`, "Category\"", "column.Text(\"api_token\")"} {
 		if strings.Contains(out, unwanted) {
 			t.Errorf("generated code should not mention %s\n%s", unwanted, out)
+		}
+	}
+}
+
+// What a model keeps out of its JSON is in no list, filter or form until the
+// developer puts it there.
+func TestWhatTheModelHidesStaysHidden(t *testing.T) {
+	dir := t.TempDir()
+	src := "package models\n\nimport \"time\"\n\ntype Merchant struct {\n" +
+		"\tID int64\n\tName string\n\tIBAN string `json:\"-\"`\n\tFeeCents int64 `json:\"-\"`\n\tBlocked bool `json:\"-\"`\n" +
+		"\tPassword string `json:\"-\"`\n\tDashed string `json:\"-,\"`\n\tDeletedAt *time.Time `json:\"-\"`\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "merchant.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := FindModel(dir, "Merchant")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Resource(m, Options{Package: "panel", ModelsImport: "app/models"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		for _, hidden := range []string{"iban", "fee_cents", "blocked"} {
+			if strings.Contains(line, hidden) && !strings.HasPrefix(strings.TrimSpace(line), "// "+hidden+" is json:") {
+				t.Errorf("%s is in the resource: %s", hidden, line)
+			}
+		}
+	}
+	for _, want := range []string{
+		`For the form to set it: field.Money("fee_cents").Currency("USD")`, `For the form to set it: field.Text("iban").Max(255)`,
+		// A password is asked for and never shown; "-," is a JSON name, and a
+		// model that keeps what it deletes has a trash.
+		`field.Password("password").Min(8).Required(),`, `column.Text("dashed")`, "SoftDeletes",
+	} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("generated code is missing %s\n%s", want, out)
 		}
 	}
 }

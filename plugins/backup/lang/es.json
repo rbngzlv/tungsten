@@ -20,7 +20,7 @@
     "minutes ago, :size": "minutos desde entonces, :size",
     "hours ago, :size": "horas desde entonces, :size",
     "hours ago, :size: is the scheduler running?": "horas desde entonces, :size: ¿funciona el planificador?",
-    ":size in all; the last :keep are kept": ":size en total; se guardan las últimas :keep",
+    ":size in all; the last :keep are kept, and the last :keep made here": ":size en total; se guardan las últimas :keep, y las últimas :keep hechas aquí",
     "just now": "ahora mismo",
     ":count min ago": "hace :count min",
     ":count h ago": "hace :count h",

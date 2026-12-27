@@ -77,6 +77,25 @@ func TestABackupThatFailsLateIsTold(t *testing.T) {
 	}
 }
 
+// A backup that panics has ended too: the button works again.
+func TestABackupThatPanicsHasEnded(t *testing.T) {
+	bad := true
+	_, client := slowApp(t, func(context.Context) (string, error) {
+		if bad {
+			panic("a broken disk driver")
+		}
+		return "backups/x", nil
+	})
+	client.PostJSON(press, map[string]any{}).AssertOK()
+	if body := client.GetJSON("/admin/api/pages/backups").AssertOK().Body; !strings.Contains(body, "The last backup failed") || strings.Contains(body, "being made") {
+		t.Errorf("the page says %s", body)
+	}
+	bad = false
+	if res := client.PostJSON(press, map[string]any{}).AssertOK(); strings.Contains(res.Body, "being made already") {
+		t.Errorf("the button says %s", res.Body)
+	}
+}
+
 // A second press does not start a second copy beside the first.
 func TestOneBackupAtATime(t *testing.T) {
 	made := 0

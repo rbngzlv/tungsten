@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,7 +22,7 @@ import (
 
 // dump copies the database into a temporary file, gzips it onto the disk
 // and returns its path there.
-func (p *Plugin) dump(ctx context.Context) (string, error) {
+func (p *Plugin) dump(ctx context.Context, manual bool) (string, error) {
 	tmp, err := os.MkdirTemp("", "tungsten-backup-")
 	if err != nil {
 		return "", err
@@ -77,7 +78,11 @@ func (p *Plugin) dump(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("backup: no way to back up a %s database", conn.Dialect())
 	}
 
-	path, err := p.freeName(ctx, stamp(date.Now(ctx)), ext)
+	name := stamp(date.Now(ctx))
+	if manual {
+		name += byHand
+	}
+	path, err := p.freeName(ctx, name, ext)
 	if err != nil {
 		return "", err
 	}
@@ -157,10 +162,10 @@ func (p *Plugin) freeName(ctx context.Context, at, ext string) (string, error) {
 			// "_" sorts after ".", so the later one still sorts as newer.
 			name += fmt.Sprintf("_%d", n)
 		}
-		path := p.dir + "/" + name + "." + ext + ".gz"
-		taken, err := disk.Exists(ctx, path)
+		file := p.dir + "/" + name + "." + ext + ".gz"
+		taken, err := disk.Exists(ctx, file)
 		if err != nil || !taken {
-			return path, err
+			return file, err
 		}
 	}
 }
@@ -215,10 +220,16 @@ func (p *Plugin) backups(ctx context.Context) ([]string, error) {
 	return out, nil
 }
 
-func (p *Plugin) prune(ctx context.Context) error {
+// prune deletes the backups past Keep, of those the button made or of the
+// others.
+func (p *Plugin) prune(ctx context.Context, manual bool) error {
 	all, err := p.backups(ctx)
-	if err != nil || len(all) <= p.keep {
+	if err != nil {
 		return err
+	}
+	all = slices.DeleteFunc(all, func(f string) bool { return strings.Contains(path.Base(f), byHand) != manual })
+	if len(all) <= p.keep {
+		return nil
 	}
 	for _, f := range all[p.keep:] {
 		if err := storage.Use(p.disk).Delete(ctx, f); err != nil {

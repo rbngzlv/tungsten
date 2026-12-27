@@ -13,7 +13,7 @@ c.Plugins = []admin.Plugin{backup.New()}
 - **SQLite** is copied with `VACUUM INTO`: a consistent copy while the app keeps writing, nothing to install.
 - **PostgreSQL** uses `pg_dump --format=custom`, **MySQL** `mysqldump --single-transaction`: the database's client tools must be on the server's `PATH`. Without them the backup fails and says which is missing.
 - Each backup is gzipped onto the disk as `backups/2026-12-13-030000.000.sqlite.gz` (`.pgdump.gz`, `.sql.gz`).
-- Every day at 03:00 UTC through Laravel's scheduler (which must run), from the page's **Back up now**, or from `go run . backup:run`. After each one, backups past the last 7 are deleted.
+- Every day at 03:00 UTC through Laravel's scheduler (which must run), from the page's **Back up now**, or from `go run . backup:run`. After each one, backups past the last 7 are deleted; those made with the button (`-manual` in the name) are counted apart, so pressing it deletes no daily backup.
 
 ## Options
 
@@ -21,7 +21,7 @@ c.Plugins = []admin.Plugin{backup.New()}
 backup.New().
     Disk("s3").      // a disk off the server survives it; local by default
     At("01:30").     // the daily backup's time, UTC; "" for none
-    Keep(14).        // how many to keep
+    Keep(14).        // how many to keep, the button's counted apart
     Can(func(r *web.Request) error { ... })
 ```
 

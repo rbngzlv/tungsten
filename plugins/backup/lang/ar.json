@@ -20,7 +20,7 @@
     "minutes ago, :size": "دقيقة مضت، :size",
     "hours ago, :size": "ساعة مضت، :size",
     "hours ago, :size: is the scheduler running?": "ساعة مضت، :size: هل يعمل المجدول؟",
-    ":size in all; the last :keep are kept": ":size إجمالًا؛ تُحفظ آخر :keep",
+    ":size in all; the last :keep are kept, and the last :keep made here": ":size إجمالًا؛ تُحفظ آخر :keep، وآخر :keep أُنشئت من هنا",
     "just now": "الآن",
     ":count min ago": "قبل :count د",
     ":count h ago": "قبل :count س",

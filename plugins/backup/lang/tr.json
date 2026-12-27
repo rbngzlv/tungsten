@@ -20,7 +20,7 @@
     "minutes ago, :size": "dakika önce, :size",
     "hours ago, :size": "saat önce, :size",
     "hours ago, :size: is the scheduler running?": "saat önce, :size: zamanlayıcı çalışıyor mu?",
-    ":size in all; the last :keep are kept": "toplam :size; son :keep yedek saklanır",
+    ":size in all; the last :keep are kept, and the last :keep made here": "toplam :size; son :keep yedek ve buradan alınan son :keep yedek saklanır",
     "just now": "az önce",
     ":count min ago": ":count dk önce",
     ":count h ago": ":count sa önce",

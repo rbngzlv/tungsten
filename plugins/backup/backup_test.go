@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -89,6 +90,43 @@ func TestBackUpNow(t *testing.T) {
 	}
 	if n != 1 {
 		t.Fatalf("%d backups, want 1", n)
+	}
+}
+
+// Pressing the button again and again deletes none of the daily backups: they
+// are counted apart, and the button's are kept in number too.
+func TestTheButtonKeepsTheDailyBackups(t *testing.T) {
+	client := newApp(t, backup.New().Keep(2)).Freeze()
+	for range 2 {
+		client.Command("backup:run").AssertSuccessful()
+		client.Travel(24 * time.Hour)
+	}
+	names := func() (daily, manual []string) {
+		for f, err := range client.Disk("local").Files(client.Context(), "backups") {
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(f, "-manual.") {
+				manual = append(manual, f)
+			} else {
+				daily = append(daily, f)
+			}
+		}
+		return daily, manual
+	}
+	before, _ := names()
+	for range 4 {
+		client.PostJSON("/admin/api/pages/backups/forms/run", map[string]any{}).AssertOK()
+		client.Travel(time.Minute)
+	}
+	daily, manual := names()
+	if len(before) != 2 || !slices.Equal(daily, before) || len(manual) != 2 {
+		t.Fatalf("daily %v then %v, by hand %v", before, daily, manual)
+	}
+	// Nor does a daily one delete the button's.
+	client.Command("backup:run").AssertSuccessful()
+	if daily, manual = names(); len(daily) != 2 || len(manual) != 2 {
+		t.Fatalf("daily %v, by hand %v", daily, manual)
 	}
 }
 

@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -56,8 +57,7 @@ func (p *Plugin) runNow(r *web.Request, _ action.Input) (action.Result, error) {
 	waiting, leave := context.WithTimeout(r, p.patience)
 	defer leave()
 	r.Background(func(ctx context.Context) error {
-		path, err := p.backUp(ctx)
-		p.end(date.Now(ctx), err)
+		path, err := p.finish(ctx)
 		select {
 		case done <- made{path, err}:
 			return nil // the request reports it
@@ -74,6 +74,15 @@ func (p *Plugin) runNow(r *web.Request, _ action.Input) (action.Result, error) {
 	case <-waiting.Done():
 		return action.Result{Message: lang.Get(r, "The backup goes on. It is listed here when it is done.")}, nil
 	}
+}
+
+// finish makes the backup and notes that it ended, however it did: one that
+// panicked would otherwise stand as being made until the app restarts, and
+// the button refuse a new one.
+func (p *Plugin) finish(ctx context.Context) (path string, err error) {
+	err = errors.New("backup: it did not finish")
+	defer func() { p.end(date.Now(ctx), err) }()
+	return p.backUp(ctx)
 }
 
 // begin notes that the button's backup is being made, unless one is.
@@ -201,7 +210,7 @@ func (p *Plugin) countStat(r *web.Request) (widget.Stat, error) {
 	for _, b := range infos {
 		total += b.size
 	}
-	return widget.Stat{Value: float64(len(infos)), Hint: lang.Get(r, ":size in all; the last :keep are kept", "size", size(total), "keep", p.keep)}, nil
+	return widget.Stat{Value: float64(len(infos)), Hint: lang.Get(r, ":size in all; the last :keep are kept, and the last :keep made here", "size", size(total), "keep", p.keep)}, nil
 }
 
 // routes serves a backup as a download, to those who may see the page.

@@ -35,6 +35,8 @@ type Field struct {
 	Kind string
 	// Choices are the constants of a named string type, in order.
 	Choices []Choice
+	// Hidden says that the model's author keeps the field out of its JSON.
+	Hidden bool
 }
 
 // Choice is one constant of a named string type: ProductDraft = "draft".
@@ -228,7 +230,7 @@ func structIn(file *ast.File, name string) (Model, bool) {
 					if col == "" {
 						col = lg.SnakeCase(n.Name)
 					}
-					m.Fields = append(m.Fields, Field{Column: col, GoType: typeString(f.Type)})
+					m.Fields = append(m.Fields, Field{Column: col, GoType: typeString(f.Type), Hidden: st.Get("json") == "-"})
 				}
 			}
 			return m, true
@@ -301,10 +303,12 @@ func Resource(m Model, opts Options) ([]byte, error) {
 	source := slugSource(m)
 	for _, f := range m.Fields {
 		kind := classify(f)
+		// A password is asked for and never shown, whatever its tag.
+		hidden := f.Hidden && !strings.Contains(f.Column, "password")
 		switch {
 		case kind.related != "" && opts.Linked != nil && !opts.Linked(kind.related):
 			kind = plainLink(f.Column, data.Slug)
-		case len(f.Choices) > 0:
+		case len(f.Choices) > 0 && !hidden:
 			kind = data.addChoices(f)
 		case f.Column == "slug" && kind.text && source != "":
 			// An address names one record, and follows the name until edited.
@@ -327,6 +331,15 @@ func Resource(m Model, opts Options) ([]byte, error) {
 			// The app keeps what it deletes: so does the panel, which would
 			// otherwise list those rows and delete the others for good.
 			data.SoftDeletes = true
+		}
+		if hidden {
+			// The model's author keeps it from readers: so do the list and
+			// the filters, and the form until the developer says otherwise.
+			if input != "" {
+				guess := input[strings.LastIndex(input, "\n")+1:]
+				data.Fields = append(data.Fields, fmt.Sprintf("// %s is json:\"-\" in the model, so the panel leaves it out. For the form to set it: %s", f.Column, fmt.Sprintf(strings.TrimSpace(guess), f.Column)))
+			}
+			continue
 		}
 		if kind.text && !searchable {
 			col += ".Sortable().Searchable()"

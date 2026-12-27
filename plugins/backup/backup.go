@@ -46,7 +46,7 @@ type Plugin struct {
 // backups/, the last 7 kept.
 func New() *Plugin {
 	p := &Plugin{disk: "local", dir: "backups", at: "03:00", keep: 7, patience: 20 * time.Second}
-	p.backUp = p.Run
+	p.backUp = p.pressed
 	return p
 }
 
@@ -64,7 +64,8 @@ func (p *Plugin) At(hhmm string) *Plugin {
 }
 
 // Keep sets how many backups are kept; older ones are deleted after each
-// new one.
+// new one. Those made with the page's button are counted apart, so that
+// pressing it again and again deletes none of the daily ones.
 func (p *Plugin) Keep(n int) *Plugin {
 	p.keep = max(n, 1)
 	return p
@@ -132,12 +133,24 @@ func (p *Plugin) Register(r *admin.Registry) error {
 // Run makes a backup now, deletes those past Keep and returns the new
 // one's path on the disk.
 func (p *Plugin) Run(ctx context.Context) (string, error) {
-	path, err := p.dump(ctx)
+	return p.make(ctx, false)
+}
+
+// pressed is Run for the page's button.
+func (p *Plugin) pressed(ctx context.Context) (string, error) {
+	return p.make(ctx, true)
+}
+
+func (p *Plugin) make(ctx context.Context, byHand bool) (string, error) {
+	path, err := p.dump(ctx, byHand)
 	if err != nil {
 		return "", err
 	}
-	return path, p.prune(ctx)
+	return path, p.prune(ctx, byHand)
 }
+
+// byHand ends the time in the name of a backup the button made.
+const byHand = "-manual"
 
 // stamp names a backup by its time to the millisecond, so names sort as
 // times do and two backups of the same second keep apart.
