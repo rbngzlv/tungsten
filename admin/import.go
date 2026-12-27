@@ -201,6 +201,16 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 				out.add(importError{line, "", messageRule, tooLargeText(r)})
 				break
 			}
+			// A write the database refuses ends the transaction, so the
+			// rows after this one are not looked at.
+			if lg.IsUniqueViolation(err) {
+				if name := takenField(err, fields); name != "" {
+					out.add(importError{line, name, "unique", nil})
+				} else {
+					out.add(importError{line, "", messageRule, takenText(r)})
+				}
+				break
+			}
 			if err != nil {
 				return err
 			}

@@ -157,6 +157,10 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 			}
 			return nil
 		})
+		// What a record brought back holds may be another's by now.
+		if resp := brokeUnique(r, err, nil); resp != nil {
+			return resp
+		}
 		if err != nil {
 			return failDelete(r, err)
 		}
@@ -221,8 +225,8 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		titles[i] = p.titleFor(look, res, k)
 	}
 	result, err := readAction(*found).Handle(r, action.Input{IDs: ids, Values: values})
-	if lg.IsTooLarge(err) {
-		return refuseTooLarge(r)
+	if resp := refusedValue(r, err, fields); resp != nil {
+		return resp
 	}
 	if err != nil {
 		return failRecord(err, fields...)
@@ -326,8 +330,8 @@ func (p *Panel) runHeaderAction(r *web.Request, res Resource, found action.Actio
 		logged = p.labelled(r, fields, loggedValues(fields, values))
 	}
 	result, err := readAction(found).Handle(r, action.Input{Values: values})
-	if lg.IsTooLarge(err) {
-		return refuseTooLarge(r)
+	if resp := refusedValue(r, err, fields); resp != nil {
+		return resp
 	}
 	if err != nil {
 		return failRecord(err, fields...)

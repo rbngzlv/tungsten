@@ -68,7 +68,7 @@ Rules run on the server on every save; errors come back next to each field, in t
 
 `Email` fields check the address, `Select` and `Radio` values must be one of the options, and `BelongsTo` ids must exist in the related resource, within that resource's `Query`. A form saved over a record someone else changed since it was opened answers with a conflict, and the form asks what to keep. The panel knows by the record's `updated_at`, so a model without an `UpdatedAt` field has no such check: the last save wins. Links, files and shared tags count as well, though they are not in the record's own row: a change to them moves `updated_at` on. Either way a save writes only the fields the user changed, after checking the whole form: a column your app sets meanwhile, such as a balance or a status, keeps its new value.
 
-`Unique` looks before it writes, so two saves in the same instant can both pass it. Give the column a unique index in its migration too: the database then refuses the second, and the form shows the same message on the field.
+`Unique` looks before it writes, so two saves in the same instant can both pass it. Give the column a unique index in its migration too: the database then refuses the second, and the form shows the same message on the field. An import, an action, a page's form and the profile say it too.
 
 ### A rule of your own
 

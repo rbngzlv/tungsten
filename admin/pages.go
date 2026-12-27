@@ -264,6 +264,9 @@ func (p *Panel) runPageForm(r *web.Request) *web.Response {
 		return invalid(errs)
 	}
 	result, err := readBlock(b).Handle(r, action.Input{Values: values})
+	if resp := refusedValue(r, err, fields); resp != nil {
+		return resp
+	}
 	if err != nil {
 		return failRecord(err, fields...)
 	}

@@ -172,6 +172,9 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 		}
 		return nil
 	})
+	if resp := brokeUnique(r, err, page.fields); resp != nil {
+		return resp
+	}
 	if resp := p.tooLarge(r, err, page.res, page.fields, values); resp != nil {
 		return resp
 	}

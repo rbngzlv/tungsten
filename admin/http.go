@@ -864,19 +864,45 @@ func brokeUnique(ctx context.Context, err error, fields []field.Field) *web.Resp
 	if err == nil || !lg.IsUniqueViolation(err) {
 		return nil
 	}
+	if name := takenField(err, fields); name != "" {
+		errs := fieldErrors{}
+		errs.add(name, "unique", nil)
+		return invalid(errs)
+	}
+	return lg.JSON(map[string]any{"message": takenText(ctx)}).WithStatus(http.StatusUnprocessableEntity)
+}
+
+// takenField is the field whose unique index the write broke, "" when the
+// database's message names none of them.
+func takenField(err error, fields []field.Field) string {
 	msg := err.Error()
-	errs := fieldErrors{}
 	for _, f := range fields {
 		name := fieldDef(f).Name
 		// PostgreSQL and MySQL name the index (users_email_unique), SQLite
 		// the column (users.email).
 		q := regexp.QuoteMeta(name)
 		if fieldDef(f).IsInput() && regexp.MustCompile(`_`+q+`_unique\b|\.`+q+`\b`).MatchString(msg) {
-			errs.add(name, "unique", nil)
-			return invalid(errs)
+			return name
 		}
 	}
-	return lg.JSON(map[string]any{"message": tell(ctx, "A record with these values already exists.")}).WithStatus(http.StatusUnprocessableEntity)
+	return ""
+}
+
+func takenText(ctx context.Context) string {
+	return tell(ctx, "A record with these values already exists.")
+}
+
+// refusedValue answers a write of the app's own, in an action or a page's
+// form, that the database refused for one of its values: another record has
+// it, or it is larger than its column. Nil for any other error.
+func refusedValue(ctx context.Context, err error, fields []field.Field) *web.Response {
+	if resp := brokeUnique(ctx, err, fields); resp != nil {
+		return resp
+	}
+	if lg.IsTooLarge(err) {
+		return refuseTooLarge(ctx)
+	}
+	return nil
 }
 
 // failDelete answers a delete that a foreign key stopped with a sentence,
