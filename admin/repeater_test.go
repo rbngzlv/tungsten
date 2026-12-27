@@ -28,6 +28,7 @@ func (BranchCompanies) Form() []field.Field {
 			field.Text("phone").Regex(`^\d{4}$`),
 			field.Number("staff").Default(1),
 			field.Toggle("open"),
+			field.Date("since"), field.DateTime("seen"),
 		),
 	}
 }
@@ -95,11 +96,11 @@ func TestRepeaterReportsItemErrors(t *testing.T) {
 func TestRepeaterInListsAndExports(t *testing.T) {
 	client := newBranchApp(t)
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "notes": []any{
-		map[string]any{"city": "Bursa", "phone": "1234"}, map[string]any{"city": "İzmir"},
+		map[string]any{"city": "Bursa", "phone": "1234"}, map[string]any{"city": "İzmir", "staff": 1250000, "since": "2026-12-27", "seen": "2026-12-27T21:30:00Z"},
 	}}).AssertCreated()
 
-	csv := client.Get("/admin/api/r/companies/export").AssertOK().Body
-	if !strings.Contains(csv, "Bursa, 1234, 1, false; İzmir, 1, false") {
+	csv := client.Get("/admin/api/r/companies/export?tz=Europe/Istanbul").AssertOK().Body
+	if !strings.Contains(csv, "Bursa, 1234, 1, false; İzmir, 1250000, false, 2026-12-27, 2026-12-28 00:30") {
 		t.Errorf("export = %q, want each branch's values in form order", csv)
 	}
 	client.GetJSON("/admin/api/schema").AssertJSONPath("resources.0.form.1.fields.0.name", "city").

@@ -381,7 +381,8 @@ export const fr: Dict = {
             case 'required': return 'Ce champ est obligatoire.';
             case 'max_length': return `Utilisez au plus ${value} caractères.`;
             case 'key_value': return 'Chaque ligne doit avoir un nom, et les noms doivent être différents.';
-            case 'max_items': return `Utilisez au plus ${value} lignes.`;
+            case 'max_items': return `${value} au maximum.`;
+            case 'min_items': return `${value} au minimum.`;
             case 'integer': return 'Saisissez un nombre entier.';
             case 'file_type': return 'Ce type de fichier ne peut pas être envoyé (les pages web, les SVG et les scripts sont refusés).';
             case 'current_password': return 'Ce n’est pas votre mot de passe actuel.';

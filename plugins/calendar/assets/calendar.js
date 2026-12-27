@@ -243,7 +243,7 @@
         R.useEffect(function () {
             var live = true;
             setState(function (s) { return { loading: true, events: s.events }; });
-            Admin.request('GET', setup.events + '?from=' + from + '&to=' + to).then(
+            Admin.request('GET', setup.events + '?from=' + from + '&to=' + to + '&tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)).then(
                 function (res) { if (live) setState({ events: onScreen(res.events || [], from, to), truncated: !!res.truncated }); },
                 function (err) { if (live) setState({ error: (err && err.message) || words.failed }); });
             return function () { live = false; };

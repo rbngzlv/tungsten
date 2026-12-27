@@ -381,7 +381,8 @@ export const de: Dict = {
             case 'required': return 'Dieses Feld ist erforderlich.';
             case 'max_length': return `Verwenden Sie höchstens ${value} Zeichen.`;
             case 'key_value': return 'Jede Zeile braucht einen Namen, und die Namen müssen sich unterscheiden.';
-            case 'max_items': return `Verwenden Sie höchstens ${value} Zeilen.`;
+            case 'max_items': return `Höchstens ${value} erlaubt.`;
+            case 'min_items': return `Mindestens ${value} erforderlich.`;
             case 'integer': return 'Geben Sie eine ganze Zahl ein.';
             case 'file_type': return 'Diese Dateiart kann nicht hochgeladen werden (Webseiten, SVG und Skripte werden abgelehnt).';
             case 'current_password': return 'Dies ist nicht Ihr aktuelles Passwort.';

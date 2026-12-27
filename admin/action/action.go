@@ -40,13 +40,9 @@ type Input struct {
 // comma-separated string. A field left empty is missing.
 type Values map[string]any
 
-// String is a value as text; "" when it is missing.
-func (v Values) String(name string) string {
-	if x, ok := v[name]; ok && x != nil {
-		return fmt.Sprint(x)
-	}
-	return ""
-}
+// String is a value as text, a number written out (1250000, not 1.25e+06);
+// "" when it is missing.
+func (v Values) String(name string) string { return def.Text(v[name]) }
 
 // Float is a Number's value; ok is false when it is missing.
 func (v Values) Float(name string) (n float64, ok bool) {

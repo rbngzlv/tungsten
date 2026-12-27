@@ -49,7 +49,7 @@ func TestExportDatesAndTimes(t *testing.T) {
 	table := []def.Column{{Type: "date", Name: "at"}, {Type: "date", Name: "on"}}
 	row := map[string]any{"at": localTime(midnight, istanbul, false), "on": localTime(&midnight, istanbul, true)}
 
-	text := exportRow(table, row, nil, nil)
+	text := exportRow(table, row, nil, nil, istanbul)
 	if text[0] != "2026-06-02 03:00" || text[1] != "2026-06-02" {
 		t.Errorf("csv cells = %q, want the time in +03:00 and the date as it is", text)
 	}
@@ -62,7 +62,7 @@ func TestExportDatesAndTimes(t *testing.T) {
 	}
 	// A time at midnight in the viewer's zone is still a time.
 	local := time.Date(2026, 6, 2, 0, 0, 0, 0, istanbul)
-	if got := exportRow(table[:1], map[string]any{"at": localTime(local, istanbul, false)}, nil, nil); got[0] != "2026-06-02 00:00" {
+	if got := exportRow(table[:1], map[string]any{"at": localTime(local, istanbul, false)}, nil, nil, istanbul); got[0] != "2026-06-02 00:00" {
 		t.Errorf("local midnight = %q", got[0])
 	}
 	if got := xlsxCells(table[:1], []string{""}, map[string]any{"at": localTime(local, istanbul, false)}); got[0].Style != xlsxDateTime {

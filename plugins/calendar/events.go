@@ -138,7 +138,7 @@ func (s *source) read(r *web.Request, path, label string, from, to time.Time) ([
 	}
 	out, full := []event{}, false
 	for _, where := range reads {
-		set, err := admin.Rows(r, s.slug, admin.RowsQuery{Columns: cols, Where: where, Sort: s.start})
+		set, err := admin.Rows(r, s.slug, admin.RowsQuery{Columns: cols, Where: where, Sort: s.start, Text: true})
 		if err != nil {
 			return nil, false, err
 		}
@@ -151,7 +151,7 @@ func (s *source) read(r *web.Request, path, label string, from, to time.Time) ([
 // write turns the rows read into the calendar's events.
 func (s *source) write(set admin.RowSet, path, label string) []event {
 	out := make([]event, 0, len(set.Data))
-	for _, row := range set.Data {
+	for i, row := range set.Data {
 		start := dayOrTime(row[s.start])
 		if start == "" {
 			continue
@@ -164,10 +164,8 @@ func (s *source) write(set admin.RowSet, path, label string) []event {
 		switch {
 		case s.title == "":
 			e.Title = label + " #" + id
-		case set.Labels[s.title] != nil:
-			e.Title = set.Labels[s.title][text(row[s.title])]
 		default:
-			e.Title = text(row[s.title])
+			e.Title = set.Text[i][s.title]
 		}
 		if s.toneColumn != "" {
 			e.Tone = "neutral"

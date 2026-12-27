@@ -381,7 +381,8 @@ export const ptBR: Dict = {
             case 'required': return 'Este campo é obrigatório.';
             case 'max_length': return `Use no máximo ${value} caracteres.`;
             case 'key_value': return 'Toda linha precisa de um nome, e os nomes devem ser diferentes.';
-            case 'max_items': return `Use no máximo ${value} linhas.`;
+            case 'max_items': return `Use no máximo ${value}.`;
+            case 'min_items': return `Use pelo menos ${value}.`;
             case 'integer': return 'Use um número inteiro.';
             case 'file_type': return 'Este tipo de arquivo não pode ser enviado (páginas web, SVG e scripts são recusados).';
             case 'current_password': return 'Esta não é sua senha atual.';

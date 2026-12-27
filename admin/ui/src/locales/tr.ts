@@ -380,7 +380,8 @@ export const tr: Dict = {
             case 'required': return 'Bu alan zorunlu.';
             case 'max_length': return `En fazla ${value} karakter olabilir.`;
             case 'key_value': return 'Her satırın bir adı olmalı ve adlar farklı olmalı.';
-            case 'max_items': return `En fazla ${value} satır olabilir.`;
+            case 'max_items': return `En fazla ${value} tane olabilir.`;
+            case 'min_items': return `En az ${value} tane olmalı.`;
             case 'integer': return 'Tam sayı olmalı.';
             case 'file_type': return 'Bu dosya türü yüklenemez (web sayfası, SVG ve betik kabul edilmez).';
             case 'current_password': return 'Mevcut şifreniz bu değil.';

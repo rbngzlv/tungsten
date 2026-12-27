@@ -92,7 +92,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 						row[name] = Translation(v, p.defaultLocale())
 					}
 				}
-				if err := write(exportRow(table, row, labels, subs), row); err != nil {
+				if err := write(exportRow(table, row, labels, subs, zone), row); err != nil {
 					return err
 				}
 			}
@@ -231,7 +231,9 @@ func repeaterFields(res Resource) map[string][]field.Field {
 	return subs
 }
 
-func exportRow(table []def.Column, row map[string]any, labels map[string]map[string]string, subs map[string][]field.Field) []string {
+// exportRow writes a row's values as a person reads them. Its times are in
+// zone already (localTime), but for those inside a Repeater's items.
+func exportRow(table []def.Column, row map[string]any, labels map[string]map[string]string, subs map[string][]field.Field, zone *time.Location) []string {
 	out := make([]string, len(table))
 	for i, c := range table {
 		v := row[c.Name]
@@ -241,7 +243,7 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 		case c.Type == "relation":
 			s = labels[c.Name][fmt.Sprint(v)]
 			if s == "" {
-				s = fmt.Sprint(v)
+				s = def.Text(v)
 			}
 		case c.Type == manyType:
 			var names []string
@@ -258,7 +260,7 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 		case c.Type == "key_value":
 			s = keyValueText(v)
 		case c.Type == repeaterType:
-			s = repeaterText(subs[c.Name], v)
+			s = repeaterText(subs[c.Name], v, zone)
 		case c.Type == "rich_text":
 			s = plainOf(fmt.Sprint(deref(v)))
 		case c.Type == "badge" && c.Map != nil:
@@ -270,17 +272,22 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 			if d, ok := v.(calendarDate); ok {
 				s = time.Time(d).Format(time.DateOnly)
 			} else if t, ok := v.(time.Time); ok {
-				s = t.Format("2006-01-02 15:04")
-				if t.Second() != 0 {
-					s = t.Format(time.DateTime)
-				}
+				s = momentText(t)
 			} else {
-				s = fmt.Sprint(v)
+				s = def.Text(deref(v))
 			}
 		}
 		out[i] = s
 	}
 	return out
+}
+
+// momentText is a time to the minute, or to the second where it has any.
+func momentText(t time.Time) string {
+	if t.Second() != 0 {
+		return t.Format(time.DateTime)
+	}
+	return t.Format("2006-01-02 15:04")
 }
 
 // csvSafe stops a spreadsheet from running a cell as a formula: a value a

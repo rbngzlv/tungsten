@@ -6,6 +6,16 @@ import (
 	"github.com/tungstengo/tungsten/admin/action"
 )
 
+// A number is text as one writes it, however large.
+func TestLargeNumbersAreWrittenOut(t *testing.T) {
+	v := action.Values{"whole": 1250000.0, "part": 1234567.25, "cents": int64(125000000), "small": 0.000001}
+	for name, want := range map[string]string{"whole": "1250000", "part": "1234567.25", "cents": "125000000", "small": "0.000001"} {
+		if got := v.String(name); got != want {
+			t.Errorf("%s: %s, want %s", name, got, want)
+		}
+	}
+}
+
 func TestValues(t *testing.T) {
 	v := action.Values{"note": "hi", "count": float64(3), "notify": true, "empty": nil}
 	if v.String("note") != "hi" || v.String("empty") != "" || v.String("missing") != "" || v.String("count") != "3" {

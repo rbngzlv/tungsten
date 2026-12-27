@@ -381,7 +381,8 @@ export const ar: Dict = {
             case 'required': return 'هذا الحقل مطلوب.';
             case 'max_length': return `استخدم ${num(value)} حرفًا على الأكثر.`;
             case 'key_value': return 'كل صف يحتاج إلى اسم، ويجب أن تختلف الأسماء.';
-            case 'max_items': return `استخدم ${num(value)} صفًا على الأكثر.`;
+            case 'max_items': return `الحد الأقصى ${num(value)}.`;
+            case 'min_items': return `الحد الأدنى ${num(value)}.`;
             case 'integer': return 'استخدم عددًا صحيحًا.';
             case 'file_type': return 'لا يمكن رفع هذا النوع من الملفات (تُرفض صفحات الويب وSVG والبرامج النصية).';
             case 'current_password': return 'هذه ليست كلمة المرور الحالية.';

@@ -295,7 +295,7 @@ func (p *Panel) rowTexts(r *web.Request, res Resource, table []def.Column, rows 
 				row[c.Name] = localTime(row[c.Name], zone, dateOnly[c.Name])
 			}
 		}
-		for j, s := range exportRow(table, row, labels, subs) {
+		for j, s := range exportRow(table, row, labels, subs, zone) {
 			out[i][table[j].Name] = s
 		}
 	}

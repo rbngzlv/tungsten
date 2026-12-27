@@ -85,7 +85,7 @@ func displayText(ctx context.Context, v any) string {
 	case time.Time:
 		return t.Format("2006-01-02 15:04 MST")
 	}
-	return fmt.Sprint(v)
+	return def.Text(v)
 }
 
 // translationsOf reads a stored value: its JSON object, or plain text (a

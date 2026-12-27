@@ -382,7 +382,8 @@ export const en = {
             case 'required': return 'This field is required.';
             case 'max_length': return `Use at most ${value} characters.`;
             case 'key_value': return 'Every row needs a name, and names must differ.';
-            case 'max_items': return `Use at most ${value} rows.`;
+            case 'max_items': return `Use at most ${value}.`;
+            case 'min_items': return `Use at least ${value}.`;
             case 'integer': return 'Use a whole number.';
             case 'file_type': return 'This kind of file cannot be uploaded (web pages, SVG and scripts are refused).';
             case 'current_password': return 'This is not your current password.';

@@ -380,7 +380,8 @@ export const es: Dict = {
             case 'required': return 'Este campo es obligatorio.';
             case 'max_length': return `Use como máximo ${value} caracteres.`;
             case 'key_value': return 'Cada fila necesita un nombre, y los nombres deben ser distintos.';
-            case 'max_items': return `Use como máximo ${value} filas.`;
+            case 'max_items': return `Use como máximo ${value}.`;
+            case 'min_items': return `Use al menos ${value}.`;
             case 'integer': return 'Use un número entero.';
             case 'file_type': return 'No se puede subir este tipo de archivo (se rechazan páginas web, SVG y scripts).';
             case 'current_password': return 'Esta no es su contraseña actual.';

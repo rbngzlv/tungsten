@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -508,7 +509,7 @@ func (b Base[T]) byLabel(r *web.Request, self Resource, display, label string) (
 	for _, row := range rows {
 		v := lg.Values(&row, []string{"id", display})
 		if locales == nil {
-			out = append(out, field.Option{Value: v["id"], Label: fmt.Sprint(deref(v[display]))})
+			out = append(out, field.Option{Value: v["id"], Label: def.Text(deref(v[display]))})
 			continue
 		}
 		said := translationsOf(deref(v[display]), "")

@@ -329,6 +329,42 @@ func TestATitleThatIsNotTextIsShown(t *testing.T) {
 	}
 }
 
+// Bill is a visit whose guest is an amount.
+type Bill struct {
+	ID        int64     `json:"id"`
+	Guest     int64     `json:"guest"`
+	Arrival   date.Date `json:"arrival"`
+	Departure date.Date `json:"departure"`
+	Status    string    `json:"status"`
+}
+
+func (Bill) TableName() string { return "visits" }
+
+type Priced struct{ admin.Base[Bill] }
+
+func (Priced) Meta() admin.Meta { return admin.Meta{Slug: "priced", Label: "Priced"} }
+func (Priced) Table() []column.Column {
+	return []column.Column{
+		column.Money("guest").Currency("EUR"), column.Date("arrival"), column.Date("departure"),
+		column.Badge("status").Map(map[any]string{"odd": "Offen"}),
+	}
+}
+func (Priced) Form() []field.Field { return []field.Field{field.Date("arrival")} }
+
+// A title is written as the list shows the column, not as it is stored:
+// 125000 for an amount of 1,250.00, and a badge's own value.
+func TestATitleIsWhatTheListShows(t *testing.T) {
+	for title, want := range map[string]string{"guest": "1250.00", "status": "Offen", "departure": "2027-01-13"} {
+		client := newApp(t, calendar.New().Show("priced", "arrival").Title(title), Priced{})
+		if err := model.Create(client.Context(), &Bill{Guest: 125000, Arrival: date.Date{Year: 2027, Month: 1, Day: 10}, Departure: date.Date{Year: 2027, Month: 1, Day: 13}, Status: "odd"}); err != nil {
+			t.Fatal(err)
+		}
+		if got := events(t, client, "from=2027-01-01&to=2027-02-01").Events; len(got) != 1 || got[0].Title != want {
+			t.Errorf("Title(%s): %+v, want %s", title, got, want)
+		}
+	}
+}
+
 // A date-time is on its day in the browser's time zone, up to a day away
 // from the server's: the days beside the ones asked for come along, and the
 // script leaves out what is off its screen. "There are more" is said only

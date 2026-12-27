@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // A Repeater field is a list of small forms stored as JSON in one text
@@ -146,9 +148,10 @@ func (p *Panel) repeaterInput(r *web.Request, res Resource, f field.Field, raw a
 	return string(text), nil
 }
 
-// repeaterText writes a Repeater value for a spreadsheet or the activity
-// log: each item's values in sub-field order, items separated by "; ".
-func repeaterText(subs []field.Field, v any) string {
+// repeaterText writes a Repeater value for a spreadsheet: each item's values
+// in sub-field order as a cell of their own would hold them, items separated
+// by "; ".
+func repeaterText(subs []field.Field, v any, zone *time.Location) string {
 	items, ok := repeaterItems(deref(v))
 	if !ok {
 		return fmt.Sprint(deref(v))
@@ -160,11 +163,24 @@ func repeaterText(subs []field.Field, v any) string {
 			if !fieldDef(sub).IsInput() {
 				continue
 			}
-			if x, ok := item[fieldDef(sub).Name]; ok && x != nil && fmt.Sprint(x) != "" {
-				vals = append(vals, fmt.Sprint(x))
+			if s := repeaterSubText(fieldDef(sub).Type, item[fieldDef(sub).Name], zone); s != "" {
+				vals = append(vals, s)
 			}
 		}
 		parts = append(parts, strings.Join(vals, ", "))
 	}
 	return strings.Join(parts, "; ")
+}
+
+// repeaterSubText is one value of an item, which its JSON holds a day or a
+// time of as a moment in UTC.
+func repeaterSubText(kind string, v any, zone *time.Location) string {
+	if s, ok := v.(string); ok && (kind == "date" || kind == "datetime") {
+		if t, err := time.Parse(time.RFC3339, s); err == nil && kind == "date" {
+			return t.UTC().Format(time.DateOnly)
+		} else if err == nil {
+			return momentText(t.In(zone))
+		}
+	}
+	return def.Text(v)
 }
