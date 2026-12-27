@@ -458,7 +458,8 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 	// A record's entries are often next to each other: whether it may be
 	// seen is asked once.
 	seen := map[[2]string]bool{}
-	hidden := map[string][]string{}
+	updatable := map[[2]string]bool{}
+	hidden, formOnly := map[string][]string{}, map[string][]string{}
 	var next any
 	for i, row := range rows {
 		if len(items) == activityPage || i == activityScan {
@@ -479,7 +480,17 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 			names, asked := hidden[row.Resource]
 			if !asked {
 				names = hiddenValues(r, res)
-				hidden[row.Resource] = names
+				hidden[row.Resource], formOnly[row.Resource] = names, onlyInForm(res)
+			}
+			if own := formOnly[row.Resource]; !item.Yours && tellsOf(res, row, own) {
+				may, asked := updatable[record]
+				if !asked {
+					may = mayUpdate(r, res, row.RecordID)
+					updatable[record] = may
+				}
+				if !may {
+					names = append(slices.Clip(names), own...)
+				}
 			}
 			if f, ok := nameField(res); ok && slices.Contains(names, f.Name) {
 				item.Title = nil
@@ -494,6 +505,17 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return lg.JSON(map[string]any{"data": items, "next": next})
+}
+
+// tellsOf reports whether an entry gives a value of one of the fields: in
+// what was written to the record, or as its name. What an action was given
+// is its own form's.
+func tellsOf(res Resource, row activityRow, fields []string) bool {
+	written := row.Changes != nil && slices.Contains([]string{activityCreated, activityUpdated, activityImported}, row.Action)
+	name, named := nameField(res)
+	return slices.ContainsFunc(fields, func(field string) bool {
+		return written && strings.Contains(*row.Changes, strconv.Quote(field)) || named && row.Title != nil && name.Name == field
+	})
 }
 
 // yours tells whether the signed-in user made the entry themselves.

@@ -344,7 +344,7 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 		WhereEq(tagsTable+".type", tagType(r, spec.Shared)).GroupBy(tagsTable + ".name")
 	// Only tags on records this user may see are suggested: of each
 	// resource sharing the pool that they may open, the rows its scope
-	// shows. A resource they may not open, one that hides the tags' column
+	// shows. A resource they may not open, one that hides the tags
 	// from them, or rows a scope hides, never show their tag names.
 	type source struct {
 		slug string
@@ -352,7 +352,7 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 	}
 	var sources []source
 	for _, other := range p.cfg.Resources {
-		hidden := hiddenColumns(r, other)
+		hidden := hiddenValues(r, other)
 		if !slices.ContainsFunc(formOf(other), func(f field.Field) bool {
 			s := fieldDef(f)
 			return isSharedTags(s) && s.Shared == spec.Shared && !slices.Contains(hidden, s.Name)

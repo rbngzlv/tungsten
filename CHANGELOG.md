@@ -16,6 +16,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Shared tags that differ only in a sign are tags of their own: C, C++ and C#, .NET and NET. The panel kept the first of them and saved the others as it, without a word; a tag of signs alone, such as an emoji, was dropped. Tags in use stay as they are, and a record whose tag became another one needs it typed again
 - `VisibleWhen("kind_id", "")`, shown while the other field is empty, and a condition on one box of a `CheckboxList` work. The form showed the field, and the server saved the record without what was typed there, or without asking for it when it was `Required`. A condition on a list holds when any of its values is one of those named
 - A `VisibleWhen` field opens by the value the record will have. A request made by hand could send the other field's value without naming it as changed: that opened the field, and only the field was saved
+- The activity log shows the values of a field that is in the form alone, in no column, to those who may update the record, as the form does. Everyone who may view the record could read them
+- A field in no column that `VisibleTo` hides is also kept out of another resource's tag suggestions and of the lists of related records, as a hidden column is
 
 ## admin/v0.1.0-alpha.49 (2026-12-27)
 

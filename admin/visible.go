@@ -2,6 +2,7 @@ package admin
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 
 	"go.laravel.com/web"
@@ -101,6 +102,29 @@ func hiddenValues(r *web.Request, res Resource) []string {
 		}
 	}
 	return out
+}
+
+// onlyInForm lists the form's fields that no column shows: their values are
+// for those who may open the edit form, so who may update the record.
+func onlyInForm(res Resource) []string {
+	shown := append(specs(res.Table()), detailOf(res)...)
+	var out []string
+	for _, f := range formOf(res) {
+		if s := fieldDef(f); s.IsInput() && !slices.ContainsFunc(shown, func(c def.Column) bool { return c.Name == s.Name }) {
+			out = append(out, s.Name)
+		}
+	}
+	return out
+}
+
+// mayUpdate tells whether the user may open the record's edit form. One that
+// is gone cannot be asked, so its resource is.
+func mayUpdate(r *web.Request, res Resource, key string) bool {
+	err := res.authorize(r, res, OpUpdate, key)
+	if errors.Is(err, errNotFound) {
+		err = res.permits(r, res, OpUpdate)
+	}
+	return err == nil
 }
 
 // metaFor is the resource's Meta without hidden columns in its search and

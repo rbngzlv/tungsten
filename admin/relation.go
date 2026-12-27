@@ -78,7 +78,7 @@ func relationsOf(p *Panel, res Resource) []RelationSpec {
 func relationsFor(r *web.Request, p *Panel, res Resource) []RelationSpec {
 	return slices.DeleteFunc(relationsOf(p, res), func(rel RelationSpec) bool {
 		child, ok := p.bySlug[rel.Resource]
-		return ok && (child.permits(r, child, OpView) != nil || slices.Contains(hiddenColumns(r, child), rel.ForeignKey))
+		return ok && (child.permits(r, child, OpView) != nil || slices.Contains(hiddenValues(r, child), rel.ForeignKey))
 	})
 }
 

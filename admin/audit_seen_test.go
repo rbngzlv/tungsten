@@ -450,3 +450,68 @@ func TestDoctorWarnsOfAModelWithoutItsTenant(t *testing.T) {
 	client.Command("admin:doctor").AssertSuccessful().
 		AssertErrorOutputContains("The table companies has the tenant's column city, but namesOnly has no field for it: the resource \"names\" shows every tenant's records to all.")
 }
+
+// viewedCompanies are everyone's to view, and the boss's to change.
+type viewedCompanies struct{ auditCompanies }
+
+func (viewedCompanies) Can(r *web.Request, op admin.Op, _ *Company) error {
+	return auth.Allow(op == admin.OpView || as("boss")(r))
+}
+
+// A field in no column is for those who may open the edit form. The log
+// showed its values to everyone who may view the record.
+func TestTheLogKeepsWhatOnlyTheFormShows(t *testing.T) {
+	client := newAuditApp(t, viewedCompanies{auditCompanies{
+		table: []column.Column{column.Text("name")},
+		form:  []field.Field{field.Text("name"), field.Textarea("notes"), field.Text("city")},
+	}})
+	id := jsonID(t, client.PostJSON("/admin/api/r/companies?as=boss", map[string]any{"name": "Ada Ltd", "notes": "pays late", "city": "Bursa"}).AssertCreated())
+	client.PatchJSON(recordURL("companies", id)+"?as=boss", map[string]any{"name": "Ada", "notes": "owes 40000"}).AssertOK()
+	client.PatchJSON(recordURL("companies", id)+"?as=boss", map[string]any{"notes": "paid"}).AssertOK()
+	gone := jsonID(t, client.PostJSON("/admin/api/r/companies?as=boss", map[string]any{"name": "Bora", "notes": "pays late"}).AssertCreated())
+	if _, err := db.Table("companies").WhereEq("id", gone).Delete(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, of := range []string{"", fmt.Sprintf("&resource=companies&record=%d", id)} {
+		client.GetJSON("/admin/api/activity?as=boss" + of).AssertOK().
+			AssertSee("pays late").AssertSee("owes 40000").AssertSee("Bursa").AssertSee("Ada Ltd")
+		// The viewer still reads who changed what else, and when.
+		client.GetJSON("/admin/api/activity?as=viewer" + of).AssertOK().
+			AssertDontSee("pays late").AssertDontSee("owes 40000").AssertDontSee("Bursa").
+			AssertDontSee(`"notes"`).AssertSee(`"name":{"from":"Ada Ltd","to":"Ada"}`)
+	}
+	client.GetJSON(fmt.Sprintf("/admin/api/activity?as=viewer&resource=companies&record=%d", id)).AssertJSONCount("data", 3)
+}
+
+// watchedCategories hide their topics on the field, as they have no column.
+type watchedCategories struct{ admin.Base[Category] }
+
+func (watchedCategories) Meta() admin.Meta       { return admin.Meta{Slug: "categories"} }
+func (watchedCategories) Table() []column.Column { return []column.Column{column.Text("name")} }
+func (watchedCategories) Form() []field.Field {
+	return []field.Field{field.Text("name"), field.Tags("topics").Shared().VisibleTo(as("boss"))}
+}
+func (watchedCategories) Relations() []admin.Relation {
+	return []admin.Relation{admin.HasMany("companies", "category_id")}
+}
+
+// What is hidden on a field in no column was hidden from the forms, and told
+// by another resource's tag suggestions and by a list of related records.
+func TestAFieldHiddenByItselfIsNotToldElsewhere(t *testing.T) {
+	client := newAuditApp(t, auditCompanies{
+		table: []column.Column{column.Text("name")},
+		form:  []field.Field{field.Text("name"), field.Tags("topics").Shared(), field.BelongsTo("category_id", "categories").VisibleTo(as("boss"))},
+	}, watchedCategories{})
+	category := jsonID(t, client.PostJSON("/admin/api/r/categories?as=boss", map[string]any{"name": "Watched", "topics": "under-review"}).AssertCreated())
+	client.PostJSON("/admin/api/r/companies?as=boss", map[string]any{"name": "Ada", "topics": "urgent", "category_id": category}).AssertCreated()
+
+	client.GetJSON("/admin/api/tags/companies/topics?as=boss").AssertOK().AssertJSONCount("data", 2)
+	client.GetJSON("/admin/api/tags/companies/topics?as=clerk").AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.name", "urgent")
+
+	list := fmt.Sprintf("/admin/api/r/companies?parent=categories&parent_id=%d", category)
+	client.GetJSON(list+"&as=boss").AssertOK().AssertJSONPath("total", 1)
+	client.GetJSON(list + "&as=clerk").AssertNotFound()
+	client.GetJSON("/admin/api/schema?as=boss").AssertSee("foreign_key")
+	client.GetJSON("/admin/api/schema?as=clerk").AssertDontSee("foreign_key")
+}
