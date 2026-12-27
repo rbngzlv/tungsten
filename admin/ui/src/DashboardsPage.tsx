@@ -20,8 +20,9 @@ import {
     type WidgetData,
 } from './api';
 import { Centered, ErrorState } from './App';
-import { locale, t } from './i18n';
+import { t } from './i18n';
 import { formatMoney } from './money';
+import { formatTotal } from './numbers';
 import { PageTitle, titleStyle } from './PageTitle';
 import { PartFailed, WidgetGrid } from './Widgets';
 
@@ -29,7 +30,7 @@ const box = 'adm-card rounded-xl border border-line bg-surface shadow-card';
 const select = 'adm-input h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-sm';
 const button = 'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium';
 
-export function DashboardsPage({ path, id, navigate, notify }: { path: string; id?: string; navigate: (to: string) => void; notify: (m: string) => void }) {
+export function DashboardsPage({ path, id, navigate, notify }: { path: string; id?: string; navigate: (to: string) => void; notify: (m: string, failed?: boolean) => void }) {
     return id ? <DashboardView path={path} id={id} navigate={navigate} notify={notify} /> : <DashboardList path={path} navigate={navigate} />;
 }
 
@@ -82,7 +83,7 @@ function DashboardList({ path, navigate }: { path: string; navigate: (to: string
     );
 }
 
-function DashboardView({ path, id, navigate, notify }: { path: string; id: string; navigate: (to: string) => void; notify: (m: string) => void }) {
+function DashboardView({ path, id, navigate, notify }: { path: string; id: string; navigate: (to: string) => void; notify: (m: string, failed?: boolean) => void }) {
     const queries = useQueryClient();
     const board = useQuery({ queryKey: ['dashboard', id], queryFn: () => fetchUserDashboard(path, id) });
     const data = useQuery({ queryKey: ['dashboard', id, 'data'], queryFn: () => fetchDashboardData(path, id) });
@@ -96,7 +97,7 @@ function DashboardView({ path, id, navigate, notify }: { path: string; id: strin
             queries.invalidateQueries({ queryKey: ['dashboard', id] });
             queries.invalidateQueries({ queryKey: ['dashboards'] });
         },
-        onError: (e) => notify(e.message),
+        onError: (e) => notify(e.message, true),
     });
     const remove = useMutation({
         mutationFn: () => deleteDashboard(path, id),
@@ -198,7 +199,7 @@ function WidgetTile({ widget, data, loading, sources }: { widget: DashboardWidge
                         {rows.map((r) => (
                             <tr key={r.label} className="border-t border-line first:border-0">
                                 <td className="py-2">{r.label}</td>
-                                <td className="py-2 text-end tabular-nums">{data.currency ? formatMoney(Math.round(r.value), data.currency) : new Intl.NumberFormat(locale).format(Math.round(r.value * 10) / 10)}</td>
+                                <td className="py-2 text-end tabular-nums">{data.currency ? formatMoney(Math.round(r.value), data.currency) : formatTotal(r.value, widget.metric)}</td>
                             </tr>
                         ))}
                     </tbody>

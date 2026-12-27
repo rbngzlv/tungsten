@@ -17,8 +17,10 @@ const full = new Intl.NumberFormat(locale);
 const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
 const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
-// format keeps numbers whole under 10,000 and compact past it.
-const format = (n: number) => (Math.abs(n) < 10_000 ? full.format(Math.round(n * 10) / 10) : compact.format(n));
+const cents = (n: number) => full.format(Math.round(n * 100) / 100);
+
+// format writes numbers to the cent under 10,000 and compact past it.
+const format = (n: number) => (Math.abs(n) < 10_000 ? cents(n) : compact.format(n));
 
 // axisFormatterFor writes y-axis ticks: whole amounts ("€600", "€15K"),
 // since a tick needs no cents.
@@ -266,7 +268,7 @@ function Tooltip({ x, y, width, title, runs, at, fmt = (n: number) => full.forma
 // DataTable is the chart's values as text, for screen readers: exact, and
 // a money value in its currency, not in minor units.
 function DataTable({ labels, runs, label, currency }: { labels: string[]; runs: Run[]; label: string; currency?: string }) {
-    const text = (v: number) => (currency ? formatMoney(v, currency) : full.format(Math.round(v * 10) / 10));
+    const text = (v: number) => (currency ? formatMoney(v, currency) : cents(v));
     return (
         <table className="adm-table sr-only">
             <caption>{label}</caption>

@@ -139,7 +139,7 @@ export function InlineToggle({ path, slug, row, column, listKey, notify }: {
     row: Row;
     column: ColumnSpec;
     listKey: unknown[];
-    notify: (message: string) => void;
+    notify: (message: string, failed?: boolean) => void;
 }) {
     const queries = useQueryClient();
     const on = row[column.name] === true;
@@ -154,7 +154,7 @@ export function InlineToggle({ path, slug, row, column, listKey, notify }: {
         },
         onError: (_e, _next, ctx) => {
             if (ctx?.before) queries.setQueryData(listKey, ctx.before);
-            notify(t.toggleFailed);
+            notify(t.toggleFailed, true);
         },
         onSettled: () => {
             queries.invalidateQueries({ queryKey: ['dashboard'] });

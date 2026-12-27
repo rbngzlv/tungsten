@@ -26,7 +26,7 @@ interface Props {
     // undefined when creating.
     id?: string;
     navigate: (to: string) => void;
-    notify: (message: string) => void;
+    notify: (message: string, failed?: boolean) => void;
     // embedded shows the form inside a dialog (a related record opened from
     // its parent's page): it starts with the parent picked and, saved,
     // deleted or cancelled, calls back instead of navigating.

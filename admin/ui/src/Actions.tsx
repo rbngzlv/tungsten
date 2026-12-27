@@ -21,7 +21,7 @@ const labelOf = (a: ActionSpec) => a.label || builtinLabels[a.name]?.() || a.nam
 export function useActionRunner(
     path: string,
     resource: ResourceSchema,
-    notify: (m: string) => void,
+    notify: (m: string, failed?: boolean) => void,
     onDone: () => void,
     onRan?: (action: ActionSpec) => void,
 ) {
@@ -55,7 +55,7 @@ export function useActionRunner(
             // A form's field errors stay in its dialog.
             if (p.values && err instanceof ApiError && err.onFields) return;
             setAsking(undefined);
-            notify(err.message);
+            notify(err.message, true);
         },
     });
 
@@ -66,7 +66,7 @@ export function useActionRunner(
         if (action.form?.length && action.from_record && ids.length === 1) {
             fetchActionValues(path, resource.slug, action.name, ids[0]).then(
                 (res) => setAsking({ action, ids, given, filled: res.values }),
-                (err: Error) => notify(err.message),
+                (err: Error) => notify(err.message, true),
             );
         } else if (action.form?.length) setAsking({ action, ids, given });
         else if (action.confirm) setPending({ action, ids });

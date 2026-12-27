@@ -17,7 +17,7 @@ export function RelatedForm({ path, resource, id, parent, navigate, notify, onCl
     id?: string;
     parent: ParentRef;
     navigate: (to: string) => void;
-    notify: (message: string) => void;
+    notify: (message: string, failed?: boolean) => void;
     onClose: () => void;
 }) {
     const ref = useRef<HTMLDialogElement>(null);

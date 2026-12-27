@@ -14,6 +14,7 @@ import { FilterBar } from './Filters';
 import { useLocalListState, useURLListState } from './listState';
 import { Cell } from './cells';
 import { formatMoney } from './money';
+import { formatTotal } from './numbers';
 import { locale, t } from './i18n';
 import { ColumnPicker, ExportLink, InlineToggle, PageSize, usePref } from './TableTools';
 import { parentParam, type ParentRef } from './parent';
@@ -25,7 +26,7 @@ interface Props {
     resource: ResourceSchema;
     url: URL;
     navigate: (to: string, replace?: boolean) => void;
-    notify: (message: string) => void;
+    notify: (message: string, failed?: boolean) => void;
     // parent embeds the list on a parent record's detail page, showing only
     // the rows whose foreign key holds the parent's id.
     parent?: ParentRef & { label: string };
@@ -33,7 +34,7 @@ interface Props {
     savedViews?: boolean;
 }
 
-const summaryFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const countFormat = new Intl.NumberFormat(locale);
 
 export function ResourceList({ path, resource, url, navigate, notify, parent, savedViews }: Props) {
     const listURL = `${path}/r/${resource.slug}`;
@@ -275,7 +276,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                         >
                             {v.label}
                             {v.count !== undefined && (
-                                <span className={`rounded-full px-1.5 text-xs tabular-nums ${v.on ? 'bg-ink text-canvas' : 'bg-ink/[0.06] text-ink-muted'}`}>{summaryFormat.format(v.count)}</span>
+                                <span className={`rounded-full px-1.5 text-xs tabular-nums ${v.on ? 'bg-ink text-canvas' : 'bg-ink/[0.06] text-ink-muted'}`}>{countFormat.format(v.count)}</span>
                             )}
                         </button>
                         </Fragment>
@@ -387,7 +388,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                             {c.summary.map((fn) => data.summary?.[c.name]?.[fn] !== undefined && (
                                                                 <span key={fn} className="whitespace-nowrap">
                                                                     <span className="me-1.5 text-xs text-ink-faint">{fn === 'sum' ? t.sum : t.avg}</span>
-                                                                    <span className="font-medium">{c.type === 'money' ? formatMoney(Math.round(data.summary![c.name][fn]!), c.currency, c.whole) : summaryFormat.format(data.summary![c.name][fn]!)}</span>
+                                                                    <span className="font-medium">{c.type === 'money' ? formatMoney(Math.round(data.summary![c.name][fn]!), c.currency, c.whole) : formatTotal(data.summary![c.name][fn]!, fn, data.data.some((row) => typeof row[c.name] === 'string'))}</span>
                                                                 </span>
                                                             ))}
                                                         </span>

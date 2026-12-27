@@ -25,7 +25,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     column: ColumnSpec;
     field: FieldSpec;
     listKey: unknown[];
-    notify: (message: string) => void;
+    notify: (message: string, failed?: boolean) => void;
     label?: string;
 }) {
     const queries = useQueryClient();
@@ -77,7 +77,8 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
                 return;
             }
             setEditing(false);
-            notify(err instanceof ApiError && err.status === 403 && err.message ? err.message : t.toggleFailed);
+            const told = err instanceof ApiError && (err.status === 403 || (err.status === 422 && !err.onFields));
+            notify(told && err.message ? err.message : t.toggleFailed, true);
         },
         onSettled: () => {
             queries.invalidateQueries({ queryKey: ['dashboard'] });

@@ -12,6 +12,9 @@ An invoicing app was built on the last release, with customers, VAT, discounts a
 
 - A number is read as the user's language writes it. `25.000` typed in a Turkish panel, twenty-five thousand there, was saved as 25 without a word, and `25,000` in an English one as well: in a form, in the list and on the record page. Now each is 25000, and leaving the input shows what was understood. Money fields read it right before too. In an imported file, a column of whole numbers reads `25.000` as twenty-five thousand
 - A number range filter takes `1.000.000,50`. It showed the filter as set and listed every record. What is no number at all is now said so under the input
+- A value larger than its column holds is refused at its field, with the most it takes: "Must be at most 9,999,999,999.99." It was a server error that named neither, for a number and for a text, on PostgreSQL and MySQL. An import says it with the line, for every such line of the file. Where the app itself worked the value out, in a model's hook or an action, a sentence says so
+- An exact number is shown with every digit it has: 0.0725 read 0.073 and 9999999999.9999 read 10,000,000,000. The total under a list is written to its last cent, where it stopped at tenths (66,704,813.1 for 66,704,813.06), and a dashboard's figures to the cent
+- The notice of an edit, a switch or an action that failed had a green check mark; it now has a warning sign
 
 ## admin/v0.1.0-alpha.48 (2026-12-27)
 

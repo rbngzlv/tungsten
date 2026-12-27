@@ -20,7 +20,7 @@ func (Companies) Table() []column.Column {
 | Column | Shows |
 | --- | --- |
 | `column.Text(name)` | Text, on one line in the list and cut with an ellipsis where it is long; whole on the record's page |
-| `column.Number(name)` | A number in the user's locale, with up to three decimals: `1.5` is "1,5" in Turkish. For an integer, a float or a `numeric.Decimal` |
+| `column.Number(name)` | A number in the user's locale: `1.5` is "1,5" in Turkish. For an integer, a float, shown with up to three decimals, or a `numeric.Decimal`, shown with all it has |
 | `column.Money(name)` | An integer of minor units (cents) as an amount: `.Currency("EUR")`; `.Whole()` rounds to whole amounts, "€25,000" for a price |
 | `column.Badge(name)` | A coloured label; `.Map` names values, `.Tones` colours them |
 | `column.Boolean(name)` | A check or a dash |
@@ -78,7 +78,7 @@ The cell saves through the form field of the same name, so it has the same rules
 column.Money("amount").Currency("EUR").Sum().Avg()
 ```
 
-Totals cover every row the list's filters and search match, not just the page on screen.
+Totals cover every row the list's filters and search match, not just the page on screen. The sum of an exact number (`numeric.Decimal`) shows every digit it has, up to fifteen; an average shows two decimals.
 
 ## Exports
 

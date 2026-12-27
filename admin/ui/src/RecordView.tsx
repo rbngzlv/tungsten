@@ -21,7 +21,7 @@ interface Props {
     id: string;
     url: URL;
     navigate: (to: string, replace?: boolean) => void;
-    notify: (message: string) => void;
+    notify: (message: string, failed?: boolean) => void;
     history: boolean; // the activity log is on
 }
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChartColumn, ChevronsUpDown, CircleCheck, History, Settings, LayoutDashboard, LoaderCircle, Search, ShieldCheck } from 'lucide-react';
+import { ChartColumn, ChevronsUpDown, CircleAlert, CircleCheck, History, Settings, LayoutDashboard, LoaderCircle, Search, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ActivityPage } from './Activity';
@@ -39,7 +39,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
     const onForgot = url.pathname === `${path}/forgot-password`;
     const onLogin = url.pathname === `${path}/login` || onForgot || resetToken !== undefined;
     const schema = useQuery({ queryKey: ['schema'], queryFn: () => fetchSchema(path), enabled: !onLogin });
-    const [toast, setToast] = useState<{ id: number; message: string }>();
+    const [toast, setToast] = useState<{ id: number; message: string; failed?: boolean }>();
     const [palette, setPalette] = useState(false);
     const content = useRef<HTMLElement>(null);
     usePaletteHotkey(useCallback(() => setPalette(true), []));
@@ -54,7 +54,8 @@ export function App({ path, brand }: { path: string; brand: string }) {
         const timer = setTimeout(() => setToast(undefined), 3000);
         return () => clearTimeout(timer);
     }, [toast]);
-    const notify = (message: string) => setToast({ id: Date.now(), message });
+    // failed is a notice of something that did not work, which gets no check mark.
+    const notify = (message: string, failed = false) => setToast({ id: Date.now(), message, failed });
     // A plugin's script moves between pages and shows notices as the panel does.
     useEffect(() => setHost({ navigate, notify: (message) => setToast({ id: Date.now(), message }) }), [navigate]);
 
@@ -295,7 +296,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                 <div aria-live="polite" className="pointer-events-none fixed end-6 bottom-6 z-30">
                     {toast && (
                         <p key={toast.id} className="flex animate-rise items-center gap-2.5 rounded-lg bg-ink py-2.5 pe-4 ps-3 text-sm font-medium text-canvas shadow-pop">
-                            <CircleCheck className="size-4 text-positive-on-ink" />
+                            {toast.failed ? <CircleAlert className="size-4 shrink-0 text-danger-on-ink" /> : <CircleCheck className="size-4 shrink-0 text-positive-on-ink" />}
                             {toast.message}
                         </p>
                     )}
@@ -417,7 +418,7 @@ function TenantPicker({ path, tenant, tenants, label, compact }: { path: string;
 
 // BannerBar is a plugin's line above the page, such as "You are signed in
 // as Ada", with its button when it has one.
-function BannerBar({ banner, notify }: { banner: Banner; notify: (message: string) => void }) {
+function BannerBar({ banner, notify }: { banner: Banner; notify: (message: string, failed?: boolean) => void }) {
     const [busy, setBusy] = useState(false);
     const press = async () => {
         if (!banner.post) return;
@@ -428,7 +429,7 @@ function BannerBar({ banner, notify }: { banner: Banner; notify: (message: strin
             else window.location.reload();
         } catch (err) {
             setBusy(false);
-            notify(err instanceof Error ? err.message : String(err));
+            notify(err instanceof Error ? err.message : String(err), true);
         }
     };
     return (

@@ -1,15 +1,29 @@
 import { locale } from './i18n';
 
 const format = new Intl.NumberFormat(locale);
+const everyDigit = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
 
-// formatNumber writes a number as the user's language does: "1,250.5". An
-// exact one (a numeric.Decimal) arrives as text and is given to Intl as
-// text, which keeps the digits a JavaScript number has no room for. Text
-// that is no plain number, "007" too, stays as it is.
+// formatNumber writes a number as the user's language does: "1,250.5", with
+// up to three decimals, as a float's last ones are noise. An exact one (a
+// numeric.Decimal) arrives as text and shows every digit it has, a price of
+// 0.0725 or a rate of 42.69650634; it is given to Intl as text, which keeps
+// those a JavaScript number has no room for. Text that is no plain number,
+// "007" too, stays as it is.
 export function formatNumber(value: unknown): string {
     if (typeof value === 'number') return format.format(value);
     const text = String(value);
-    return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(text) ? format.format(text as unknown as number) : text;
+    return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(text) ? everyDigit.format(text as unknown as number) : text;
+}
+
+const average = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+const smallAverage = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
+
+// formatTotal writes a sum or an average over records. The sum of exact
+// numbers is as exact as they are: to the cent, and not to its tenths. It
+// comes as a float, true to fifteen digits.
+export function formatTotal(value: number, of: string, exact = false): string {
+    if (of === 'avg') return (Math.abs(value) < 1 ? smallAverage : average).format(value);
+    return exact ? everyDigit.format(Number(value.toPrecision(15))) : format.format(value);
 }
 
 // decimalMark is the one the user's language writes: "," in Turkish, "." in

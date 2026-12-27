@@ -348,6 +348,7 @@ test('a switch that could not be saved goes back', async ({ page }) => {
     await page.route(writes, (route) => (route.request().method() === 'PATCH' ? route.fulfill({ status: 422, json: { message: 'No.' } }) : route.continue()));
     await published.click();
     await toast(page, 'Could not save the change.');
+    await expect(page.locator('[aria-live=polite] .lucide-circle-alert')).toBeVisible(); // and no check mark
     await expect(published).toHaveAttribute('aria-checked', 'false');
 
     await page.unroute(writes);
