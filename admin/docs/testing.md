@@ -34,8 +34,8 @@ A list takes `search`, `sort` (`-created_at` for descending), `page`, `per_page`
 | 401 | Nobody is signed in |
 | 403 | `CanAccess`, `Can` or a page's `Can` refused, with the message of your `auth.Deny` |
 | 404 | No such record, or one outside the resource's `Query` |
-| 409 | Someone else saved the record first |
-| 422 | A rule was broken: `errors.name.0.rule` is `required` |
+| 409 | Someone else saved the record first; or a step of two-factor sign-in came out of turn, such as turning on what is on |
+| 422 | A rule was broken: `errors.name.0.rule` is `required`. A delete that other records stop, or an action that refuses, has a `message` and no `errors` |
 | 429 | Too many requests, see below |
 
 A widget or a page's block whose function fails does not fail the answer. It carries `"failed": true`, and the error is in the log.

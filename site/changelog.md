@@ -8,7 +8,7 @@ notice; the release on GitHub has the rest. This paragraph is not shown.
 
 An invoicing app was built on the last release, with customers, VAT, discounts and payments, every amount in an exact number. The sums were right to the last cent; typing and showing the numbers was not.
 
-- **A number is read as the user's language writes it.** `25.000` typed in a Turkish panel, or `25,000` in an English one, was saved as 25 without a warning; now it is 25000. Money fields were not affected. [Look for such numbers in your data](/docs/upgrading/#things-only-you-can-check).
+- **A number is read as the user's language writes it.** `25.000` typed in a Turkish panel, or `25,000` in an English one, was saved as 25 without a warning; now it is 25000. Money fields were affected only in a currency with three decimals, such as the dinar. [Look for such numbers in your data](/docs/upgrading/#things-only-you-can-check).
 - **A value larger than its column holds is refused at its field,** with the most it takes. It was a server error on PostgreSQL and MySQL. An import names every such line.
 - An exact number (`numeric.Decimal`) shows every digit it has, and the total under a list its last cent.
 - A number range filter takes `1.000.000,50`, and says so when what was typed is no number. It listed every record.

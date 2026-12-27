@@ -12,8 +12,9 @@ import (
 	"github.com/tungstengo/tungsten/admin/field"
 )
 
-// Who made the other change is told to who may read the log it comes from.
-func TestAConflictNamesNoOneToWhoReadsNoLog(t *testing.T) {
+// Who made the other change is told to the one it stops, whatever they may
+// read of the activity log it comes from.
+func TestAConflictNamesWhoMadeTheChange(t *testing.T) {
 	client := newAuthApp(t, func(c *admin.Config) {
 		c.ActivityLog = true
 		c.ActivityAccess = func(r *web.Request) admin.ActivityAccess {
@@ -28,8 +29,8 @@ func TestAConflictNamesNoOneToWhoReadsNoLog(t *testing.T) {
 	id := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada"}).AssertCreated())
 	mine := map[string]any{"name": "Mine", "_version": "2020-01-01T00:00:00Z"}
 	client.PatchJSON(recordURL("companies", id)+"?as=boss", mine).AssertStatus(409).AssertJSONPath("changed_by", "Ayşe Admin").AssertSee("changed_at")
-	client.PatchJSON(recordURL("companies", id), mine).AssertStatus(409).
-		AssertSee("This record was changed").AssertDontSee("changed_by").AssertDontSee("changed_at")
+	client.GetJSON("/admin/api/activity").AssertStatus(403)
+	client.PatchJSON(recordURL("companies", id), mine).AssertStatus(409).AssertJSONPath("changed_by", "Ayşe Admin").AssertSee("changed_at")
 }
 
 func TestEditConflict(t *testing.T) {

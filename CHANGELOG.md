@@ -27,11 +27,15 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A `Radio`, a `Select` and a `filter.Select` over a `bool` take `true` and `false` for options, where a save was a server error and the filter found nothing on SQLite, and a `filter.BelongsTo` finds a record by an id that is a text or a UUID
 - `Unique` on a `date.Date` holds on SQLite, where the same day could be saved twice
 - A `Private` file goes in one record: the user who uploaded it could save it in a second one, and go on opening it once they could no longer see the first
-- When a record was changed while a user had it open, the form names who changed it only to those who may read the activity log
 - The installer and `admin:resource` keep a field the model marks `json:"-"` out of the list, the filters and the form, with the line for the form in a comment: a payment key or a bank account no longer lands in a table by a guess. Read the resources you generated before for one
 - The backups plugin counts the copies made with its button apart from the daily ones: pressing it seven times deleted every daily backup. A copy that broke off with a panic no longer leaves the button refusing new ones until the app restarts
 - A related record with a name in several languages is found by any of them in an imported file, where every cell was refused, and a `filter.Text` and the search in a `BelongsTo` column read its languages, as the search box does, not the JSON around them: `en` found every record
 - A field in no column that `VisibleTo` hides is also kept out of another resource's tag suggestions and of the lists of related records, as a hidden column is
+
+**Documentation**
+
+- [Roles and tenants](https://tungstengo.com/docs/tenancy/#roles-and-tenants): the super role is the whole panel's, not one tenant's, so do not give it to a team's owner
+- What `admin.Setting` returns for each kind of field, how a file's cells are read when a name repeats or a cell is blank, how to delete old activity and notifications, which sign-ins of your own app skip Laravel's two-factor code, and that your app's own pages need `npm run build` once while the panel does not; the installer says the last one too
 
 **Changed**
 
@@ -41,7 +45,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 An invoicing app was built on the last release, with customers, VAT, discounts and payments, every amount in an exact number. The sums were right to the last cent; typing and showing the numbers was not.
 
-**If your users type large numbers into a `field.Number`, look for ones a thousand times too small.** The first fix below says why, and [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check) where to look. `field.Money` was not affected.
+**If your users type large numbers into a `field.Number`, look for ones a thousand times too small.** The first fix below says why, and [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check) where to look. `field.Money` was affected only in a currency with three decimals, such as the dinar.
 
 **Fixed**
 

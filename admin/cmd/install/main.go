@@ -126,6 +126,9 @@ func run(dir string, dryRun, noGet, sqlite, migrate bool) error {
 	step++
 	fmt.Printf("  %d. go run . serve, then open %s and sign in\n", step, panelURL(dir))
 	fmt.Println("Review the guessed fields in panel/*.go; the docs: https://tungstengo.com/docs/")
+	if install.Unbuilt(dir) {
+		fmt.Println("The panel needs no front-end build. Your app's own pages do, once: npm install, then npm run build.")
+	}
 	return nil
 }
 

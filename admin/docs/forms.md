@@ -64,7 +64,7 @@ Rules run on the server on every save; errors come back next to each field, in t
 | `.Unique(table, column)` | No other row has the value |
 | none needed | A `Number` over an integer column takes whole numbers only; over a `float64` or a `numeric.Decimal` it takes decimals. It is typed as the user's language writes it: `25.000` is twenty-five thousand in Turkish and 25 in English, and the input shows what was understood |
 | `.MinItems(n)`, `.MaxItems(n)` | How many a list field holds: the values of `Tags` and `CheckboxList` (500 without `MaxItems`, each counted once), the pairs of a `KeyValue` (50 without it), the records of a `BelongsToMany`, the items of a `Repeater`. A request holds about 1,000 values in all, which is what bounds a long Repeater |
-| `.MaxKB(n)` | The size of an upload: 5 MB for `File` and 10 MB for `Media` unless set. The request is refused before it is read when it is larger. |
+| `.MaxKB(n)` | The size of an upload: 5 MB for `File` and 10 MB for `Media` unless set. A request larger than the largest `MaxKB` in the panel is refused without being read to its end. One within it is read before the sign-in is checked, as Laravel for Go reads every request, so with a `MaxKB` of tens of megabytes also limit requests at your proxy |
 
 `Email` fields check the address, `Select` and `Radio` values must be one of the options, and `BelongsTo` ids must exist in the related resource, within that resource's `Query`. A form saved over a record someone else changed since it was opened answers with a conflict, and the form asks what to keep. The panel knows by the record's `updated_at`, so a model without an `UpdatedAt` field has no such check: the last save wins. Links, files and shared tags count as well, though they are not in the record's own row: a change to them moves `updated_at` on. Either way a save writes only the fields the user changed, after checking the whole form: a column your app sets meanwhile, such as a balance or a status, keeps its new value.
 
@@ -141,7 +141,7 @@ The create form takes values from its address, by field name: `/admin/r/bookings
 | `.VisibleWhen("delivery", true)` | Shown only while another field holds one of the values; a hidden field is neither checked nor written, and neither is one that depends on it. `""` stands for empty; a `CheckboxList` or `Tags` needs one of the values among its own. `BelongsToMany`, `Media`, `KeyValue`, `Repeater`, shared tags and translatable fields have no single value to go by |
 | `.OnlyOnCreate()`, `.OnlyOnEdit()` | Shown on one form only |
 | `.Translatable()` | One value per content language (Text, Textarea, Markdown, RichText) |
-| `.VisibleTo(fn)` | Only for users `fn` allows; others do not get the field, and cannot write it. To hide the value itself, [hide its column](resources.md#hiding-a-column-or-field-from-some-users) |
+| `.VisibleTo(fn)` | Only for users `fn` allows; others do not get the field, and cannot write it. One exception: a record made from a [related list](detail-and-relations.md) belongs to the record it was made from, whoever sees that field; `Can` is asked with it filled in. To hide the value itself, [hide its column](resources.md#hiding-a-column-or-field-from-some-users) |
 | `.Component("stars")` | Draw it with a component of your own, keeping the type's server rules |
 
 ## Uploads

@@ -20,7 +20,7 @@ Run `go run . migrate`: the matrix lives in the panel's `admin_permissions` tabl
 | Part | Meaning |
 | --- | --- |
 | `Of` | The signed-in user's roles, from your app |
-| `Super` | The role that may do everything and edits the matrix; never limited by it |
+| `Super` | The role that may do everything and edits the matrix; never limited by it, nor [by a tenant](../tenancy/#roles-and-tenants) |
 | `List` | The other roles |
 | `Grant` | A role's starting permissions, `resource:op`, with `*` for every resource or operation |
 

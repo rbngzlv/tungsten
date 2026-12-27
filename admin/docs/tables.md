@@ -84,7 +84,7 @@ Totals cover every row the list's filters and search match, not just the page on
 
 The list's download button offers CSV and Excel. Both follow the list's filters, search, sort and visible columns, pictures left out, and stream the file, so a large export does not hold the server's memory. A file ends at 1,000,000 rows, and its last line says so. In Excel, numbers, amounts and dates are real values and the header row is frozen; times are written in the viewer's time zone. Exporting needs `OpExport`.
 
-A resource with `Import: true` in its [`Meta`](resources.md) takes a CSV file back: the header names the form's fields, every row goes through the form's rules, and one wrong row means nothing is saved. A number's decimal mark is a dot or a comma. In a column of whole numbers, `25.000` is twenty-five thousand; in one that takes decimals it is 25, so write `25000` there.
+A resource with `Import: true` in its [`Meta`](resources.md) takes a CSV file back: the header names the form's fields, every row goes through the form's rules, and one wrong row means nothing is saved. A number's decimal mark is a dot or a comma. In a column of whole numbers, `25.000` is twenty-five thousand; in one that takes decimals it is 25, so write `25000` there. An amount is read by its groups of three, so `25.000` and `25,000` in a `Money` column are both twenty-five thousand, except in a currency with three decimals, such as the Kuwaiti dinar, where they are 25.
 
 Text that a spreadsheet would run as a formula (`=`, `+`, `-`, `@` at the start) is escaped in CSV. In Excel, text cells are written as text, so the same text never runs as a formula there either.
 

@@ -361,3 +361,30 @@ func TestInstallKnowsAResourceThatMoved(t *testing.T) {
 		t.Errorf("a second run changed %v", rep.Changes)
 	}
 }
+
+// An app whose own pages were never built is told so: they come up empty.
+func TestAnAppWithoutItsBuild(t *testing.T) {
+	dir := t.TempDir()
+	add := func(name string) {
+		t.Helper()
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if Unbuilt(dir) {
+		t.Error("an app with no front end has nothing to build")
+	}
+	add("package.json")
+	add("vite.config.ts")
+	if !Unbuilt(dir) {
+		t.Error("a front end that was never built is not told")
+	}
+	add("public/build/manifest.json")
+	if Unbuilt(dir) {
+		t.Error("a built front end is told to build")
+	}
+}

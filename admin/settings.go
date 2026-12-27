@@ -42,9 +42,12 @@ type settingRow struct {
 // form's fields, but no model holds them.
 type settingsModel struct{}
 
-// Setting returns one setting's stored value, decoded from JSON: a string,
-// float64, bool, []any for tags, or nil. ok is false when it was never
-// saved; then use your own default (the field's Default is only the form's).
+// Setting returns one setting's stored value: a string, float64, bool, or nil
+// when it was left empty. A Number and a Money (in minor units) are float64,
+// a Toggle is a bool, everything else is a string: a Date and a DateTime as
+// "2027-01-04T00:00:00Z", Tags as "a, b", and a CheckboxList, KeyValue and
+// Repeater as JSON. ok is false when it was never saved; then use your own
+// default (the field's Default is only the form's).
 //
 //	name, _ := admin.Setting(ctx, "site_name")
 func Setting(ctx context.Context, key string) (value any, ok bool, err error) {

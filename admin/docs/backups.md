@@ -44,7 +44,7 @@ backup.New().
 
 ## Who may
 
-A backup is the whole database, password hashes included. With [roles](roles.md) on, only the super role may make, list and download them, unless `Can` says otherwise.
+A backup is the whole database, password hashes included. With [roles](roles.md) on, only the super role may make, list and download them, unless `Can` says otherwise. Under [Tenancy](tenancy.md#roles-and-tenants) too a backup holds every tenant's data, so nobody of one tenant should have that role.
 
 Without roles the panel cannot tell its users apart, so nobody may until `Can` says who. The page then shows how the backups stand and what is missing; the daily backup and `backup:run` go on.
 

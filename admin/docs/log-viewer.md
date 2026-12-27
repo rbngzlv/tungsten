@@ -1,6 +1,6 @@
 # Log viewer
 
-The log viewer keeps the app's warnings and errors, from its web server and its queue workers, in the database and lists them in the panel.
+The log viewer keeps the app's warnings and errors, from its web server and its queue workers, in the database and lists them in the panel. Who changed which record is another log, the panel's own [activity log](pages-and-settings.md#activity-log).
 
 ![The Logs list: level badges, messages and when each was logged, with a level filter](https://tungstengo.com/static/img/plugin-logs-light.webp)
 

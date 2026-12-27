@@ -167,7 +167,8 @@ func TestAValueLargerThanItsColumn(t *testing.T) {
 	// What the model's own field holds, on every database.
 	bound(map[string]any{"crates": "40000"}, "max", "32767")
 	bound(map[string]any{"crates": -40000}, "min", "-32768")
-	bound(map[string]any{"pieces": "1e30"}, "max", "9223372036854775807")
+	// An int64 takes what a browser holds digit for digit, not all it could.
+	bound(map[string]any{"pieces": "1e30"}, "max", 9007199254740991)
 	if strings.HasPrefix(testDatabaseURL(), "sqlite") {
 		client.PostJSON(bills, map[string]any{"name": "A", "amount": "1", "tax": "99999999999", "boxes": 3000000000}).AssertCreated()
 		return // which holds a column to no size

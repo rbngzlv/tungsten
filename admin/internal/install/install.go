@@ -54,6 +54,16 @@ type Report struct {
 	MakeUser bool
 }
 
+// Unbuilt reports whether the app has a front end of its own that was never
+// built: its pages come up empty then, which looks like the panel's fault.
+func Unbuilt(dir string) bool {
+	has := func(name string) bool {
+		_, err := os.Stat(filepath.Join(dir, filepath.FromSlash(name)))
+		return err == nil
+	}
+	return has("package.json") && (has("vite.config.ts") || has("vite.config.js")) && !has("public/build/manifest.json") && !has("public/build/.vite/manifest.json")
+}
+
 // Run installs the panel into the app at o.Dir.
 func Run(o Options) (Report, error) {
 	var rep Report

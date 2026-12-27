@@ -31,6 +31,10 @@ For every model with the `Column`:
 
 A resource whose model lacks the column, such as a shared list of countries or the users, is not narrowed. When the table has the column and only the model leaves it out, `go run . admin:doctor` warns you: such a resource shows every tenant's records. `Unique` rules still look across every tenant: two tenants cannot both have a company named "Acme" if the name is unique.
 
+## Roles and tenants
+
+The [super role](../roles/) is the super role of the whole panel, not of one tenant. If your `Roles.Of` answers by the current tenant, "owner of this team", do not give `Super` for it: that owner could change the role matrix and the settings of every tenant, read the errors and jobs of all of them, and download the whole database with the [backups](../backups/) plugin. Keep `Super` for your own staff, and give a team's owner a role from `List` with the permissions they need.
+
 ## Your own code
 
 Widgets, pages and actions you write run your own queries, which the panel cannot narrow for you. Read the current tenant and narrow them:

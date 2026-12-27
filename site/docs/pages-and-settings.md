@@ -64,8 +64,21 @@ The fields are ordinary form fields, with their rules. Read a value anywhere in 
 
 ```go
 name := admin.SettingString(ctx, "shop_name", "My shop")
-v, ok, err := admin.Setting(ctx, "orders_open") // decoded JSON: string, float64, bool...
+v, ok, err := admin.Setting(ctx, "orders_open") // any: see the table
 ```
+
+| Field | `Setting` returns |
+| --- | --- |
+| Toggle | `bool` |
+| Number | `float64` |
+| Money | `float64`, in minor units: `1250` is €12.50 |
+| Date, DateTime | `string` in UTC, `"2027-01-04T09:30:00Z"`; a Date is midnight of its day |
+| Tags | `string`, `"a, b"` |
+| CheckboxList | `string` of JSON, `["a","b"]` |
+| KeyValue | `string` of JSON, `[{"key":"k","value":"v"}]` |
+| Repeater | `string` of JSON, a list of objects by field name |
+| any other | `string` |
+| any, left empty | `nil` |
 
 `Default` only fills the form; until someone saves, `Setting` reports `ok == false` and your code picks the fallback. Run `go run . migrate` after adding settings. A `ReadOnly()` field shows its value and is never saved. Settings keep values: a file, media, `BelongsToMany` or password field stops the app at startup. Keep secrets in `.env`.
 
@@ -83,6 +96,15 @@ admin.Notify(ctx, order.OwnerID, admin.Notification{
 ```
 
 `Notify` joins the caller's transaction, so a notification about a write that rolls back is never sent.
+
+Notifications stay in `admin_notifications` until you delete them, read ones too. On a busy panel give them a scheduled task of your own:
+
+```go
+s.Call("prune-notifications", func(ctx context.Context) error {
+    _, err := db.Table("admin_notifications").Where("created_at", "<", date.Now(ctx).AddDate(0, -3, 0)).Delete(ctx)
+    return err
+}).Daily()
+```
 
 ## Activity log
 
@@ -108,6 +130,10 @@ c.ActivityAccess = func(r *web.Request) admin.ActivityAccess {
 A record deleted for good can no longer be asked whose it was. Where a resource has a `Query` or a `Can`, `ActivitySeen` leaves its entries out, since they may be about someone else's record. Without `ActivityAccess` the [super role](../roles/) has `ActivityAll`; with roles off nobody has, so name who should. When two people change one record at the same time, the second is told who saved it before them, whatever they may read of the log.
 
 Changes to the settings are in it for those who may open the Settings page, and changes users make to their own account (the profile, two-factor sign-in) for the super role, or for everyone when roles are off. Both name what was changed, never the values.
+
+The log is never shortened by the panel: how long to keep who changed what is your decision, and in some trades the law's. It is one row for each change in `admin_activity`; a scheduled task like [the one for notifications](#notifications) deletes the old ones, by the same `created_at`.
+
+This log is about people: what users did to records in the panel. What went wrong in the app itself, its warnings and errors, is the [log viewer](../log-viewer/) plugin's.
 
 ## Saved views and the profile
 
