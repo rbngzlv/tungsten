@@ -33,7 +33,7 @@ Then `go run . migrate`, for one table, `log_entries`. **Logs** is in the menu's
 
 Each record has its level, message, fields and host, newest first. The fields include what the framework adds in the app's own log: the request's id, the command, job or task it came from, and your log context. Search covers the message and the fields, so a request id from a customer's screenshot finds its lines. Filters pick a level and a span of days.
 
-Records come from the web server and from the queue workers. With several servers, each writes its own, and a **Host** column names the machine.
+Records come from the web server and from the queue workers. With several servers, each writes its own, and a **Host** column, hidden until you show it, names the machine.
 
 ## What it does not change
 
