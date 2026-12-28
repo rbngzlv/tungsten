@@ -19,6 +19,8 @@ c.Density = "compact"  // ADMIN_DENSITY: or "comfortable"
 
 Compact tightens rows, controls and cards for people who work through long lists all day.
 
+With `c.FixedAppearance = true` (`ADMIN_FIXED_APPEARANCE=true`) everyone gets the app's `Theme` and `Density`, whatever they picked before, and the Appearance page is left out. Light or dark stays each user's choice in the user menu.
+
 ![An orders list in the Classic theme, light](https://tungstengo.com/static/img/themes/classic-light.webp)
 
 ![The same list in the Classic theme, dark](https://tungstengo.com/static/img/themes/classic-dark.webp)

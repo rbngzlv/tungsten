@@ -131,3 +131,22 @@ test('an app component that is missing or fails is named once', async ({ page, p
     // Said on purpose; nothing else was.
     problems.splice(0, problems.length, ...problems.filter((p) => !/component "headcount" failed/.test(p)));
 });
+
+test('an app that fixes its look leaves the mode to the user', async ({ page }) => {
+    await page.evaluate(() => {
+        localStorage.setItem('admin:density', 'compact');
+        localStorage.setItem('admin:theme', 'contrast');
+    });
+    // As the shell is with Config.FixedAppearance, which the demo leaves off.
+    await page.route('**/admin/', async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace('<html ', '<html data-fixed-appearance ') });
+    });
+    await page.goto('');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
+    await expect(page.locator('html')).toHaveAttribute('data-density', 'comfortable');
+    await page.getByRole('button', { name: /Account/ }).click();
+    await expect(page.getByRole('menuitem', { name: 'Appearance' })).toHaveCount(0);
+    await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+});

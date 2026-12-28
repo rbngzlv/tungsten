@@ -8,7 +8,7 @@ import { BrandMark } from './Brand';
 import { ProfilePage, SettingsPage } from './Pages';
 import { AppearancePage } from './AppearancePage';
 import { DashboardsPage } from './DashboardsPage';
-import { forgetMissingTheme } from './theme';
+import { fixedAppearance, forgetMissingTheme } from './theme';
 import { RecordLinks } from './cells';
 import { setHost } from './extensions';
 import { upFrom } from './up';
@@ -75,7 +75,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
     const settingsPage = url.pathname === `${path}/settings`;
     const rolesPage = url.pathname === `${path}/roles`;
     const securityPage = url.pathname === `${path}/security`;
-    const appearancePage = url.pathname === `${path}/appearance`;
+    const appearancePage = !fixedAppearance() && url.pathname === `${path}/appearance`;
     const dashboardsPage = url.pathname === `${path}/dashboards` || url.pathname.startsWith(`${path}/dashboards/`);
     const dashboardID = url.pathname.startsWith(`${path}/dashboards/`) ? decodeURIComponent(url.pathname.slice(path.length + 12)) : undefined;
     const pages = schema.data?.pages ?? [];

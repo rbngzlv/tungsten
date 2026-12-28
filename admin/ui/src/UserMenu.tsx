@@ -6,7 +6,7 @@ import { fetchMe, logout, type UserInfo } from './api';
 import { languages, locale, setLocale, t } from './i18n';
 import { menuItems, useMenuKeys } from './menu';
 import { PanelVersion } from './PanelVersion';
-import { saveAppearance, storedAppearance, type Mode } from './theme';
+import { fixedAppearance, saveAppearance, storedAppearance, type Mode } from './theme';
 
 // UserMenu sits at the foot of the sidebar: who is signed in, and the way out.
 export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onProfile, onSecurity }: { path: string; compact?: boolean; onShortcuts?: () => void; onAppearance?: () => void; onProfile?: () => void; onSecurity?: () => void }) {
@@ -128,7 +128,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                             <ChevronRight className="size-3.5 text-ink-faint rtl:-scale-x-100" />
                         </button>
                     )}
-                    {onAppearance && (
+                    {!fixedAppearance() && onAppearance && (
                         <button role="menuitem" type="button" onClick={() => { setOpen(false); onAppearance(); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                             <Palette className="size-4 text-ink-faint" />
                             {t.appearance}

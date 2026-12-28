@@ -132,6 +132,7 @@ m.Web.Append(auth.Session[models.User]{})
 | `ADMIN_IDLE_MINUTES` | `0` | Signs a user out after that many minutes without using the panel; `0` leaves it to `SESSION_LIFETIME` ([Access](../access/#an-idle-timeout-for-the-panel)) |
 | `ADMIN_THEME` | `classic` | The starting theme: `classic`, `slate`, `contrast` |
 | `ADMIN_DENSITY` | `comfortable` | `comfortable` or `compact` |
+| `ADMIN_FIXED_APPEARANCE` | `false` | Everyone gets the app's `Theme` and `Density` and there is no Appearance page; light or dark stays in the user menu |
 | `ADMIN_EMAILS` | none | Emails the generated access rule lets in |
 
 Each can also be set in Go on `admin.Config`, which wins over the environment.

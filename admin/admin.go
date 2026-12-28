@@ -99,6 +99,10 @@ type Config struct {
 	// "compact", which tightens rows, controls and cards. ADMIN_DENSITY
 	// sets it.
 	Density string
+	// FixedAppearance gives everyone the app's Theme and Density and leaves
+	// out the Appearance page; light or dark stays each user's choice in the
+	// user menu. ADMIN_FIXED_APPEARANCE sets it.
+	FixedAppearance bool
 	// Themes are the app's own themes; see Theme.
 	Themes []Theme
 	// Scripts are the app's own JavaScript modules, loaded after the panel:
@@ -245,14 +249,15 @@ var sentences embed.FS
 func (p *Panel) Register(app *laravel.Registrar) error {
 	env := app.Env()
 	p.cfg = Config{
-		Path:      env.String("ADMIN_PATH", "/admin"),
-		Brand:     env.String("ADMIN_BRAND", "Admin"),
-		Logo:      env.String("ADMIN_LOGO", ""),
-		Color:     env.String("ADMIN_COLOR", ""),
-		Locale:    env.String("ADMIN_LOCALE", ""),
-		Languages: env.List("ADMIN_LANGUAGES"),
-		Theme:     env.String("ADMIN_THEME", ""),
-		Density:   env.String("ADMIN_DENSITY", ""),
+		Path:            env.String("ADMIN_PATH", "/admin"),
+		Brand:           env.String("ADMIN_BRAND", "Admin"),
+		Logo:            env.String("ADMIN_LOGO", ""),
+		Color:           env.String("ADMIN_COLOR", ""),
+		Locale:          env.String("ADMIN_LOCALE", ""),
+		Languages:       env.List("ADMIN_LANGUAGES"),
+		Theme:           env.String("ADMIN_THEME", ""),
+		Density:         env.String("ADMIN_DENSITY", ""),
+		FixedAppearance: env.Bool("ADMIN_FIXED_APPEARANCE", false),
 
 		AdminEmails:   env.List("ADMIN_EMAILS"),
 		UploadQuotaMB: env.Int("ADMIN_UPLOAD_QUOTA_MB", 0),

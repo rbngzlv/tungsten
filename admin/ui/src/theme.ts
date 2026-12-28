@@ -19,6 +19,12 @@ export interface Appearance {
 const keys = { mode: 'admin:mode', theme: 'admin:theme', density: 'admin:density' } as const;
 const root = () => document.documentElement;
 
+// With Config.FixedAppearance the theme and density are the app's; light or
+// dark stays the user's.
+export function fixedAppearance(): boolean {
+    return root().hasAttribute('data-fixed-appearance');
+}
+
 export function defaults(): { theme: string; density: Density } {
     return {
         theme: root().dataset.defaultTheme || 'classic',
@@ -36,10 +42,12 @@ function read(key: string): string | null {
 
 export function storedAppearance(): Appearance {
     const d = defaults();
-    const mode = read(keys.mode);
+    const picked = read(keys.mode);
+    const mode = picked === 'light' || picked === 'dark' ? picked : 'system';
+    if (fixedAppearance()) return { mode, ...d };
     const density = read(keys.density);
     return {
-        mode: mode === 'light' || mode === 'dark' ? mode : 'system',
+        mode,
         theme: read(keys.theme) || d.theme,
         density: density === 'compact' || density === 'comfortable' ? density : d.density,
     };

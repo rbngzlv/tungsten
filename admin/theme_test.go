@@ -51,3 +51,23 @@ func TestThemesReachTheShellAndTheSchema(t *testing.T) {
 
 	client.Get("/admin/plugins/woodland/assets/ink.css").AssertOK().AssertSee("--color-accent")
 }
+
+// FixedAppearance gives everyone the app's theme and density, whatever they
+// picked before; light or dark stays theirs.
+func TestFixedAppearanceUsesTheAppsLook(t *testing.T) {
+	client := newApp(t, allow, laraveltest.Env(map[string]string{
+		"ADMIN_FIXED_APPEARANCE": "true",
+		"ADMIN_THEME":            "slate",
+		"ADMIN_DENSITY":          "compact",
+	}))
+	client.Get("/admin").AssertOK().
+		AssertSee(`data-fixed-appearance`).
+		AssertSee(`data-theme="slate" data-density="compact"`).
+		AssertSee(`admin:mode`).
+		AssertDontSee(`admin:theme`)
+
+	open := newApp(t, allow)
+	open.Get("/admin").AssertOK().
+		AssertDontSee(`data-fixed-appearance`).
+		AssertSee(`admin:theme`)
+}
