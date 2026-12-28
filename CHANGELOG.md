@@ -11,6 +11,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A unique index over two fields of a form, such as one booking per member and class, refuses the two together: "A record with these values already exists.", above the form and beside the line of an import. One of the two was said to be taken, not the same one on every database
 - On PostgreSQL and MySQL a value refused by the index on `first_name` is told on that field, not on a field called `name` that comes before it in the form
 - On a developer's machine, the hint after a refused sign-in with `ADMIN_EMAILS` empty says that it speaks of the installer's rule. It told an app that lets people in by their role to add an email that its rule does not read
+- A `field.Hidden` in an action's form is not shown. The dialog drew it as a text box, which the user could change; its value still goes with the others
 
 **Documentation**
 

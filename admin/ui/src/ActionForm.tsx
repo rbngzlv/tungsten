@@ -85,7 +85,7 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
                     {count > 0 && <p id={`${id}-for`} className="mt-0.5 text-sm text-ink-muted">{t.actionFor(count)}</p>}
                 </header>
                 <div className="flex flex-col gap-5 p-5">
-                    {form.filter((f) => !isMarker(f)).map((field) => (
+                    {form.filter((f) => !isMarker(f) && f.type !== 'hidden').map((field) => (
                         <ShownWhen key={field.name} control={control} field={field} conditions={conditionsOf(field, form)} className="min-w-0">
                             <Controller
                                 name={field.name}
