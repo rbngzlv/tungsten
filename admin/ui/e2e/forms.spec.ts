@@ -670,3 +670,120 @@ test('staying on an unsaved form keeps its address', async ({ page }) => {
     await expect(page).toHaveURL(/r\/companies$/);
     await expect(rows(page).first()).toBeVisible();
 });
+
+// The settings, an action and a page draw a Repeater as a record's form
+// does, and leave a Hidden field out of sight while its value goes along.
+test('the settings hold a list of small forms', async ({ page }) => {
+    await page.goto('settings');
+    await page.getByRole('button', { name: 'Add link' }).click();
+    await field(page, 'footer_links.0.text').fill('Terms');
+    await save(page);
+    await expect(errorOf(page, 'footer_links.0.url')).toHaveText('This field is required.');
+    await field(page, 'footer_links.0.url').fill('https://example.com/terms');
+    await save(page);
+    await toast(page, 'Saved.');
+    await page.reload();
+    await expect(field(page, 'footer_links.0.text')).toHaveValue('Terms');
+    await expect(field(page, 'footer_links.0.url')).toHaveValue('https://example.com/terms');
+    await page.getByRole('button', { name: 'Remove item' }).click();
+    await save(page);
+    await toast(page, 'Saved.');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Add link' })).toBeVisible();
+    await expect(field(page, 'footer_links.0.text')).toHaveCount(0);
+});
+
+const orderFields = [
+    { name: 'lines', type: 'repeater', label: 'Lines', add_label: 'Add line', rules: { required: true }, fields: [
+        { name: 'code', type: 'text', label: 'Code', rules: { required: true } },
+        { name: 'source', type: 'hidden', label: 'Source', rules: {} },
+    ] },
+    { name: 'channel', type: 'hidden', label: 'Channel', rules: {}, default: 'desk' },
+];
+
+test("an action's form holds a list and a hidden value", async ({ page }) => {
+    await page.route('**/api/schema', async (route) => {
+        const schema = await (await route.fetch()).json();
+        schema.resources.find((r: { slug: string }) => r.slug === 'companies').actions.find((a: { name: string }) => a.name === 'publish_drafts').form = orderFields;
+        route.fulfill({ json: schema });
+    });
+    // Without the schema the page carries, the panel asks for it.
+    await page.route((url) => url.pathname.endsWith('/admin/r/companies'), async (route) => {
+        const html = await (await route.fetch()).text();
+        route.fulfill({ body: html.replace(/ data-boot="[^"]*"/, ''), contentType: 'text/html' });
+    });
+    let sent: unknown;
+    let refuse = true;
+    await page.route('**/actions/publish_drafts', (route) => {
+        sent = route.request().postDataJSON().values;
+        if (refuse) return route.fulfill({ status: 422, json: { message: 'The given data was invalid.', errors: { 'lines.1.code': [{ rule: 'message', value: 'Sold out.' }] } } });
+        return route.fulfill({ json: { message: 'Ordered.', count: 0 } });
+    });
+    await page.goto('r/companies');
+    await page.getByRole('button', { name: 'Publish drafts' }).click();
+    const dialog = page.getByRole('dialog');
+    const add = dialog.getByRole('button', { name: 'Add line' });
+    await add.click();
+    await field(page, 'lines.0.code').fill('A1');
+    await add.click();
+    await field(page, 'lines.1.code').fill('B2');
+    await expect(dialog.getByText('Channel')).toHaveCount(0);
+    await expect(dialog.getByText('Source')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Publish drafts' }).click();
+    // What is refused in an item is said under it, and has the focus.
+    await expect(errorOf(page, 'lines.1.code')).toHaveText('Sold out.');
+    await expect(field(page, 'lines.1.code')).toBeFocused();
+    refuse = false;
+    await dialog.getByRole('button', { name: 'Publish drafts' }).click();
+    await toast(page, 'Ordered.');
+    expect(sent).toEqual({ lines: [{ code: 'A1' }, { code: 'B2' }], channel: 'desk' });
+});
+
+test("a page's form holds a list and a hidden value", async ({ page }) => {
+    await page.route('**/api/pages/reports', async (route) => {
+        const body = await (await route.fetch()).json();
+        const form = body.blocks.find((b: { name?: string }) => b.name === 'rename_city');
+        Object.assign(form, { form: orderFields, values: { channel: 'desk' } });
+        route.fulfill({ json: body });
+    });
+    let sent: unknown;
+    await page.route('**/api/pages/reports/forms/rename_city', (route) => {
+        sent = route.request().postDataJSON();
+        route.fulfill({ json: { message: 'Ordered.' } });
+    });
+    await page.goto('p/reports');
+    const run = page.getByRole('button', { name: 'Rename' });
+    await run.click();
+    // The list as a whole is missing: it is told there, and has the focus.
+    await expect(errorOf(page, 'lines')).toHaveText('This field is required.');
+    await expect(field(page, 'lines')).toBeFocused();
+    await page.getByRole('button', { name: 'Add line' }).click();
+    await field(page, 'lines.0.code').fill('A1');
+    await expect(page.getByText('Channel', { exact: true })).toHaveCount(0);
+    await run.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click();
+    await toast(page, 'Ordered.');
+    expect(sent).toEqual({ lines: [{ code: 'A1' }], channel: 'desk' });
+});
+
+// What a save refuses of a Repeater as a whole, such as too few items, is
+// told on it and does not stand in the way of the next save.
+test('a list refused as a whole is saved once it is right', async ({ page }) => {
+    await newCompany(page, unique('Refused list'));
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    let refused = false;
+    await page.route('**/api/r/companies/*', (route) => {
+        if (route.request().method() !== 'PATCH' || refused) return route.fallback();
+        refused = true;
+        return route.fulfill({ status: 422, json: { message: 'The given data was invalid.', errors: { branches: [{ rule: 'min_items', value: 1 }] } } });
+    });
+    await field(page, 'name').fill(unique('Refused list'));
+    await save(page);
+    await expect(errorOf(page, 'branches')).toBeVisible();
+    await expect(field(page, 'branches')).toBeFocused();
+    await page.getByRole('button', { name: 'Add branch' }).click();
+    await field(page, 'branches.0.name').fill('Harbour');
+    await field(page, 'branches.0.city').selectOption('Lisbon');
+    await save(page);
+    await toast(page, 'Saved.');
+});

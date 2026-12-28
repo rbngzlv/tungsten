@@ -102,6 +102,7 @@ action.Bulk("move", "Move to category").
 | Toggle | `.Bool(name)` |
 | Date, DateTime | `t, ok := in.Values.Time(name)`; a Date is midnight UTC of its day, so `date.Of(t)` is the day; a DateTime is the moment the user picked on their own clock, in UTC |
 | Money | `n, ok := in.Values[name].(int64)`: minor units, such as cents; `ok` is false when it was left empty |
+| Repeater | `.String(name)`: JSON text, a list of objects by field name, `[{"code":"A1","count":2}]`; empty for no items |
 
 File and Media fields belong in a resource's form: an action that asks for one stops the app at startup.
 

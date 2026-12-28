@@ -4,13 +4,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
 import { ApiError, fetchPage, pageFormURL, runPageForm, type BlockData } from './api';
 import { Cell } from './cells';
 import { ConfirmDialog } from './ConfirmDialog';
-import { FieldInput } from './fields';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
 import { renderMarkdown } from './markdown';
@@ -18,7 +17,7 @@ import { conditionsOf } from './conditions';
 import { PageTitle } from './PageTitle';
 import { afterWrite } from './refresh';
 import { reveal } from './Reveal';
-import { cellClass, FieldRow, gridClass, initialValues, missingRequired, sectionsOf, ShownWhen, type Values } from './RecordForm';
+import { cellClass, FormField, gridClass, initialValues, missingRequired, sectionsOf, submitting, type Values } from './RecordForm';
 import { WidgetGrid } from './Widgets';
 
 export function CustomPage({ path, slug, notify }: { path: string; slug: string; notify: (msg: string) => void }) {
@@ -146,7 +145,8 @@ function TableBlock({ block }: { block: BlockData }) {
 function FormBlock({ path, slug, block, notify }: { path: string; slug: string; block: BlockData; notify: (msg: string) => void }) {
     const form = block.form ?? [];
     const queries = useQueryClient();
-    const { control, handleSubmit, setError, clearErrors, formState } = useForm<Values>({ defaultValues: initialValues(form, block.values) });
+    const held = useForm<Values>({ defaultValues: initialValues(form, block.values) });
+    const { control, setError, formState } = held;
     const [asking, setAsking] = useState<Values | null>(null);
 
     const mutation = useMutation({
@@ -174,9 +174,8 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
     const failed = mutation.error && !(mutation.error instanceof ApiError && mutation.error.onFields) ? mutation.error : undefined;
     // A form that asks first checks its required fields before asking, so
     // the question is not followed by "fill this in".
-    const submit = handleSubmit((v) => {
+    const submit = submitting(held, (v) => {
         if (!block.confirm) return mutation.mutate(v);
-        clearErrors();
         const missing = missingRequired(form, form, v, false);
         for (const f of missing) setError(f.name, { type: 'required', message: t.rule('required') });
         if (missing.length > 0) return document.getElementById(`field-${missing[0].name}`)?.focus();
@@ -199,29 +198,17 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
                         )}
                         <div className={gridClass(section)}>
                             {section.fields.map((field) => (
-                                <ShownWhen key={field.name} control={control} field={field} conditions={conditionsOf(field, form)} className={cellClass(field, section)}>
-                                    <Controller
-                                        name={field.name}
-                                        control={control}
-                                        render={({ field: input, fieldState }) => (
-                                            <FieldRow field={field} error={fieldState.error?.message} editing={false}>
-                                                {(row) => (
-                                                    <FieldInput
-                                                        {...row}
-                                                        field={field}
-                                                        value={input.value}
-                                                        onChange={input.onChange}
-                                                        onBlur={input.onBlur}
-                                                        invalid={!!fieldState.error}
-                                                        path={path}
-                                                        slug={`page-${slug}`}
-                                                        optionsFrom={pageFormURL(path, slug, block.name ?? '')}
-                                                    />
-                                                )}
-                                            </FieldRow>
-                                        )}
-                                    />
-                                </ShownWhen>
+                                <FormField
+                                    key={field.name}
+                                    control={control}
+                                    field={field}
+                                    conditions={conditionsOf(field, form)}
+                                    className={cellClass(field, section)}
+                                    editing={false}
+                                    path={path}
+                                    slug={`page-${slug}`}
+                                    input={{ optionsFrom: pageFormURL(path, slug, block.name ?? '') }}
+                                />
                             ))}
                         </div>
                     </section>

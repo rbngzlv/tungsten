@@ -18,6 +18,10 @@ func Settings() []field.Field {
 		field.Text("site_name").Label("Site name").Required().Max(60).Default("Business Directory"),
 		field.Email("contact_email").Label("Contact email").Placeholder("support@example.com"),
 		field.Tags("featured_cities").Label("Featured cities").Placeholder("London, Paris…"),
+		field.Repeater("footer_links").Label("Footer links").Schema(
+			field.Text("text").Label("Text").Required().Max(40).Half(),
+			field.Text("url").Label("Address").Placeholder("https://…").Required().Max(200).Half(),
+		).ItemLabel("text").AddLabel("Add link").MaxItems(6),
 		field.Section("Maintenance"),
 		field.Toggle("maintenance").Label("Maintenance mode").Help("While on, public pages show a notice."),
 		field.Textarea("maintenance_notice").Label("Notice text").Required().Max(300).VisibleWhen("maintenance", true),

@@ -21,7 +21,7 @@ const inputClass =
 const okBorder = 'border-line-strong focus:border-accent focus:ring-accent/70';
 const badBorder = 'border-danger focus:border-danger focus:ring-danger/60';
 
-interface InputProps {
+export interface InputProps {
     field: FieldSpec;
     id: string;
     value: unknown;

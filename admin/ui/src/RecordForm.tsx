@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Controller, useForm, useWatch, type Control, type UseFormGetFieldState, type UseFormSetValue } from 'react-hook-form';
+import { Controller, useForm, useFormState, useWatch, type Control, type UseFormGetFieldState, type UseFormReturn, type UseFormSetValue } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
 import { ApiError, createRecord, deleteRecord, fetchRecord, updateRecord, type FieldSpec, type ResourceSchema } from './api';
@@ -10,7 +10,7 @@ import { momentOf } from './clock';
 import { conditionsOf, holds, type Condition } from './conditions';
 import { Breadcrumbs, type Crumb } from './Breadcrumbs';
 import { ConfirmDialog } from './ConfirmDialog';
-import { FieldInput } from './fields';
+import { FieldInput, type InputProps } from './fields';
 import { pairsOf, slugify } from './fields-extra';
 import { repeaterItems, RepeaterInput } from './fields-repeater';
 import { locale, t } from './i18n';
@@ -118,7 +118,8 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     const detailURL = id ? `${listURL}/${id}` : undefined;
     const returnTo = backURL(path, detailURL ?? listURL);
     const [confirming, setConfirming] = useState(false);
-    const { control, handleSubmit, setError, clearErrors, setValue, getValues, getFieldState, formState } = useForm<Values>({ defaultValues: initial });
+    const held = useForm<Values>({ defaultValues: initial });
+    const { control, setError, clearErrors, setValue, getValues, getFieldState, formState } = held;
     const layout = layoutOf(resource.form.filter((f) => !f.only || f.only === (id ? 'edit' : 'create')));
     const [active, setActive] = useState(0);
     const groupOf = (name: string) => layout.groups.findIndex((g) => g.sections.some((s) => s.fields.some((f) => f.name === name)));
@@ -230,7 +231,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                     </div>
                 )}
 
-                <form noValidate onSubmit={lastStep ? handleSubmit((values) => save.mutate({ values })) : (e) => { e.preventDefault(); nextStep(); }} className={embedded ? '' : 'adm-card rounded-xl border border-line bg-surface shadow-card'}>
+                <form noValidate onSubmit={lastStep ? submitting(held, (values) => save.mutate({ values })) : (e) => { e.preventDefault(); nextStep(); }} className={embedded ? '' : 'adm-card rounded-xl border border-line bg-surface shadow-card'}>
                     <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
                     {failed && (
                         <FormFailed message={failed.message} />
@@ -305,40 +306,19 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                                     )}
                                     <div className={gridClass(section)}>
                                         {section.fields.map((field) => (
-                                            <ShownWhen key={field.name} control={control} field={field} conditions={conditionsOf(field, resource.form)} className={cellClass(field, section)}>
-                                                {field.type === 'repeater' && (
-                                                    <FieldRow field={field} error={repeaterError(formState.errors[field.name])} editing={!!id}>
-                                                        {() => <RepeaterInput field={field} control={control} editing={!!id} path={path} slug={resource.slug} />}
-                                                    </FieldRow>
-                                                )}
-                                                {field.type !== 'repeater' && (
-                                                <Controller
-                                                    name={field.name}
-                                                    control={control}
-                                                    render={({ field: input, fieldState }) => (
-                                                        <FieldRow field={field} error={fieldState.error?.message} editing={!!id}>
-                                                            {(rowProps) => (
-                                                                <FieldInput
-                                                                    {...rowProps}
-                                                                    field={field}
-                                                                    value={input.value}
-                                                                    onChange={input.onChange}
-                                                                    onBlur={input.onBlur}
-                                                                    invalid={!!fieldState.error}
-                                                                    path={path}
-                                                                    slug={resource.slug}
-                                                                    label={labels[field.name]}
-                                                                    choices={choices[field.name]}
-                                                                    fileURL={urls[field.name]}
-                                                                    urls={urls}
-                                                                />
-                                                            )}
-                                                        </FieldRow>
-                                                    )}
-                                                />
-                                                )}
+                                            <FormField
+                                                key={field.name}
+                                                control={control}
+                                                field={field}
+                                                conditions={conditionsOf(field, resource.form)}
+                                                className={cellClass(field, section)}
+                                                editing={!!id}
+                                                path={path}
+                                                slug={resource.slug}
+                                                input={{ label: labels[field.name], choices: choices[field.name], fileURL: urls[field.name], urls }}
+                                            >
                                                 {field.type === 'slug' && field.from && !id && <SlugSync control={control} setValue={setValue} getFieldState={getFieldState} name={field.name} from={field.from} />}
-                                            </ShownWhen>
+                                            </FormField>
                                         ))}
                                     </div>
                                 </section>
@@ -491,7 +471,7 @@ interface Group {
 
 // firstError picks the error that comes first on the form: by field order,
 // then, inside a Repeater, by item and sub-field order.
-function firstError(names: string[], form: FieldSpec[]): string {
+export function firstError(names: string[], form: FieldSpec[]): string {
     const rank = (name: string): number[] => {
         const [top, item, sub] = name.split('.');
         const f = form.findIndex((x) => x.name === top);
@@ -610,6 +590,76 @@ export function FieldRow({ field, error, editing, children }: {
             {error && <p id={`${id}-error`} className="text-sm text-danger">{error}</p>}
             {help && <p id={`${id}-help`} className="text-sm text-ink-muted">{help}</p>}
         </div>
+    );
+}
+
+// submitting runs a form's submit with the errors of the last attempt gone.
+// The library clears those of its inputs itself, but not one set on a
+// Repeater as a whole, and a form that has an error left does nothing.
+export function submitting(form: Pick<UseFormReturn<Values>, 'clearErrors' | 'handleSubmit'>, run: (values: Values) => unknown) {
+    return (e: React.FormEvent) => {
+        form.clearErrors();
+        return form.handleSubmit(run)(e);
+    };
+}
+
+// FormField is one field of a form, whichever form it stands in: a record's,
+// the settings', a page's, an action's or a Repeater item's. A Hidden field
+// shows nothing; its value goes along with the others.
+export function FormField({ control, field, conditions, className, editing, path, slug, input, children }: {
+    control: Control<Values>;
+    field: FieldSpec;
+    conditions: Condition[];
+    className: string;
+    editing: boolean;
+    path: string;
+    slug: string;
+    // input is what only this form knows of the field, such as the label of
+    // the record it is on.
+    input?: Pick<InputProps, 'label' | 'choices' | 'fileURL' | 'urls' | 'optionsFrom'>;
+    children?: React.ReactNode;
+}) {
+    if (field.type === 'hidden') return null;
+    return (
+        <ShownWhen control={control} field={field} conditions={conditions} className={className}>
+            {field.type === 'repeater' ? (
+                <RepeaterRow control={control} field={field} editing={editing} path={path} slug={slug} />
+            ) : (
+                <Controller
+                    name={field.name}
+                    control={control}
+                    render={({ field: held, fieldState }) => (
+                        <FieldRow field={field} error={fieldState.error?.message} editing={editing}>
+                            {(row) => (
+                                <FieldInput
+                                    {...row}
+                                    {...input}
+                                    field={field}
+                                    value={held.value}
+                                    onChange={held.onChange}
+                                    onBlur={held.onBlur}
+                                    invalid={!!fieldState.error}
+                                    path={path}
+                                    slug={slug}
+                                />
+                            )}
+                        </FieldRow>
+                    )}
+                />
+            )}
+            {children}
+        </ShownWhen>
+    );
+}
+
+// RepeaterRow is a Repeater under its label, with the message for it as a
+// whole.
+function RepeaterRow({ control, field, editing, path, slug }: { control: Control<Values>; field: FieldSpec; editing: boolean; path: string; slug: string }) {
+    const { errors } = useFormState({ control, name: field.name });
+    return (
+        <FieldRow field={field} error={repeaterError(errors[field.name])} editing={editing}>
+            {(row) => <RepeaterInput {...row} field={field} control={control} editing={editing} path={path} slug={slug} />}
+        </FieldRow>
     );
 }
 

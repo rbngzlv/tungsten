@@ -27,10 +27,10 @@ func (p *Panel) checkForms() error {
 		return err
 	}
 	checks := []func(Resource, []field.Field) error{
-		checkRepeaters, checkEditable, p.checkTranslatable, checkKeptColumns, checkNoCurrentPassword, checkMoney,
+		checkEditable, p.checkTranslatable, checkKeptColumns, checkNoCurrentPassword, checkMoney,
 	}
 	for _, form := range p.forms() {
-		for _, check := range []func(string, []field.Field) error{checkConditions, checkSlugs, checkKeyValues, p.checkDisplay} {
+		for _, check := range []func(string, []field.Field) error{checkConditions, checkSlugs, checkKeyValues, checkRepeaters, p.checkDisplay} {
 			if err := check(form.of, form.fields); err != nil {
 				return err
 			}
@@ -85,10 +85,10 @@ func (p *Panel) forms() []namedForm {
 	return out
 }
 
-func checkRepeaters(res Resource, fields []field.Field) error {
+func checkRepeaters(of string, fields []field.Field) error {
 	for _, f := range fields {
 		if fieldDef(f).Type == repeaterType {
-			if err := checkRepeater(res.Meta().Slug, f); err != nil {
+			if err := checkRepeater(of, f); err != nil {
 				return err
 			}
 		}

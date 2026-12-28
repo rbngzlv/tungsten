@@ -4,13 +4,12 @@
 
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import { ApiError, type ActionSpec, type ResourceSchema } from './api';
-import { FieldInput } from './fields';
 import { t } from './i18n';
 import { conditionsOf } from './conditions';
-import { FieldRow, initialValues, isMarker, ShownWhen, type Values } from './RecordForm';
+import { firstError, FormField, initialValues, isMarker, submitting, type Values } from './RecordForm';
 
 // givable are the kinds of field a link may fill in: those whose value is
 // one piece of text. A password is never taken from an address.
@@ -40,7 +39,8 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
         else if (filled && f.name in filled && filled[f.name] !== null) defaults[f.name] = filled[f.name];
         else if (f.default !== undefined) defaults[f.name] = f.default;
     }
-    const { control, handleSubmit, setError } = useForm<Values>({ defaultValues: initialValues(form, defaults) });
+    const held = useForm<Values>({ defaultValues: initialValues(form, defaults) });
+    const { control, setError } = held;
     useEffect(() => ref.current?.showModal(), []);
 
     // The action's question stands above its button: the form is where the
@@ -50,7 +50,7 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
         : action.header ? t.confirmHeaderAction(action.label)
         : t.confirmAction(action.label, count);
 
-    const submit = handleSubmit(async (values) => {
+    const submit = submitting(held, async (values) => {
         try {
             await onSubmit(values);
         } catch (err) {
@@ -59,8 +59,8 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
                     setError(name, { type: errs[0].rule, message: t.rule(errs[0].rule, errs[0].value) });
                 }
                 // In a long form the first one may be out of sight.
-                const first = form.find((f) => err.errors[f.name]);
-                if (first) ref.current?.querySelector<HTMLElement>(`#${CSS.escape(`field-${first.name}`)}`)?.focus();
+                const names = Object.keys(err.errors).filter((name) => form.some((f) => f.name === name.split('.')[0]));
+                if (names.length > 0) ref.current?.querySelector<HTMLElement>(`#${CSS.escape(`field-${firstError(names, form)}`)}`)?.focus();
             }
         }
     });
@@ -86,28 +86,16 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
                 </header>
                 <div className="flex flex-col gap-5 p-5">
                     {form.filter((f) => !isMarker(f)).map((field) => (
-                        <ShownWhen key={field.name} control={control} field={field} conditions={conditionsOf(field, form)} className="min-w-0">
-                            <Controller
-                                name={field.name}
-                                control={control}
-                                render={({ field: input, fieldState }) => (
-                                    <FieldRow field={field} error={fieldState.error?.message} editing={false}>
-                                        {(row) => (
-                                            <FieldInput
-                                                {...row}
-                                                field={field}
-                                                value={input.value}
-                                                onChange={input.onChange}
-                                                onBlur={input.onBlur}
-                                                invalid={!!fieldState.error}
-                                                path={path}
-                                                slug={resource.slug}
-                                            />
-                                        )}
-                                    </FieldRow>
-                                )}
-                            />
-                        </ShownWhen>
+                        <FormField
+                            key={field.name}
+                            control={control}
+                            field={field}
+                            conditions={conditionsOf(field, form)}
+                            className="min-w-0"
+                            editing={false}
+                            path={path}
+                            slug={resource.slug}
+                        />
                     ))}
                 </div>
                 <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-x-2 gap-y-3 rounded-b-lg border-t border-line bg-surface px-5 py-3">

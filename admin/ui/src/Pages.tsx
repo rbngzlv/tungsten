@@ -9,14 +9,13 @@ import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import { Centered, ErrorState } from './App';
 import { ApiError, fetchProfile, fetchSettings, saveProfile, saveSettings, type PageForm } from './api';
 import { changedFields } from './changed';
-import { FieldInput } from './fields';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
 import { useHeld } from './held';
 import { PageTitle } from './PageTitle';
 import { useUnsavedGuard } from './router';
 import { conditionsOf } from './conditions';
-import { cellClass, FieldRow, FormFailed, gridClass, initialValues, sectionsOf, ShownWhen, type Values } from './RecordForm';
+import { cellClass, FormFailed, FormField, gridClass, initialValues, sectionsOf, submitting, type Values } from './RecordForm';
 
 // The server's default profile fields are labelled in English; show them in
 // the user's language. Fields an app labels itself are left as they are.
@@ -96,9 +95,10 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
     withCurrentPassword?: boolean;
 }) {
     const queries = useQueryClient();
-    const { control, handleSubmit, setError, reset, formState } = useForm<Values>({
+    const held = useForm<Values>({
         defaultValues: { ...initialValues(page.form, page.data), current_password: '' },
     });
+    const { control, setError, reset, formState } = held;
     const typed = formState.isDirty;
     useUnsavedGuard(typed);
     useEffect(() => onTyped(typed), [typed, onTyped]);
@@ -131,7 +131,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
             <div className="mx-auto max-w-2xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
                 <PageTitle>{title}</PageTitle>
                 <p className="mt-0.5 mb-6 text-sm text-ink-muted">{intro}</p>
-                <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="adm-card rounded-xl border border-line bg-surface shadow-card">
+                <form noValidate onSubmit={submitting(held, (v) => mutation.mutate(v))} className="adm-card rounded-xl border border-line bg-surface shadow-card">
                     <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
                     {failed && <FormFailed message={failed.message} />}
                     {sectionsOf(page.form).map((section, i) => (
@@ -144,28 +144,16 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
                             )}
                             <div className={gridClass(section)}>
                                 {section.fields.map((field) => (
-                                    <ShownWhen key={field.name} control={control} field={field} conditions={conditionsOf(field, page.form)} className={cellClass(field, section)}>
-                                        <Controller
-                                            name={field.name}
-                                            control={control}
-                                            render={({ field: input, fieldState }) => (
-                                                <FieldRow field={field} error={fieldState.error?.message} editing>
-                                                    {(row) => (
-                                                        <FieldInput
-                                                            {...row}
-                                                            field={field}
-                                                            value={input.value}
-                                                            onChange={input.onChange}
-                                                            onBlur={input.onBlur}
-                                                            invalid={!!fieldState.error}
-                                                            path={path}
-                                                            slug={queryKey}
-                                                        />
-                                                    )}
-                                                </FieldRow>
-                                            )}
-                                        />
-                                    </ShownWhen>
+                                    <FormField
+                                        key={field.name}
+                                        control={control}
+                                        field={field}
+                                        conditions={conditionsOf(field, page.form)}
+                                        className={cellClass(field, section)}
+                                        editing
+                                        path={path}
+                                        slug={queryKey}
+                                    />
                                 ))}
                                 {withCurrentPassword && password && i === sectionsOf(page.form).length - 1 && (
                                     <CurrentPassword control={control} passwordField={password.name} emailField={email?.name} email={email ? String(page.data[email.name] ?? '') : ''} />

@@ -45,7 +45,7 @@ page.Form("restock", "Add stock", restock).With(
 )
 ```
 
-The picker offers the records the named resource's list shows the user, with its `Query` and tenant, and only to a user who may view that resource; the record sent must be one of them, or the form refuses it. The handler gets its id as text, `in.Values.String("product_id")`. A page form takes no file, media, `BelongsToMany`, tab or step field: those need a resource's record.
+The picker offers the records the named resource's list shows the user, with its `Query` and tenant, and only to a user who may view that resource; the record sent must be one of them, or the form refuses it. The handler gets its id as text, `in.Values.String("product_id")`. A page form takes no file, media, `BelongsToMany`, tab or step field: those need a resource's record. A `Repeater` asks for a list, such as the lines of an order; the handler reads its values as an [action's](actions.md#asking-for-input) does.
 
 ## Settings
 
