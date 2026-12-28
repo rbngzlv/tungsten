@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- The panel speaks Catalan besides its other languages (`ADMIN_LOCALE=ca`). It is a machine translation awaiting review by native speakers.
+
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 
 Before 0.1 every page of the docs was read against the code. Where the code did not do what a page says, it does now; where the page was wrong, or left out what a reader has to know, the page is put right.

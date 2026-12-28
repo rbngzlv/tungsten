@@ -18,7 +18,7 @@ admin.New(func(c *admin.Config) {
 | `Logo`, `LogoDark` | The mark beside the name; without one, a tile with the brand's first letter |
 | `Color` | The accent of the Classic theme: links, switches, focus rings. The main buttons are near black in every brand, and near white in dark mode; a [theme](themes.md) can change them |
 | `Favicon` | The tab icon. Without one the panel draws the first letter of `Brand` on your `Color` |
-| `Locale` | The interface language for users who have not picked one: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr` or `auto` ([Languages](languages.md)) |
+| `Locale` | The interface language for users who have not picked one: `en`, `ar`, `ca`, `de`, `es`, `fr`, `pt-BR`, `tr` or `auto` ([Languages](languages.md)) |
 
 The colour is written into the page itself, so there is no flash of the default blue, and dark mode uses a lighter mix of it. Pick a colour dark enough to read as text on white. A colour that is not `#rrggbb`, or a logo that is neither a path nor an https URL, stops the app at startup rather than breaking the page.
 

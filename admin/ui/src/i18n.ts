@@ -4,6 +4,7 @@
 
 import { match as matchTag } from './language';
 import { ar } from './locales/ar';
+import { ca } from './locales/ca';
 import { de } from './locales/de';
 import { en, type Dict } from './locales/en';
 import { es } from './locales/es';
@@ -16,6 +17,7 @@ import { tr } from './locales/tr';
 export const languages = [
     { code: 'en', name: 'English', dict: en },
     { code: 'ar', name: 'العربية', dict: ar },
+    { code: 'ca', name: 'Català', dict: ca },
     { code: 'de', name: 'Deutsch', dict: de },
     { code: 'es', name: 'Español', dict: es },
     { code: 'fr', name: 'Français', dict: fr },

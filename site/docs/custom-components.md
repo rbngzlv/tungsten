@@ -61,7 +61,7 @@ Of the `field`, `column` and `widget` objects, these keys are kept from one rele
 
 Anything else in them is the panel's own way of drawing its built-in parts, and may change in any release without notice.
 
-`window.Admin` also gives `React`, `h` (`React.createElement`) and `locale` (the user's panel language: `en`, `ar`, `de`, `es`, `fr`, `pt-BR` or `tr`; `document.documentElement.dir` is `rtl` for Arabic), and, from `version` 2:
+`window.Admin` also gives `React`, `h` (`React.createElement`) and `locale` (the user's panel language: `en`, `ar`, `ca`, `de`, `es`, `fr`, `pt-BR` or `tr`; `document.documentElement.dir` is `rtl` for Arabic), and, from `version` 2:
 
 | | |
 | --- | --- |

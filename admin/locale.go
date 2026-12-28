@@ -12,7 +12,7 @@ import (
 
 // panelLocales are the languages the panel's own text is written in: the
 // interface's ui/src/i18n.ts, which a test keeps in step.
-var panelLocales = []string{"en", "ar", "de", "es", "fr", "pt-BR", "tr"}
+var panelLocales = []string{"en", "ar", "ca", "de", "es", "fr", "pt-BR", "tr"}
 
 // answers are a switch's two values where the server names them, in a chart.
 // They are not in sentences/*.json: a translation there would reach the app's
@@ -20,6 +20,7 @@ var panelLocales = []string{"en", "ar", "de", "es", "fr", "pt-BR", "tr"}
 var answers = map[string]struct{ yes, no string }{
 	"en":    {"Yes", "No"},
 	"ar":    {"نعم", "لا"},
+	"ca":    {"Sí", "No"},
 	"de":    {"Ja", "Nein"},
 	"es":    {"Sí", "No"},
 	"fr":    {"Oui", "Non"},

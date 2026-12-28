@@ -29,6 +29,7 @@ func newLocaleApp(t *testing.T, env map[string]string) *laraveltest.Client {
 		Migrations: testMigrations,
 		Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
 		Translations: fstest.MapFS{
+			"ca.json":    {Data: []byte(`{"Hello": "Hola"}`)},
 			"tr.json":    {Data: []byte(`{"Hello": "Merhaba"}`)},
 			"nl.json":    {Data: []byte(`{"Hello": "Hallo"}`)},
 			"pt_BR.json": {Data: []byte(`{"Hello": "Olá"}`)},
@@ -62,6 +63,7 @@ func TestTheServerKnowsTheUsersLanguage(t *testing.T) {
 	}{
 		"nothing set":                   {page: "en", hello: "Hello"},
 		"the user's pick":               {picked: "tr", page: "tr", hello: "Merhaba"},
+		"a Catalan pick":                {picked: "ca", page: "ca", hello: "Hola"},
 		"a pick with a region":          {picked: "pt-BR", page: "pt-BR", hello: "Olá"},
 		"the pick wins over the panel":  {env: map[string]string{"ADMIN_LOCALE": "de"}, picked: "tr", page: "tr", hello: "Merhaba"},
 		"the panel wins over the app":   {env: map[string]string{"ADMIN_LOCALE": "tr", "APP_LOCALE": "nl"}, page: "tr", hello: "Merhaba"},

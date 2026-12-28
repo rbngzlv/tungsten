@@ -8,8 +8,8 @@ import (
 // The same cases as ui/test/language.test.mjs: both sides match alike.
 func TestMatchLocale(t *testing.T) {
 	for tag, want := range map[string]string{
-		"de": "de", "pt-BR": "pt-BR", "pt-br": "pt-BR", "TR": "tr",
-		"de-AT": "de", "pt-PT": "pt-BR", "pt": "pt-BR", "en-US": "en", "es-419": "es",
+		"de": "de", "ca": "ca", "pt-BR": "pt-BR", "pt-br": "pt-BR", "TR": "tr",
+		"de-AT": "de", "ca-ES": "ca", "pt-PT": "pt-BR", "pt": "pt-BR", "en-US": "en", "es-419": "es",
 		"nl": "", "": "", "*": "",
 		// As Laravel for Go writes a region.
 		"pt_BR": "pt-BR", "de_AT": "de",

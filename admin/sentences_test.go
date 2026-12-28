@@ -52,6 +52,7 @@ func TestTheServersSentencesAreInTheUsersLanguage(t *testing.T) {
 		want   string
 	}{
 		"English":                       {picked: "en", want: inUse},
+		"Catalan":                       {picked: "ca", want: "Altres registres encara fan servir aquest, per tant no es pot eliminar. Elimina o mou primer aquells."},
 		"Turkish":                       {picked: "tr", want: "Başka kayıtlar bunu hâlâ kullanıyor, bu yüzden silinemez. Önce onları silin ya da taşıyın."},
 		"a language with a region":      {picked: "pt-BR", want: "Outros registros ainda usam este, por isso ele não pode ser excluído. Exclua ou mova esses primeiro."},
 		"the app's own words":           {picked: "tr", app: `{"` + inUse + `": "Önce kitapları kaldırın."}`, want: "Önce kitapları kaldırın."},

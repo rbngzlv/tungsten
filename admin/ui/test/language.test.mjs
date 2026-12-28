@@ -3,10 +3,12 @@ import { test } from 'node:test';
 
 import { match } from '../src/language.ts';
 
-const codes = ['en', 'de', 'es', 'fr', 'pt-BR', 'tr'];
+const codes = ['en', 'ca', 'de', 'es', 'fr', 'pt-BR', 'tr'];
 
 test('a language tag finds the panel language it names', () => {
     assert.equal(match('de', codes), 'de');
+    assert.equal(match('ca', codes), 'ca');
+    assert.equal(match('CA', codes), 'ca');
     assert.equal(match('pt-BR', codes), 'pt-BR');
     assert.equal(match('pt-br', codes), 'pt-BR');
     assert.equal(match('TR', codes), 'tr');
@@ -14,6 +16,7 @@ test('a language tag finds the panel language it names', () => {
 
 test('another region of a language finds that language', () => {
     assert.equal(match('de-AT', codes), 'de');
+    assert.equal(match('ca-ES', codes), 'ca');
     assert.equal(match('pt-PT', codes), 'pt-BR');
     assert.equal(match('pt', codes), 'pt-BR');
     assert.equal(match('en-US', codes), 'en');

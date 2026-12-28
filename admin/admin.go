@@ -55,7 +55,7 @@ type Config struct {
 	// one the tab shows the first letter of Brand on Color.
 	Favicon string
 	// Locale is the panel's language for users who have not picked one in
-	// the user menu: "en", "ar", "de", "es", "fr", "pt-BR", "tr", or "auto"
+	// the user menu: "en", "ar", "ca", "de", "es", "fr", "pt-BR", "tr", or "auto"
 	// for the first of the browser's languages the panel speaks. Without it
 	// the panel follows the app's own language (APP_LOCALE), in English when
 	// it does not speak that one. ADMIN_LOCALE sets it.
