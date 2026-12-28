@@ -107,11 +107,13 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
 
     const mutation = useMutation({
         mutationFn: (values: Values) => save({ ...values, _changed: changedFields(formState.defaultValues, values) }),
-        onSuccess: async () => {
+        onSuccess: async (_saved, values) => {
             await queries.invalidateQueries({ queryKey: [queryKey] });
             await queries.invalidateQueries({ queryKey: ['me'] });
             await queries.invalidateQueries({ queryKey: ['schema'] });
-            reset(undefined, { keepValues: true });
+            // What was typed is stored, so there is nothing left to lose, and the
+            // form takes the stored values.
+            reset(values);
             notify(t.saved);
         },
         onError: (error) => {
