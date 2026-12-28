@@ -17,7 +17,7 @@ The addresses are for the panel's own screens and for your tests. A later releas
 | `POST /admin/api/r/{resource}` | Creates a record; answers 201 and its `id` |
 | `PATCH /admin/api/r/{resource}/{id}` | Saves the fields you send |
 | `DELETE /admin/api/r/{resource}/{id}` | Deletes it, or moves it to the trash |
-| `POST /admin/api/r/{resource}/actions/{action}` | Runs an action: `ids`, and what its form asks under `values` |
+| `POST /admin/api/r/{resource}/actions/{action}` | Runs an action: `ids`, and what its form asks under `values`. The panel's own are `delete`, `restore` and `force_delete`, the last two for the trash |
 | `GET /admin/api/r/{resource}/options/{field}` | What a `BelongsTo` picker offers for `?q=` |
 | `GET /admin/api/search` | The search over all resources, for `?q=` of two letters or more |
 | `GET /admin/api/widgets` | The dashboard's widgets |

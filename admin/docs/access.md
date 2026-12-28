@@ -25,7 +25,7 @@ c.CanAccess = func(r *web.Request) error {
 }
 ```
 
-Write each address exactly as its account has it, capital and small letters included. It is a safe start, not a permission system: once your users have roles, check the role instead.
+Write each address exactly as its account has it, capital and small letters included. It is a safe start, not a permission system: once your users have roles, check the role instead ([Roles](roles.md#the-first-admin) has a rule for both).
 
 If anyone can sign up in your app:
 

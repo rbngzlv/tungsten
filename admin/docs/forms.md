@@ -70,18 +70,28 @@ Rules run on the server on every save; errors come back next to each field, in t
 
 `Unique` looks before it writes, so two saves in the same instant can both pass it. Give the column a unique index in its migration too: the database then refuses the second, and the form shows the same message on the field. An import, an action, a page's form and the profile say it too.
 
+An index over two fields of the form, such as one booking per member and class, is the way to say that only the two together are taken: `table.Unique("member_id", "class_id")`. The form then says above its fields that a record with these values already exists.
+
 ### A rule of your own
 
 A rule that looks at several values, or at other records, goes in the resource's `Can`: it is asked about the record as it would be saved. Refuse one field with `action.Invalid`, and the form stays open with your words under that field:
 
 ```go
 func (Bookings) Can(r *web.Request, op admin.Op, b *models.Booking) error {
-    if b != nil && (op == admin.OpCreate || op == admin.OpUpdate) && !b.EndsAt.After(b.StartsAt) {
-        return action.Invalid("ends_at", "The end comes after the start.")
+    switch op {
+    case admin.OpView:
+        return nil
+    case admin.OpCreate, admin.OpUpdate:
+        if b != nil && !b.EndsAt.After(b.StartsAt) {
+            return action.Invalid("ends_at", "The end comes after the start.")
+        }
+        return nil
     }
-    return nil
+    return auth.Deny("Bookings are kept.")
 }
 ```
+
+An edit asks `Can` about the record as it is before it asks about the new one, so a record that broke the rule before there was one cannot be corrected in the panel. Where there may be such records, put the rule in the model's hook.
 
 A rule that holds outside the panel too belongs in the model's [hook](https://laravel.com/go/docs/models#hooks), which needs to know nothing of the panel: the framework's own error does the same.
 
@@ -96,7 +106,7 @@ func (b *Booking) Creating(ctx context.Context) error {
 }
 ```
 
-The model's `Creating` and `Updating` hooks run on every save in the panel, a create, an edit, one in the list and each line of an import, and `Deleting` on every delete, all in the transaction of the write: a hook that fails leaves nothing behind. An action's handler runs them where it writes with `model.Update` and the like, not with an update on a query.
+The model's `Creating` and `Updating` hooks run on every save in the panel, a create, an edit, one in the list and each line of an import, and `Deleting` on every delete, all in the transaction of the write: a hook that fails leaves nothing behind. `Updating(ctx, values)` gets the new values beside the model, which still holds the old ones. An action's handler runs them where it writes with `model.Update` and the like, not with an update on a query.
 
 Both refusals also show in the list where a value is edited, and beside the line of an imported file. A field that is not on the screen has no place for its message, so it shows above the form then. `auth.Deny("...")` refuses the save as a whole.
 

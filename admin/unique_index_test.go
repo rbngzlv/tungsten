@@ -1,12 +1,14 @@
 package admin_test
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/schema"
 	"go.laravel.com/web"
 	"go.laravel.com/webtest"
 
@@ -90,6 +92,57 @@ func TestATakenValueIsNoServerError(t *testing.T) {
 	}
 	// With no field to name, a sentence.
 	client.PostJSON("/admin/api/r/people/actions/copy", map[string]any{}).AssertUnprocessable().AssertJSONPath("message", sentence)
+}
+
+// Seat is taken by its hall and its number together, and a guest has one.
+type Seat struct {
+	ID        int64  `json:"id"`
+	Hall      string `json:"hall"`
+	Number    int64  `json:"number"`
+	Name      string `json:"name"`
+	GuestName string `json:"guest_name"`
+}
+
+func createSeats(ctx context.Context) error {
+	return schema.Create(ctx, "seats", func(table *schema.Blueprint) {
+		table.ID()
+		table.String("hall")
+		table.BigInteger("number")
+		table.String("name")
+		table.String("guest_name").Unique()
+		table.Unique("hall", "number")
+	})
+}
+
+type Seats struct{ admin.Base[Seat] }
+
+func (Seats) Meta() admin.Meta       { return admin.Meta{Slug: "seats", Import: true} }
+func (Seats) Table() []column.Column { return []column.Column{column.Text("hall")} }
+func (Seats) Form() []field.Field {
+	return []field.Field{field.Text("hall"), field.Number("number"), field.Text("name"), field.Text("guest_name")}
+}
+
+// An index over two fields refuses the two together: a hall has other seats
+// free, so no single field is to blame and the sentence shows above the form.
+// It named one of them, not the same one on every database. An index on
+// guest_name is not one on name, which PostgreSQL and MySQL were read as.
+func TestAnIndexOverTwoFieldsBlamesNeither(t *testing.T) {
+	client := newAuditApp(t, Seats{})
+	const list, sentence = "/admin/api/r/seats", "A record with these values already exists."
+	seat := func(hall string, number int, guest string) map[string]any {
+		return map[string]any{"hall": hall, "number": number, "name": "Seat", "guest_name": guest}
+	}
+	client.PostJSON(list, seat("Red", 1, "Ada")).AssertCreated()
+	second := jsonID(t, client.PostJSON(list, seat("Red", 2, "Bo")).AssertCreated())
+
+	client.PostJSON(list, seat("Red", 1, "Cem")).AssertUnprocessable().AssertJSONPath("message", sentence).AssertJSONMissingPath("errors")
+	client.PatchJSON(recordURL("seats", second), map[string]any{"number": 1}).
+		AssertUnprocessable().AssertJSONPath("message", sentence).AssertJSONMissingPath("errors")
+	client.Upload(list+"/import", nil, csvFile("hall,number,name,guest_name\nRed,1,Seat,Cem\n")).AssertUnprocessable().
+		AssertJSONPath("errors.0.line", 2).AssertJSONPath("errors.0.field", "").AssertJSONPath("errors.0.value", sentence)
+
+	client.PostJSON(list, seat("Red", 3, "Ada")).AssertUnprocessable().
+		AssertJSONPath("errors.guest_name.0.rule", "unique").AssertJSONMissingPath("errors.name")
 }
 
 type binnedCompanies struct{ admin.Base[Company] }

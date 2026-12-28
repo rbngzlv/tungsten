@@ -302,7 +302,7 @@ func TestALockedPanelSaysWhyOnADevelopersMachine(t *testing.T) {
 			client := newAuthApp(t, func(cfg *admin.Config) { cfg.AdminEmails = c.emails })
 			res := client.PostJSON("/admin/api/login", login).AssertForbidden()
 			if c.hint {
-				res.AssertJSONPath("hint", "ADMIN_EMAILS in .env is empty, and the panel's access rule (panel/panel.go) lets in only the emails it lists. Put yours there and restart the app.")
+				res.AssertJSONPath("hint", "CanAccess in panel/panel.go refused this account. The rule the installer writes lets in only the emails ADMIN_EMAILS in .env lists, and it lists none: put yours there and restart the app. A rule you wrote yourself decides on its own.")
 			} else {
 				res.AssertJSONMissingPath("hint")
 			}

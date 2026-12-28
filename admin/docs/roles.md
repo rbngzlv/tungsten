@@ -15,6 +15,43 @@ c.Roles = &admin.Roles{
 
 Run `go run . migrate`: the matrix lives in the panel's `admin_permissions` table.
 
+## The first admin
+
+`Of` reads the role from your app, and a new app's `User` has none. Add the column in a migration, and `Role string` with the tag `json:"role"` to the model:
+
+```go
+schema.Table(ctx, "users", func(table *schema.Blueprint) {
+    table.String("role").Default("")
+})
+```
+
+Nobody has a role yet, so nobody could sign in to hand out the first one. Let the people in `ADMIN_EMAILS` hold the `Super` role whatever their account says, and everyone else the one in the column:
+
+```go
+roles := func(r *web.Request) []string {
+    u := auth.User[models.User](r)
+    switch {
+    case u == nil:
+        return nil
+    case slices.Contains(c.AdminEmails, u.Email): // ADMIN_EMAILS in .env
+        return []string{"admin"}
+    case u.Role != "":
+        return []string{u.Role}
+    }
+    return nil
+}
+c.CanAccess = func(r *web.Request) error { return auth.Allow(len(roles(r)) > 0) }
+c.Roles = &admin.Roles{Of: roles, Super: "admin", List: []admin.Role{ /* as above */ }}
+```
+
+`go run . admin:make-user` then makes that first person, and lists them. It is also the way back in: without it, the only admin who takes away their own role is locked out, and only the database can give it back.
+
+Roles are handed out in the resource of your users, so keep that one to `Super`. Whoever may update a user may give any role, to themselves too, or set an admin's password:
+
+```go
+func (Users) Can(r *web.Request, _ admin.Op, _ *models.User) error { return admin.Super(r) }
+```
+
 ## How it is checked
 
 | Part | Meaning |

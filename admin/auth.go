@@ -405,6 +405,8 @@ func safeNext(next, base string) string {
 // developer's machine (APP_DEBUG on, not production) with ADMIN_EMAILS
 // empty it also says why, since the installer's rule admits only those
 // emails: a new app's first sign-in otherwise ends at a refusal with no clue.
+// The panel cannot tell that rule from one the app wrote, a role say, so the
+// hint names whose rule it speaks of.
 func (p *Panel) noAccess(r *web.Request) *web.Response {
 	body := map[string]string{"message": "This account cannot use the admin panel."}
 	app := config.From(r).App
@@ -412,7 +414,7 @@ func (p *Panel) noAccess(r *web.Request) *web.Response {
 	case p.cfg.CanAccess == nil:
 		body["hint"] = lockedPanel
 	case len(p.cfg.AdminEmails) == 0 && app.Debug && app.Env != config.Production:
-		body["hint"] = "ADMIN_EMAILS in .env is empty, and the panel's access rule (panel/panel.go) lets in only the emails it lists. Put yours there and restart the app."
+		body["hint"] = "CanAccess in panel/panel.go refused this account. The rule the installer writes lets in only the emails ADMIN_EMAILS in .env lists, and it lists none: put yours there and restart the app. A rule you wrote yourself decides on its own."
 	}
 	return lg.JSON(body).WithStatus(http.StatusForbidden)
 }

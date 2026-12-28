@@ -858,8 +858,8 @@ func invalid(errs fieldErrors) *web.Response {
 
 // brokeUnique answers a write that broke a unique index as the form's own
 // error, never with the database's message (which quotes the SQL): on the
-// field whose index it was when the message names one (users_email_unique,
-// users.email), else above the form. Nil for any other error.
+// field whose index it was, or above the form when the index covers several of
+// its fields or none. Nil for any other error.
 func brokeUnique(ctx context.Context, err error, fields []field.Field) *web.Response {
 	if err == nil || !lg.IsUniqueViolation(err) {
 		return nil
@@ -872,20 +872,16 @@ func brokeUnique(ctx context.Context, err error, fields []field.Field) *web.Resp
 	return lg.JSON(map[string]any{"message": takenText(ctx)}).WithStatus(http.StatusUnprocessableEntity)
 }
 
-// takenField is the field whose unique index the write broke, "" when the
-// database's message names none of them.
+// takenField is the field whose unique index the write broke, "" when that is
+// not one field of the form.
 func takenField(err error, fields []field.Field) string {
-	msg := err.Error()
+	var names []string
 	for _, f := range fields {
-		name := fieldDef(f).Name
-		// PostgreSQL and MySQL name the index (users_email_unique), SQLite
-		// the column (users.email).
-		q := regexp.QuoteMeta(name)
-		if fieldDef(f).IsInput() && regexp.MustCompile(`_`+q+`_unique\b|\.`+q+`\b`).MatchString(msg) {
-			return name
+		if d := fieldDef(f); d.IsInput() {
+			names = append(names, d.Name)
 		}
 	}
-	return ""
+	return lg.TakenColumn(err, names)
 }
 
 func takenText(ctx context.Context) string {

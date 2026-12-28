@@ -64,7 +64,7 @@ admin.NewTab("cheques", "Cheques").WhereNotNull("cheque_due_on")
 
 ## Editing in the row
 
-`.Editable()` on a Text, Number, Money or Select column turns its cells into inputs: click, type, Enter saves, Escape cancels.
+`.Editable()` on a Text, Number or Money column turns its cells into inputs: click, type, Enter saves, Escape cancels. On a Badge or Text column whose form field is a `field.Select`, the cell offers the field's options.
 
 ```go
 column.Text("phone").Editable()
