@@ -20,6 +20,7 @@ import { setContentLocale, textOf, useContentLocale } from './contentLocale';
 import { PageTitle } from './PageTitle';
 import { parentIn, type ParentRef } from './parent';
 import { setLeaveGuard, useUnsavedGuard } from './router';
+import { UploadForm, useUploading } from './uploads';
 
 interface Props {
     path: string;
@@ -69,6 +70,7 @@ export function RecordForm({ path, resource, id, navigate, notify, embedded }: P
         enabled: editing,
     });
     const { data, typed, setTyped } = useHeld(record.data);
+    const formId = useId();
 
     if (editing && record.isPending) {
         return <Centered><LoaderCircle className="size-5 animate-spin text-ink-faint" /></Centered>;
@@ -78,23 +80,25 @@ export function RecordForm({ path, resource, id, navigate, notify, embedded }: P
     }
 
     return (
-        <Editor
-            key={id ? `${id}@${data?.version ?? ''}` : 'new'}
-            path={path}
-            resource={resource}
-            id={id}
-            initial={editing ? initialValues(resource.form, data?.data) : { ...initialValues(resource.form, defaultsOf(resource.form)), ...(embedded ? { [embedded.parent.foreignKey]: embedded.parent.id } : prefill(resource.form)) }}
-            labels={data?.labels ?? {}}
-            version={data?.version}
-            choices={data?.choices ?? {}}
-            urls={data?.urls ?? {}}
-            title={editing ? titleOf(resource, data?.data) : resource.singular ? t.create(resource.singular) : t.newRecord}
-            recordTitle={editing ? titleOf(resource, data?.data) : undefined}
-            onTyped={setTyped}
-            navigate={navigate}
-            notify={notify}
-            embedded={embedded}
-        />
+        <UploadForm.Provider value={formId}>
+            <Editor
+                key={id ? `${id}@${data?.version ?? ''}` : 'new'}
+                path={path}
+                resource={resource}
+                id={id}
+                initial={editing ? initialValues(resource.form, data?.data) : { ...initialValues(resource.form, defaultsOf(resource.form)), ...(embedded ? { [embedded.parent.foreignKey]: embedded.parent.id } : prefill(resource.form)) }}
+                labels={data?.labels ?? {}}
+                version={data?.version}
+                choices={data?.choices ?? {}}
+                urls={data?.urls ?? {}}
+                title={editing ? titleOf(resource, data?.data) : resource.singular ? t.create(resource.singular) : t.newRecord}
+                recordTitle={editing ? titleOf(resource, data?.data) : undefined}
+                onTyped={setTyped}
+                navigate={navigate}
+                notify={notify}
+                embedded={embedded}
+            />
+        </UploadForm.Provider>
     );
 }
 
@@ -181,7 +185,8 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
 
     const failed = save.error && !(save.error instanceof ApiError && (save.error.onFields || save.error.status === 409)) ? save.error : remove.error;
 
-    const dirty = formState.isDirty && !save.isSuccess && !remove.isSuccess;
+    const uploading = useUploading();
+    const dirty = (formState.isDirty || uploading) && !save.isSuccess && !remove.isSuccess;
     useUnsavedGuard(dirty);
     useEffect(() => onTyped(dirty), [dirty, onTyped]);
     const go = (to: string) => (e: React.MouseEvent) => {
@@ -380,11 +385,11 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                             <button
                                 hidden={!lastStep}
                                 type="submit"
-                                disabled={save.isPending}
+                                disabled={save.isPending || uploading}
                                 className="inline-flex h-9 items-center gap-2 rounded-md bg-ink px-4 text-sm font-medium text-canvas shadow-lift transition-opacity hover:opacity-90 disabled:opacity-60"
                             >
-                                {save.isPending && <LoaderCircle className="size-4 animate-spin" />}
-                                {save.isPending ? t.saving : t.save}
+                                {(save.isPending || uploading) && <LoaderCircle className="size-4 animate-spin" />}
+                                {uploading ? t.uploading : save.isPending ? t.saving : t.save}
                             </button>
                         </div>
                     </footer>

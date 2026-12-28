@@ -9,6 +9,7 @@ import { useRef, useState } from 'react';
 
 import { ApiError, uploadFile, type FieldSpec } from './api';
 import { t } from './i18n';
+import { useUploadKey } from './uploads';
 
 export interface MediaValue {
     id?: number;
@@ -45,6 +46,7 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
     const picker = useRef<HTMLInputElement>(null);
 
     const upload = useMutation({
+        mutationKey: useUploadKey(),
         mutationFn: async (list: File[]) => {
             const done: MediaValue[] = [];
             for (const f of list) {

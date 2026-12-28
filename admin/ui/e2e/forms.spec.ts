@@ -374,6 +374,42 @@ test('a file that is not what its name says is refused', async ({ page }) => {
     await expect(page.getByText('Drop an image here, or choose one')).toBeVisible();
 });
 
+test('a form waits for its upload before it saves', async ({ page }) => {
+    const name = unique('Waits');
+    const url = await newCompany(page, name);
+    await page.goto(`${url}/edit`);
+    const button = page.getByRole('button', { name: 'Save', exact: true });
+    const wait = page.locator('main footer').getByRole('button', { name: 'Uploading…' });
+
+    // One file, several in a gallery: each holds the form until it is in.
+    for (const [input, file] of [[0, 'logo.png'], [1, 'photo.png']] as const) {
+        let go = () => {};
+        const gate = new Promise<void>((resolve) => (go = resolve));
+        await page.route(/\/api\/upload/, async (route) => {
+            await gate;
+            await route.continue();
+        });
+        await tab(page, 'Contact and media').click();
+        await page.locator('input[type=file]').nth(input).setInputFiles(picture(file));
+        await expect(wait).toBeDisabled();
+        await expect(button).toHaveCount(0);
+        // The keyboard's way to save waits too.
+        await tab(page, 'General').click();
+        await field(page, 'name').press('Enter');
+        await expect(wait).toBeDisabled();
+        await expect(page).toHaveURL(/\/edit$/);
+        go();
+        await expect(button).toBeEnabled();
+        await page.unroute(/\/api\/upload/);
+    }
+    await save(page);
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    await page.goto(`${url}/edit`);
+    await tab(page, 'Contact and media').click();
+    await expect(page.getByRole('button', { name: 'Change', exact: true })).toBeVisible();
+    await expect(page.locator('main form img')).toHaveCount(2);
+});
+
 test('pictures of the media library keep their order and what they show', async ({ page }) => {
     const name = unique('Pictured');
     await page.goto('r/categories/create');
