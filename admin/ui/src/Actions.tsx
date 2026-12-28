@@ -11,6 +11,7 @@ import { ApiError, fetchActionValues, runAction, type ActionSpec, type ResourceS
 import { ConfirmDialog } from './ConfirmDialog';
 import { t } from './i18n';
 import { useMenuKeys } from './menu';
+import { afterWrite } from './refresh';
 import { reveal } from './Reveal';
 
 const builtinLabels: Record<string, () => string> = { delete: () => t.deleteSelected, restore: () => t.restore, force_delete: () => t.forceDelete };
@@ -37,10 +38,7 @@ export function useActionRunner(
             setAsking(undefined);
             // First of all: what it shows is not to be had again.
             if (res.reveal) reveal(res.reveal, res, res.redirect ? () => window.location.assign(res.redirect!) : undefined);
-            await queries.invalidateQueries({ queryKey: ['list', resource.slug] });
-            await queries.invalidateQueries({ queryKey: ['dashboard'] });
-            await queries.invalidateQueries({ queryKey: ['view', resource.slug] });
-            await queries.invalidateQueries({ queryKey: ['activity'] });
+            await afterWrite(queries, { gone: p.action.name === 'delete' || p.action.name === 'force_delete' });
             // An action may send the browser elsewhere, such as an app page.
             if (res.redirect && !res.reveal) {
                 window.location.assign(res.redirect);

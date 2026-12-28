@@ -12,6 +12,7 @@ import { FieldInput } from './fields';
 import { useHeld } from './held';
 import { t } from './i18n';
 import { initialValues } from './RecordForm';
+import { afterWrite } from './refresh';
 
 // Fields whose input needs the whole form (a Repeater's items) or a flow of
 // its own (uploads, passwords) are edited on the form page instead.
@@ -44,6 +45,9 @@ export function InlineEdit({ path, resource, id, field, children }: {
     const { data: held, setTyped } = useHeld(record.data);
     const current = held ? initialValues([field], held.data)[field.name] : undefined;
     const shown = value === undefined ? current : value;
+    // Only this value is sent, so a newer record in which it is the same is
+    // taken as read; one in which it changed is told on saving.
+    const newest = record.data && JSON.stringify(initialValues([field], record.data.data)[field.name]) === JSON.stringify(current) ? record.data : held;
 
     const close = () => {
         setEditing(false);
@@ -56,8 +60,8 @@ export function InlineEdit({ path, resource, id, field, children }: {
         setSaving(true);
         setError(undefined);
         try {
-            await updateRecord(path, resource.slug, id, { [field.name]: shown, _version: held?.version });
-            for (const key of ['view', 'list', 'record', 'activity', 'dashboard']) await queries.invalidateQueries({ queryKey: [key] });
+            await updateRecord(path, resource.slug, id, { [field.name]: shown, _version: newest?.version });
+            await afterWrite(queries);
             close();
         } catch (e) {
             if (e instanceof ApiError && e.status === 422) {

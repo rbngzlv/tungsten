@@ -287,9 +287,13 @@ test('what is typed stays when a newer answer comes in', async ({ page, browser,
     const context = await browser.newContext({ baseURL, locale: 'en-US' });
     const other = await context.newPage();
     await signIn(other, accounts.owner);
-    const theirs = async (name: string) => {
+    const theirs = async (name: string, phone?: string) => {
         await other.goto(`${url}/edit`);
         await field(other, 'name').fill(name);
+        if (phone) {
+            await tab(other, 'Contact and media').click();
+            await field(other, 'phone').fill(phone);
+        }
         await save(other);
         await expect(other.getByRole('heading', { name, level: 1 })).toBeVisible();
         await page.clock.fastForward(11_000);
@@ -333,7 +337,7 @@ test('what is typed stays when a newer answer comes in', async ({ page, browser,
 
     // One value on the record's page: what someone else saved is told too.
     await page.getByRole('link', { name: 'Cancel' }).click();
-    await theirs('Theirs at last');
+    await theirs('Theirs at last', '+44 20 555 0122');
     arrives = await late(page, api);
     const phone = shown(page, 'Phone');
     await phone.hover();
@@ -372,6 +376,84 @@ test('a file that is not what its name says is refused', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Change', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByText('Drop an image here, or choose one')).toBeVisible();
+});
+
+test('a change of one\'s own is not told as someone else\'s', async ({ page }) => {
+    const name = unique('Own');
+    await newCompany(page, name);
+    const nobody = page.getByText(/Someone else saved this record|Someone changed this record/);
+    const open = async () => {
+        await page.getByPlaceholder('Search…').fill(name);
+        await expect(rows(page)).toHaveCount(1);
+    };
+
+    // The form has been open; the phone number is then changed in the list.
+    await page.goto('r/companies');
+    await open();
+    await rows(page).getByRole('link').first().click();
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await expect(field(page, 'name')).toHaveValue(name);
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Companies' }).click();
+    await open();
+    await rows(page).getByRole('button', { name: 'Edit Phone' }).click();
+    await rows(page).getByRole('textbox', { name: 'Phone' }).fill('+44 20 555 0133');
+    let lists = 0;
+    page.on('request', (r) => { if (/\/api\/r\/companies\?/.test(r.url())) lists++; });
+    const numbers = page.waitForResponse(/\/api\/totals$/);
+    await page.keyboard.press('Enter');
+    await expect(rows(page).getByRole('button', { name: 'Edit Phone' })).toHaveText('+44 20 555 0133');
+    // The list is not read again under the user: the row could move.
+    await numbers;
+    expect(lists).toBe(0);
+    await rows(page).getByRole('link').first().click();
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await field(page, 'name').fill(`${name} again`);
+    await save(page);
+    await expect(page.getByRole('heading', { name: `${name} again`, level: 1 })).toBeVisible();
+    await expect(nobody).toHaveCount(0);
+
+    // Two values open on the record's page: saving one keeps the other.
+    const phone = shown(page, 'Phone');
+    const city = shown(page, 'City');
+    await phone.hover();
+    await page.getByRole('button', { name: 'Edit Phone' }).click();
+    await phone.getByRole('textbox').fill('+44 20 555 0144');
+    await city.hover();
+    await page.getByRole('button', { name: 'Edit City' }).click();
+    await city.getByRole('combobox').selectOption('Prague');
+    await city.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(city.getByRole('combobox')).toHaveCount(0);
+    await phone.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(phone.getByRole('textbox')).toHaveCount(0);
+    await expect(phone).toContainText('+44 20 555 0144');
+    await expect(nobody).toHaveCount(0);
+});
+
+test('a record deleted in its form is in the activity at once', async ({ page }) => {
+    const name = unique('Gone');
+    await signIn(page, accounts.admin);
+    await page.goto('r/amenities/create');
+    await page.getByLabel('Amenity').fill(name);
+    await save(page);
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    const menu = page.getByRole('navigation', { name: 'Menu' });
+    const latest = page.locator('main ol li').first();
+    await menu.getByRole('link', { name: 'Activity' }).click();
+    await expect(latest).toContainText(/created/);
+    await latest.getByRole('link', { name: new RegExp(name) }).click();
+
+    // Nothing is asked about the record once it is gone.
+    const asked: string[] = [];
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await page.locator('main footer').getByRole('button', { name: 'Delete' }).click();
+    page.on('response', (r) => { if (r.status() === 404) asked.push(r.url()); });
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await toast(page, 'Deleted');
+    await menu.getByRole('link', { name: 'Activity' }).click();
+    await expect(latest).toContainText(/deleted/);
+    await expect(latest).toContainText(name);
+    expect(asked).toEqual([]);
 });
 
 test('a form waits for its upload before it saves', async ({ page }) => {

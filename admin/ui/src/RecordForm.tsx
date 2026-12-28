@@ -19,6 +19,7 @@ import { useHeld } from './held';
 import { setContentLocale, textOf, useContentLocale } from './contentLocale';
 import { PageTitle } from './PageTitle';
 import { parentIn, type ParentRef } from './parent';
+import { afterWrite } from './refresh';
 import { setLeaveGuard, useUnsavedGuard } from './router';
 import { UploadForm, useUploading } from './uploads';
 
@@ -133,11 +134,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
         },
         onSuccess: async (saved) => {
             setLeaveGuard(null);
-            await queries.invalidateQueries({ queryKey: ['list', resource.slug] });
-            await queries.invalidateQueries({ queryKey: ['dashboard'] });
-            await queries.invalidateQueries({ queryKey: ['record', resource.slug] });
-            await queries.invalidateQueries({ queryKey: ['view', resource.slug] });
-            await queries.invalidateQueries({ queryKey: ['activity'] });
+            await afterWrite(queries);
             notify(id ? t.saved : t.created);
             // A new record opens on its own page unless the form was opened from elsewhere.
             if (embedded) return embedded.onDone();
@@ -174,8 +171,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     const remove = useMutation({
         mutationFn: () => deleteRecord(path, resource.slug, id!),
         onSuccess: async () => {
-            await queries.invalidateQueries({ queryKey: ['list', resource.slug] });
-            await queries.invalidateQueries({ queryKey: ['dashboard'] });
+            await afterWrite(queries, { gone: true });
             notify(resource.soft_deletes ? t.trashedMany(1) : t.deleted);
             setLeaveGuard(null);
             if (embedded) return embedded.onDone();

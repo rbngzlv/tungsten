@@ -16,6 +16,7 @@ import { ErrorBanner } from './ErrorBanner';
 import { renderMarkdown } from './markdown';
 import { conditionsOf } from './conditions';
 import { PageTitle } from './PageTitle';
+import { afterWrite } from './refresh';
 import { reveal } from './Reveal';
 import { cellClass, FieldRow, gridClass, initialValues, missingRequired, sectionsOf, ShownWhen, type Values } from './RecordForm';
 import { WidgetGrid } from './Widgets';
@@ -158,8 +159,8 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
                 window.location.assign(redirect);
                 return;
             } else notify(res.message || t.pageDone);
-            // The page's tables and numbers may have changed.
-            await queries.invalidateQueries({ queryKey: ['page', slug] });
+            // The page's tables and numbers may have changed, and records with them.
+            await afterWrite(queries);
         },
         onError: (error) => {
             setAsking(null);

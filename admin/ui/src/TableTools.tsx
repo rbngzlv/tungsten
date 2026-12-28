@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { updateRecord, type ColumnSpec, type ListPage, type Row } from './api';
 import { t } from './i18n';
+import { afterWrite } from './refresh';
 
 export function usePref<T>(key: string, fallback: T): [T, (v: T) => void] {
     const [value, setValue] = useState<T>(() => {
@@ -156,11 +157,7 @@ export function InlineToggle({ path, slug, row, column, listKey, notify }: {
             if (ctx?.before) queries.setQueryData(listKey, ctx.before);
             notify(t.toggleFailed, true);
         },
-        onSettled: () => {
-            queries.invalidateQueries({ queryKey: ['dashboard'] });
-            queries.invalidateQueries({ queryKey: ['view', slug] });
-            queries.invalidateQueries({ queryKey: ['activity'] });
-        },
+        onSettled: () => void afterWrite(queries, { inPlace: true }),
     });
 
     return (

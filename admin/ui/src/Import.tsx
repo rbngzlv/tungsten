@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { importFile, importTemplateURL, type ResourceSchema } from './api';
 import { t } from './i18n';
+import { afterWrite } from './refresh';
 
 export function ImportButton({ path, resource, notify }: { path: string; resource: ResourceSchema; notify: (msg: string) => void }) {
     const [open, setOpen] = useState(false);
@@ -39,9 +40,7 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
         mutationFn: (f: File) => importFile(path, resource.slug, f, false),
         onSuccess: async (res) => {
             if (!res.ok) return;
-            await queries.invalidateQueries({ queryKey: ['list', resource.slug] });
-            await queries.invalidateQueries({ queryKey: ['dashboard'] });
-            await queries.invalidateQueries({ queryKey: ['activity'] });
+            await afterWrite(queries);
             notify(t.imported(res.result.imported));
             onClose();
         },
