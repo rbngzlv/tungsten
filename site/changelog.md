@@ -3,6 +3,18 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.51
+2026-12-29
+
+This release keeps what the user has done: what they typed into a form, the file they picked for it, and the change they made a moment ago.
+
+- **What is typed into a form stays.** When the connection was gone for a moment, or a newer answer came late, and someone else had saved the record meanwhile, the form began again with their version. It now keeps what was typed and asks on saving, in records, settings and the profile.
+- **A form waits for its files.** Saved while a file was still going up, a record was stored without it. The button says "Uploading…" until the files are in.
+- A change shows everywhere at once: a value changed in the list is in the form opened next, and a record deleted in its form is in the activity.
+- A chart or a total no longer runs without end over the last day of a leap year in an app built with a Go before 1.27.5. [Build with 1.27.5 or later](/docs/production/#build).
+- A unique index over two fields refuses the two together, instead of blaming one of them.
+- The docs say how the [first admin](/docs/roles/#the-first-admin) gets the role.
+
 ## admin/v0.1.0-alpha.50
 2026-12-28 security action
 

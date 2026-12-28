@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.51 (2026-12-29)
+
+This release keeps what the user has done: what they typed into a form, the file they picked for it, and the change they made a moment ago.
+
 **Fixed**
 
 - What is typed into a form stays when the panel reads the record again: after the connection was gone for a moment, or when the form opened with what was read before and the newer answer came late. If someone else had saved the record by then, the form began again with their version, and what the user had typed was gone without a word. Now the form tells of the other version on saving, as it did before, and asks which to keep. The settings and profile pages and the pencil on a record's page do the same; the pencil could also write over someone else's change without telling
