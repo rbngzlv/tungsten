@@ -15,7 +15,7 @@ admin.New(func(c *admin.Config) {
 | Setting | What it changes |
 | --- | --- |
 | `Brand` | The name in the header, on the sign-in page and in the browser tab |
-| `Logo`, `LogoDark` | The mark beside the name; without one, a tile with the brand's first letter |
+| `Logo`, `LogoDark` | The mark beside the name, square or wide, and larger on the sign-in page; without one, a tile with the brand's first letter |
 | `Color` | The accent of the Classic theme: links, switches, focus rings. The main buttons are near black in every brand, and near white in dark mode; a [theme](../themes/) can change them |
 | `Favicon` | The tab icon. Without one the panel draws the first letter of `Brand` on your `Color` |
 | `Locale` | The interface language for users who have not picked one: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr` or `auto` ([Languages](../languages/)) |

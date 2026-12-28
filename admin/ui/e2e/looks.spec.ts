@@ -131,3 +131,24 @@ test('an app component that is missing or fails is named once', async ({ page, p
     // Said on purpose; nothing else was.
     problems.splice(0, problems.length, ...problems.filter((p) => !/component "headcount" failed/.test(p)));
 });
+
+test('a wide logo keeps its proportions, and is larger on the sign-in page', async ({ page }) => {
+    // The demo's own logo is square: a wide one takes its place.
+    await page.route('**/brand/logo.svg', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><rect width="400" height="100"/></svg>' }));
+    const size = async () => {
+        const img = page.locator('img[src="/brand/logo.svg"]:visible');
+        await expect.poll(async () => (await img.boundingBox())?.width ?? 0).toBeGreaterThan(0);
+        const box = (await img.boundingBox())!;
+        return [Math.round(box.width), Math.round(box.height)];
+    };
+    await page.goto('');
+    expect(await size()).toEqual([112, 28]);
+    // On a phone it leaves room for the menu beside it.
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 360, height: 640 });
+    expect((await size())[0]).toBe(48);
+    await page.setViewportSize(desktop);
+    await page.context().clearCookies();
+    await page.goto('login');
+    expect(await size()).toEqual([192, 48]);
+});

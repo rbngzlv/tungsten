@@ -359,7 +359,7 @@ function MobileMenu({ brand, resources, current, path, navigate, bell, profile, 
     const own = page === `${path}/activity` ? 'activity' : page.startsWith(`${path}/dashboards`) ? 'dashboards' : page === `${path}/settings` ? 'settings' : page === `${path}/roles` ? 'roles' : page.startsWith(`${path}/p/`) ? page.slice(path.length + 1) : '';
     return (
         <div className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 md:hidden">
-            <BrandMark brand={brand} />
+            <BrandMark brand={brand} logoSize="h-7 max-w-12" />
             <label className="sr-only" htmlFor="mobile-menu">{t.menu}</label>
             <div className="relative min-w-0 flex-1">
                 <select

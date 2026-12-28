@@ -5,13 +5,13 @@ const root = document.getElementById('admin');
 const logo = root?.dataset.logo;
 const logoDark = root?.dataset.logoDark;
 
-export function BrandMark({ brand, size = 'size-7' }: { brand: string; size?: string }) {
+export function BrandMark({ brand, size = 'size-7', logoSize = 'h-7 max-w-36' }: { brand: string; size?: string; logoSize?: string }) {
     if (logo) {
         // The name sits beside the mark, so the image itself is decorative.
         return (
-            <span className={`grid ${size} shrink-0 place-items-center`}>
-                <img src={logo} alt="" className={`max-h-full max-w-full object-contain ${logoDark ? 'brand-logo-light' : ''}`} />
-                {logoDark && <img src={logoDark} alt="" className="brand-logo-dark max-h-full max-w-full object-contain" />}
+            <span className={`flex ${logoSize} shrink-0 items-center`}>
+                <img src={logo} alt="" className={`h-full w-auto max-w-full object-contain ${logoDark ? 'brand-logo-light' : ''}`} />
+                {logoDark && <img src={logoDark} alt="" className="brand-logo-dark h-full w-auto max-w-full object-contain" />}
             </span>
         );
     }

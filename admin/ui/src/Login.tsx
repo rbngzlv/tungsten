@@ -61,7 +61,7 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
         <main className="grid min-h-full place-items-center px-4 py-12">
             <div className="w-full max-w-sm animate-rise">
                 <div className="mb-6 flex items-center justify-center gap-2.5">
-                    <BrandMark brand={brand} size="size-8" />
+                    <BrandMark brand={brand} size="size-8" logoSize="h-12 max-w-56" />
                     <span className="text-[15px] font-semibold tracking-tight">{brand}</span>
                 </div>
                 <div className="adm-card rounded-xl border border-line bg-surface p-8 shadow-card max-sm:p-6">
