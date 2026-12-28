@@ -29,6 +29,13 @@ import (
 
 // blogPosts is the order posts are listed in, newest first.
 var blogPosts = []string{
+	"laravel-go-mcp-server",
+	"laravel-go-calendar",
+	"laravel-go-impersonate-user",
+	"laravel-go-database-backup",
+	"laravel-go-log-viewer",
+	"laravel-go-health-check",
+	"laravel-go-queue-monitor",
 	"keyboard-focus-single-page-app",
 	"hide-a-column-by-role",
 	"laravel-go-v0-7-0-upgrade",
