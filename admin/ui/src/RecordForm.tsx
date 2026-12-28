@@ -15,6 +15,7 @@ import { pairsOf, slugify } from './fields-extra';
 import { repeaterItems, RepeaterInput } from './fields-repeater';
 import { locale, t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
+import { useHeld } from './held';
 import { setContentLocale, textOf, useContentLocale } from './contentLocale';
 import { PageTitle } from './PageTitle';
 import { parentIn, type ParentRef } from './parent';
@@ -67,27 +68,29 @@ export function RecordForm({ path, resource, id, navigate, notify, embedded }: P
         queryFn: () => fetchRecord(path, resource.slug, id!),
         enabled: editing,
     });
+    const { data, typed, setTyped } = useHeld(record.data);
 
     if (editing && record.isPending) {
         return <Centered><LoaderCircle className="size-5 animate-spin text-ink-faint" /></Centered>;
     }
-    if (editing && record.isError) {
+    if (editing && record.isError && !typed) {
         return <ErrorState error={record.error} onRetry={() => record.refetch()} />;
     }
 
     return (
         <Editor
-            key={id ? `${id}@${record.data?.version ?? ''}` : 'new'}
+            key={id ? `${id}@${data?.version ?? ''}` : 'new'}
             path={path}
             resource={resource}
             id={id}
-            initial={editing ? initialValues(resource.form, record.data?.data) : { ...initialValues(resource.form, defaultsOf(resource.form)), ...(embedded ? { [embedded.parent.foreignKey]: embedded.parent.id } : prefill(resource.form)) }}
-            labels={record.data?.labels ?? {}}
-            version={record.data?.version}
-            choices={record.data?.choices ?? {}}
-            urls={record.data?.urls ?? {}}
-            title={editing ? titleOf(resource, record.data?.data) : resource.singular ? t.create(resource.singular) : t.newRecord}
-            recordTitle={editing ? titleOf(resource, record.data?.data) : undefined}
+            initial={editing ? initialValues(resource.form, data?.data) : { ...initialValues(resource.form, defaultsOf(resource.form)), ...(embedded ? { [embedded.parent.foreignKey]: embedded.parent.id } : prefill(resource.form)) }}
+            labels={data?.labels ?? {}}
+            version={data?.version}
+            choices={data?.choices ?? {}}
+            urls={data?.urls ?? {}}
+            title={editing ? titleOf(resource, data?.data) : resource.singular ? t.create(resource.singular) : t.newRecord}
+            recordTitle={editing ? titleOf(resource, data?.data) : undefined}
+            onTyped={setTyped}
             navigate={navigate}
             notify={notify}
             embedded={embedded}
@@ -95,7 +98,7 @@ export function RecordForm({ path, resource, id, navigate, notify, embedded }: P
     );
 }
 
-function Editor({ path, resource, id, initial, labels, version, choices, urls, title, recordTitle, navigate, notify, embedded }: Props & {
+function Editor({ path, resource, id, initial, labels, version, choices, urls, title, recordTitle, onTyped, navigate, notify, embedded }: Props & {
     initial: Values;
     version?: string;
     labels: Record<string, string>;
@@ -103,6 +106,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     urls: Record<string, string>;
     title: string;
     recordTitle?: string;
+    onTyped: (typed: boolean) => void;
 }) {
     const queries = useQueryClient();
     const listURL = `${path}/r/${resource.slug}`;
@@ -179,6 +183,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
 
     const dirty = formState.isDirty && !save.isSuccess && !remove.isSuccess;
     useUnsavedGuard(dirty);
+    useEffect(() => onTyped(dirty), [dirty, onTyped]);
     const go = (to: string) => (e: React.MouseEvent) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
@@ -394,8 +399,9 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                     onReload={async () => {
                         setLeaveGuard(null);
                         setConflict(undefined);
-                        // A new version remounts the form with the stored values.
                         await queries.invalidateQueries({ queryKey: ['record', resource.slug, id] });
+                        // Their version, no longer the one typed into: the form begins again with it.
+                        onTyped(false);
                     }}
                     onOverwrite={() => {
                         const values = conflict.values;

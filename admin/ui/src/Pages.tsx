@@ -3,6 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, LoaderCircle } from 'lucide-react';
+import { useEffect } from 'react';
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
@@ -11,6 +12,7 @@ import { changedFields } from './changed';
 import { FieldInput } from './fields';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
+import { useHeld } from './held';
 import { PageTitle } from './PageTitle';
 import { useUnsavedGuard } from './router';
 import { conditionsOf } from './conditions';
@@ -63,30 +65,33 @@ function FormPage({ path, notify, queryKey, title, intro, load, save, withCurren
     withCurrentPassword?: boolean;
 }) {
     const page = useQuery({ queryKey: [queryKey], queryFn: load });
+    const { data, typed, setTyped } = useHeld(page.data);
     if (page.isPending) return <Centered><LoaderCircle className="size-5 animate-spin text-ink-faint" /></Centered>;
-    if (page.isError) return <ErrorState error={page.error} onRetry={() => page.refetch()} />;
+    if (page.isError && !typed) return <ErrorState error={page.error} onRetry={() => page.refetch()} />;
     return (
         <PageEditor
-            key={JSON.stringify(page.data.data)}
+            key={JSON.stringify(data!.data)}
             path={path}
             notify={notify}
             queryKey={queryKey}
             title={title}
             intro={intro}
-            page={page.data}
+            page={data!}
+            onTyped={setTyped}
             save={save}
             withCurrentPassword={withCurrentPassword}
         />
     );
 }
 
-function PageEditor({ path, notify, queryKey, title, intro, page, save, withCurrentPassword }: {
+function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save, withCurrentPassword }: {
     path: string;
     notify: (msg: string) => void;
     queryKey: string;
     title: string;
     intro: string;
     page: PageForm;
+    onTyped: (typed: boolean) => void;
     save: (values: Values) => Promise<unknown>;
     withCurrentPassword?: boolean;
 }) {
@@ -94,7 +99,9 @@ function PageEditor({ path, notify, queryKey, title, intro, page, save, withCurr
     const { control, handleSubmit, setError, reset, formState } = useForm<Values>({
         defaultValues: { ...initialValues(page.form, page.data), current_password: '' },
     });
-    useUnsavedGuard(formState.isDirty);
+    const typed = formState.isDirty;
+    useUnsavedGuard(typed);
+    useEffect(() => onTyped(typed), [typed, onTyped]);
     const password = page.form.find((f) => f.type === 'password');
     const email = page.form.find((f) => f.type === 'email');
 

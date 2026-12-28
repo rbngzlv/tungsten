@@ -8,6 +8,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 **Fixed**
 
+- What is typed into a form stays when the panel reads the record again: after the connection was gone for a moment, or when the form opened with what was read before and the newer answer came late. If someone else had saved the record by then, the form began again with their version, and what the user had typed was gone without a word. Now the form tells of the other version on saving, as it did before, and asks which to keep. The settings and profile pages and the pencil on a record's page do the same; the pencil could also write over someone else's change without telling
+- The panel no longer reads everything on the screen again when the connection comes back, as it does not when the user comes back to its window
 - A unique index over two fields of a form, such as one booking per member and class, refuses the two together: "A record with these values already exists.", above the form and beside the line of an import. One of the two was said to be taken, not the same one on every database
 - On PostgreSQL and MySQL a value refused by the index on `first_name` is told on that field, not on a field called `name` that comes before it in the form
 - On a developer's machine, the hint after a refused sign-in with `ADMIN_EMAILS` empty says that it speaks of the installer's rule. It told an app that lets people in by their role to add an email that its rule does not read

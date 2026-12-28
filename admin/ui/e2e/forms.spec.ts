@@ -261,6 +261,107 @@ test('two people saving the same record: the second is told', async ({ page, bro
     await context.close();
 });
 
+// late holds back the panel's answer about one thing until it is let go, as a
+// slow line would; what was read before is on the screen meanwhile.
+async function late(page: Page, address: RegExp): Promise<() => Promise<void>> {
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    await page.route(address, async (route) => {
+        if (route.request().method() === 'GET') await gate;
+        await route.continue();
+    });
+    return async () => {
+        const came = page.waitForResponse((r) => address.test(r.url()) && r.request().method() === 'GET');
+        go();
+        await (await came).finished();
+        await page.unroute(address);
+        await page.waitForTimeout(300); // for the page to take it in
+    };
+}
+
+test('what is typed stays when a newer answer comes in', async ({ page, browser, baseURL }) => {
+    test.slow();
+    // An answer older than ten seconds is asked for again; the clock is moved on for it.
+    await page.clock.install();
+    const url = await newCompany(page, unique('Held'));
+    const context = await browser.newContext({ baseURL, locale: 'en-US' });
+    const other = await context.newPage();
+    await signIn(other, accounts.owner);
+    const theirs = async (name: string) => {
+        await other.goto(`${url}/edit`);
+        await field(other, 'name').fill(name);
+        await save(other);
+        await expect(other.getByRole('heading', { name, level: 1 })).toBeVisible();
+        await page.clock.fastForward(11_000);
+    };
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Someone else saved this record' });
+    const api = new RegExp(`/api/r/companies/${url.split('/').pop()}$`);
+
+    // The connection goes and comes back.
+    await page.goto(`${url}/edit`);
+    await field(page, 'name').fill('Typed');
+    await theirs('Theirs first');
+    await page.context().setOffline(true);
+    await page.context().setOffline(false);
+    await page.waitForTimeout(1500);
+    await expect(field(page, 'name')).toHaveValue('Typed');
+    await save(page);
+    await dialog.getByRole('button', { name: 'Load their version' }).click();
+    await expect(field(page, 'name')).toHaveValue('Theirs first');
+
+    // The form is opened with what was read before, and the newer answer is
+    // slower than the user.
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await theirs('Theirs again');
+    let arrives = await late(page, api);
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await field(page, 'name').fill('Typed again');
+    await arrives();
+    await expect(field(page, 'name')).toHaveValue('Typed again');
+    await save(page);
+    await dialog.getByRole('button', { name: 'Load their version' }).click();
+    await expect(field(page, 'name')).toHaveValue('Theirs again');
+
+    // With nothing typed, the form takes the newer answer.
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await theirs('Theirs once more');
+    arrives = await late(page, api);
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await expect(field(page, 'name')).toHaveValue('Theirs again');
+    await arrives();
+    await expect(field(page, 'name')).toHaveValue('Theirs once more');
+
+    // One value on the record's page: what someone else saved is told too.
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await theirs('Theirs at last');
+    arrives = await late(page, api);
+    const phone = shown(page, 'Phone');
+    await phone.hover();
+    await page.getByRole('button', { name: 'Edit Phone' }).click();
+    await phone.getByRole('textbox').fill('+44 20 555 0111');
+    await arrives();
+    await expect(phone.getByRole('textbox')).toHaveValue('+44 20 555 0111');
+    await save(page);
+    await expect(phone).toContainText('Someone changed this record meanwhile');
+
+    // The settings page is such a form too.
+    await page.goto('settings');
+    await expect(field(page, 'site_name')).toBeVisible();
+    const menu = page.getByRole('navigation', { name: 'Menu' });
+    await menu.getByRole('link', { name: 'Amenities' }).click();
+    await other.goto('settings');
+    await field(other, 'contact_email').fill(`${unique('help').replace(' ', '.')}@example.com`);
+    await save(other);
+    await toast(other, 'Saved');
+    await page.clock.fastForward(11_000);
+    arrives = await late(page, /\/api\/settings$/);
+    await menu.getByRole('link', { name: 'Settings' }).click();
+    await field(page, 'site_name').fill('Typed name');
+    await arrives();
+    await expect(field(page, 'site_name')).toHaveValue('Typed name');
+    await context.close();
+});
+
 test('a file that is not what its name says is refused', async ({ page }) => {
     await page.goto('r/companies/create');
     await tab(page, 'Contact and media').click();

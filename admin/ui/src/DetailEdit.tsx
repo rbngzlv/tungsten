@@ -9,6 +9,7 @@ import { useState } from 'react';
 
 import { ApiError, fetchRecord, updateRecord, type FieldSpec, type ResourceSchema } from './api';
 import { FieldInput } from './fields';
+import { useHeld } from './held';
 import { t } from './i18n';
 import { initialValues } from './RecordForm';
 
@@ -40,12 +41,14 @@ export function InlineEdit({ path, resource, id, field, children }: {
         queryFn: () => fetchRecord(path, resource.slug, id),
         enabled: editing,
     });
-    const current = record.data ? initialValues([field], record.data.data)[field.name] : undefined;
+    const { data: held, setTyped } = useHeld(record.data);
+    const current = held ? initialValues([field], held.data)[field.name] : undefined;
     const shown = value === undefined ? current : value;
 
     const close = () => {
         setEditing(false);
         setValue(undefined);
+        setTyped(false);
         setError(undefined);
     };
 
@@ -53,7 +56,7 @@ export function InlineEdit({ path, resource, id, field, children }: {
         setSaving(true);
         setError(undefined);
         try {
-            await updateRecord(path, resource.slug, id, { [field.name]: shown, _version: record.data?.version });
+            await updateRecord(path, resource.slug, id, { [field.name]: shown, _version: held?.version });
             for (const key of ['view', 'list', 'record', 'activity', 'dashboard']) await queries.invalidateQueries({ queryKey: [key] });
             close();
         } catch (e) {
@@ -64,6 +67,7 @@ export function InlineEdit({ path, resource, id, field, children }: {
                 setError(t.inlineConflict);
                 await queries.invalidateQueries({ queryKey: ['record', resource.slug, id] });
                 setValue(undefined);
+                setTyped(false);
             } else {
                 setError(e instanceof Error ? e.message : String(e));
             }
@@ -108,15 +112,18 @@ export function InlineEdit({ path, resource, id, field, children }: {
                     field={field}
                     id={inputId}
                     value={shown}
-                    onChange={setValue}
+                    onChange={(v) => {
+                        setValue(v);
+                        setTyped(true);
+                    }}
                     onBlur={() => {}}
                     invalid={!!error}
                     describedBy={error ? `${inputId}-error` : undefined}
                     path={path}
                     slug={resource.slug}
-                    label={record.data?.labels[field.name]}
-                    choices={record.data?.choices?.[field.name]}
-                    urls={record.data?.urls}
+                    label={held?.labels[field.name]}
+                    choices={held?.choices?.[field.name]}
+                    urls={held?.urls}
                 />
             )}
             {error && <p id={`${inputId}-error`} className="text-sm text-danger">{error}</p>}
