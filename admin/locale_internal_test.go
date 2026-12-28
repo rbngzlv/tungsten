@@ -14,7 +14,7 @@ func TestMatchLocale(t *testing.T) {
 		// As Laravel for Go writes a region.
 		"pt_BR": "pt-BR", "de_AT": "de",
 	} {
-		if got := matchLocale(tag); got != want {
+		if got := matchLocale(tag, panelLocales); got != want {
 			t.Errorf("matchLocale(%q) = %q, want %q", tag, got, want)
 		}
 	}
@@ -37,7 +37,7 @@ func TestPreferredLocale(t *testing.T) {
 		strings.Repeat("nl,", 19) + "tr": "tr",
 		strings.Repeat("nl,", 20) + "tr": "",
 	} {
-		if got := preferredLocale(header); got != want {
+		if got := preferredLocale(header, panelLocales); got != want {
 			t.Errorf("preferredLocale(%q) = %q, want %q", header, got, want)
 		}
 	}

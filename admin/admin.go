@@ -60,6 +60,10 @@ type Config struct {
 	// the panel follows the app's own language (APP_LOCALE), in English when
 	// it does not speak that one. ADMIN_LOCALE sets it.
 	Locale string
+	// Languages are the languages the panel offers its users, all of them
+	// when empty; with one, the user menu has no language choice.
+	// ADMIN_LANGUAGES (comma-separated) sets it.
+	Languages []string
 	// IdleTimeout signs a user out of this browser after that long without
 	// using the panel: their next click opens the sign-in page, which says
 	// why. Requests the panel sends by itself, such as the bell's, do not
@@ -241,13 +245,14 @@ var sentences embed.FS
 func (p *Panel) Register(app *laravel.Registrar) error {
 	env := app.Env()
 	p.cfg = Config{
-		Path:    env.String("ADMIN_PATH", "/admin"),
-		Brand:   env.String("ADMIN_BRAND", "Admin"),
-		Logo:    env.String("ADMIN_LOGO", ""),
-		Color:   env.String("ADMIN_COLOR", ""),
-		Locale:  env.String("ADMIN_LOCALE", ""),
-		Theme:   env.String("ADMIN_THEME", ""),
-		Density: env.String("ADMIN_DENSITY", ""),
+		Path:      env.String("ADMIN_PATH", "/admin"),
+		Brand:     env.String("ADMIN_BRAND", "Admin"),
+		Logo:      env.String("ADMIN_LOGO", ""),
+		Color:     env.String("ADMIN_COLOR", ""),
+		Locale:    env.String("ADMIN_LOCALE", ""),
+		Languages: env.List("ADMIN_LANGUAGES"),
+		Theme:     env.String("ADMIN_THEME", ""),
+		Density:   env.String("ADMIN_DENSITY", ""),
 
 		AdminEmails:   env.List("ADMIN_EMAILS"),
 		UploadQuotaMB: env.Int("ADMIN_UPLOAD_QUOTA_MB", 0),

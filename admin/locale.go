@@ -33,18 +33,37 @@ var answers = map[string]struct{ yes, no string }{
 // language too, from the first page on.
 const localeCookie = "admin_locale"
 
+// offeredLanguages are the languages the panel offers its users: Config.Languages,
+// or every language the panel speaks when they are not set.
+func (p *Panel) offeredLanguages() []string {
+	if len(p.cfg.Languages) > 0 {
+		return p.cfg.Languages
+	}
+	return panelLocales
+}
+
 // inLanguage is r in its user's language, as lang.Get reads it: the one they
 // picked, else Config.Locale. Without either it stays in the app's own,
-// APP_LOCALE or what the app's middleware chose.
+// APP_LOCALE or what the app's middleware chose. With Config.Languages it is
+// always one the panel offers, the first when the resulting one is not.
 func (p *Panel) inLanguage(r *web.Request) *web.Request {
+	offered := p.offeredLanguages()
 	locale := p.cfg.Locale
 	if locale == "auto" {
-		locale = preferredLocale(r.Header.Get("Accept-Language"))
+		locale = preferredLocale(r.Header.Get("Accept-Language"), offered)
 	}
 	// Read as the browser sent it: r.Cookie leaves out what the server did
-	// not encrypt itself. Anyone may write it, so only a known language counts.
-	if c, err := r.Request.Cookie(localeCookie); err == nil && slices.Contains(panelLocales, c.Value) {
+	// not encrypt itself. Anyone may write it, so only an offered language counts.
+	if c, err := r.Request.Cookie(localeCookie); err == nil && slices.Contains(offered, c.Value) {
 		locale = c.Value
+	}
+	if len(p.cfg.Languages) > 0 {
+		if locale == "" {
+			locale = matchLocale(lang.Locale(r.Context()), offered)
+		}
+		if !slices.Contains(offered, locale) {
+			locale = offered[0]
+		}
 	}
 	ctx := p.words.With(r.Context())
 	if locale != "" {
@@ -57,24 +76,25 @@ func (p *Panel) inLanguage(r *web.Request) *web.Request {
 // interfaceLocale is the language of the panel's own text for ctx: the
 // request's, or English when the panel does not speak it.
 func interfaceLocale(ctx context.Context) string {
-	if l := matchLocale(lang.Locale(ctx)); l != "" {
+	if l := matchLocale(lang.Locale(ctx), panelLocales); l != "" {
 		return l
 	}
 	return "en"
 }
 
-// matchLocale is the panel's language for a language tag, or "" when it has
-// none that fits: the same tag first (pt-BR), then the same language in
-// another region (de-AT is de, pt is pt-BR). language.ts matches alike.
-func matchLocale(tag string) string {
+// matchLocale is the panel's language among locales for a language tag, or ""
+// when it has none that fits: the same tag first (pt-BR), then the same
+// language in another region (de-AT is de, pt is pt-BR). language.ts matches
+// alike.
+func matchLocale(tag string, locales []string) string {
 	want := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-"))
 	base := func(l string) string { b, _, _ := strings.Cut(strings.ToLower(l), "-"); return b }
-	for _, l := range panelLocales {
+	for _, l := range locales {
 		if strings.ToLower(l) == want {
 			return l
 		}
 	}
-	for _, l := range panelLocales {
+	for _, l := range locales {
 		if base(l) == base(want) {
 			return l
 		}
@@ -82,9 +102,9 @@ func matchLocale(tag string) string {
 	return ""
 }
 
-// preferredLocale is the panel's language an Accept-Language header asks for
-// first, or "" when it names none the panel speaks.
-func preferredLocale(header string) string {
+// preferredLocale is the panel's language among locales an Accept-Language
+// header asks for first, or "" when it names none the panel speaks.
+func preferredLocale(header string, locales []string) string {
 	best, weight, read := "", 0.0, 0
 	for part := range strings.SplitSeq(header, ",") {
 		// A browser sends a handful; anyone can send a million.
@@ -99,7 +119,7 @@ func preferredLocale(header string) string {
 				continue
 			}
 		}
-		if l := matchLocale(tag); l != "" && q > weight {
+		if l := matchLocale(tag, locales); l != "" && q > weight {
 			best, weight = l, q
 		}
 	}

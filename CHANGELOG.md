@@ -7,6 +7,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 ## Unreleased
 
 - The panel speaks Catalan besides its other languages (`ADMIN_LOCALE=ca`). It is a machine translation awaiting review by native speakers.
+- `ADMIN_LANGUAGES` or `Config.Languages` limits the interface languages the panel offers its users; with one, the user menu has no language choice ([Languages](https://tungstengo.com/docs/languages/#the-language-a-user-sees))
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

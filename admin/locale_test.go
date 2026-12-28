@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -97,5 +98,49 @@ func TestACachedWidgetIsNotSharedAcrossLanguages(t *testing.T) {
 	client := newLocaleApp(t, nil)
 	for _, want := range []struct{ picked, hello string }{{"en", "Hello"}, {"tr", "Merhaba"}, {"en", "Hello"}, {"pt-BR", "Olá"}} {
 		picking(client, want.picked).GetJSON("/admin/api/widgets").AssertOK().AssertJSONPath("widgets.0.data", want.hello)
+	}
+}
+
+// The panel can offer only some of its languages. A cookie or a browser that
+// asks for another is ignored, and the shell says which languages are offered.
+func TestTheLanguagesThePanelOffers(t *testing.T) {
+	client := newLocaleApp(t, map[string]string{"ADMIN_LANGUAGES": "ca"})
+	picking(client, "es").Get("/admin").AssertOK().
+		AssertSee(`<html lang="ca"`).
+		AssertSee(`data-locale="ca"`).
+		AssertSee(`data-languages="ca"`)
+	client.GetJSON("/admin/api/widgets").AssertOK().AssertJSONPath("widgets.0.data", "Hola")
+
+	auto := newLocaleApp(t, map[string]string{"ADMIN_LANGUAGES": "ca", "ADMIN_LOCALE": "auto"})
+	auto.WithHeader("Accept-Language", "es, de;q=0.8").Get("/admin").AssertOK().
+		AssertSee(`<html lang="ca"`).
+		AssertSee(`data-locale="ca"`)
+	auto.GetJSON("/admin/api/widgets").AssertOK().AssertJSONPath("widgets.0.data", "Hola")
+
+	// Regions are normalised and duplicates are dropped.
+	dup := newLocaleApp(t, map[string]string{"ADMIN_LANGUAGES": "ca-ES, ca, de-AT"})
+	dup.Get("/admin").AssertOK().AssertSee(`data-languages="ca,de"`)
+}
+
+// An unknown language in Config.Languages, or a Locale outside them, stops
+// the app at startup.
+func TestLanguageSettingsAreCheckedAtStartup(t *testing.T) {
+	for _, tt := range []struct {
+		want      string
+		configure func(*admin.Config)
+		env       map[string]string
+	}{
+		{`"nl"`, func(c *admin.Config) { c.Languages = []string{"nl"} }, nil},
+		{`"es"`, func(c *admin.Config) { c.Languages = []string{"ca"}; c.Locale = "es" }, nil},
+		{`"nl"`, func(*admin.Config) {}, map[string]string{"ADMIN_LANGUAGES": "ca, nl"}},
+	} {
+		opts := laravel.Options{Packages: []laravel.Package{admin.New(tt.configure)}}
+		if tt.env != nil {
+			opts.Env = config.NewEnv(tt.env)
+		}
+		_, err := laravel.New(opts)
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("startup error = %v, want one that says %q", err, tt.want)
+		}
 	}
 }

@@ -12,9 +12,9 @@ import { fr } from './locales/fr';
 import { ptBR } from './locales/pt-BR';
 import { tr } from './locales/tr';
 
-// languages are the panel's own languages, each with its name in itself
+// allLanguages are the panel's own languages, each with its name in itself
 // for the user menu.
-export const languages = [
+const allLanguages = [
     { code: 'en', name: 'English', dict: en },
     { code: 'ar', name: 'العربية', dict: ar },
     { code: 'ca', name: 'Català', dict: ca },
@@ -25,7 +25,14 @@ export const languages = [
     { code: 'tr', name: 'Türkçe', dict: tr },
 ] as const;
 
-export type Locale = (typeof languages)[number]['code'];
+export type Locale = (typeof allLanguages)[number]['code'];
+
+const page = document.getElementById('admin')?.dataset;
+
+// languages are the ones the panel offers its users: those in the page's
+// data-languages, or all of them when the page does not say.
+const offered = page?.languages ? page.languages.split(',').map((code) => code.trim()).filter(Boolean) : [];
+export const languages = offered.length > 0 ? allLanguages.filter((l) => offered.includes(l.code)) : allLanguages;
 
 const codes = languages.map((l) => l.code);
 const match = (tag: string | null | undefined) => matchTag(tag, codes);
@@ -33,8 +40,7 @@ const match = (tag: string | null | undefined) => matchTag(tag, codes);
 // The server picks the language, so that its own words are in it too, and
 // the page carries it: the user's pick from the user menu (a cookie), else
 // Config.Locale, else the app's own language.
-const page = document.getElementById('admin')?.dataset;
-export const locale: Locale = match(page?.locale) ?? 'en';
+export const locale: Locale = match(page?.locale) ?? languages[0]?.code ?? 'en';
 
 // remember keeps the user's pick for a year in the cookie the server reads
 // (localeCookie in locale.go), on the panel's own path.

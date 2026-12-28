@@ -120,12 +120,14 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                             ]}
                         />
                     </div>
-                    <button role="menuitem" type="button" aria-haspopup="menu" onClick={() => view(true)} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
-                        <Languages className="size-4 text-ink-faint" />
-                        {t.language}
-                        <span className="ms-auto text-xs text-ink-faint">{current}</span>
-                        <ChevronRight className="size-3.5 text-ink-faint rtl:-scale-x-100" />
-                    </button>
+                    {languages.length > 1 && (
+                        <button role="menuitem" type="button" aria-haspopup="menu" onClick={() => view(true)} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
+                            <Languages className="size-4 text-ink-faint" />
+                            {t.language}
+                            <span className="ms-auto text-xs text-ink-faint">{current}</span>
+                            <ChevronRight className="size-3.5 text-ink-faint rtl:-scale-x-100" />
+                        </button>
+                    )}
                     {onAppearance && (
                         <button role="menuitem" type="button" onClick={() => { setOpen(false); onAppearance(); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                             <Palette className="size-4 text-ink-faint" />

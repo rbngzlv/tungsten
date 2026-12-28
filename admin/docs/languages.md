@@ -10,6 +10,8 @@ Each user picks a language under Language in the user menu, and the browser reme
 
 `ADMIN_LOCALE` or `Config.Locale` sets another start: `en`, `ar`, `ca`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` for the first of the browser's languages the panel speaks. Another region of a language counts, in the setting and in the browser's list: `de-AT` gets German, and `pt_BR` is read as `pt-BR`.
 
+`ADMIN_LANGUAGES` or `Config.Languages` limits the languages the panel offers its users, comma-separated: all of them when empty. Each entry is read like `Locale`, so `de-AT` is `de`, and duplicates are dropped. With one language the user menu has no Language choice. A pick in the `admin_locale` cookie for a language not offered is ignored; `auto` chooses only among those offered; and when the language chosen, or the app's own, is not offered, the first offered is used. When `Languages` is set, `Locale` that is neither empty nor `auto` must be one of them.
+
 Dates, numbers and amounts follow the language: an amount is typed as `12,50` in German. In Arabic the panel reads right to left: the menu stands on the right and the arrows point the other way. A phone number, a time range or an email address keeps its own direction, in a form too.
 
 ## Translate your labels

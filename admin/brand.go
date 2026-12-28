@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -28,8 +29,25 @@ func (p *Panel) checkBrand() error {
 	}
 	if l := p.cfg.Locale; l != "" && l != "auto" {
 		// de-AT is de, and pt_BR, as Laravel for Go writes it, pt-BR.
-		if p.cfg.Locale = matchLocale(l); p.cfg.Locale == "" {
+		if p.cfg.Locale = matchLocale(l, panelLocales); p.cfg.Locale == "" {
 			return fmt.Errorf("admin: Locale %q must be one of %s, auto", l, strings.Join(panelLocales, ", "))
+		}
+	}
+	if len(p.cfg.Languages) > 0 {
+		langs := make([]string, 0, len(p.cfg.Languages))
+		for _, l := range p.cfg.Languages {
+			// de-AT is de, and pt_BR, as Laravel for Go writes it, pt-BR.
+			m := matchLocale(l, panelLocales)
+			if m == "" {
+				return fmt.Errorf("admin: Languages %q must be one of %s", l, strings.Join(panelLocales, ", "))
+			}
+			if !slices.Contains(langs, m) {
+				langs = append(langs, m)
+			}
+		}
+		p.cfg.Languages = langs
+		if p.cfg.Locale != "" && p.cfg.Locale != "auto" && !slices.Contains(langs, p.cfg.Locale) {
+			return fmt.Errorf("admin: Locale %q must be one of Languages %s", p.cfg.Locale, strings.Join(langs, ", "))
 		}
 	}
 	for _, s := range p.cfg.Scripts {
