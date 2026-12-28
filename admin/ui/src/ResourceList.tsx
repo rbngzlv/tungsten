@@ -281,7 +281,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                         </button>
                         </Fragment>
                     ))}
-                    {!resource.soft_deletes && savedViews && <SavedViewTabs path={path} slug={resource.slug} url={url} navigate={navigate} notify={notify} />}
+                    {!resource.can.trash && savedViews && <SavedViewTabs path={path} slug={resource.slug} url={url} navigate={navigate} notify={notify} />}
                 </nav>
             )}
             <div className={`flex flex-wrap items-start justify-between gap-2 ${parent ? 'pb-3' : 'px-8 pb-4 max-md:px-4'}`}>
