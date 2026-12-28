@@ -445,8 +445,6 @@ func (p *Panel) groupLabels[R any](r *web.Request, res Resource, name string, ro
 	}, nil
 }
 
-// bucketKeys are the labels of every day, week or month from start to
-// today, so a chart has no gaps.
 // bucketStart is the first day of the week (Monday) or month day falls in;
 // a day for daily charts.
 func bucketStart(day time.Time, interval string) time.Time {
@@ -473,7 +471,7 @@ func offsetSpans(from, to time.Time) []offsetSpan {
 	for {
 		last := &out[len(out)-1]
 		// A zone may also change its name alone, and go on.
-		_, at := from.ZoneBounds()
+		at := lg.ZoneEnd(from)
 		if at.IsZero() || !at.Before(to) {
 			return out
 		}
@@ -485,6 +483,8 @@ func offsetSpans(from, to time.Time) []offsetSpan {
 	}
 }
 
+// bucketKeys are the labels of every day, week or month from start to
+// today, so a chart has no gaps.
 func bucketKeys(start, today time.Time, interval string) []string {
 	var out []string
 	switch interval {
