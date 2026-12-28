@@ -150,3 +150,23 @@ test('an app that fixes its look leaves the mode to the user', async ({ page }) 
     await page.getByRole('menuitemradio', { name: 'Dark' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
 });
+
+test('a wide logo keeps its proportions, and is larger on the sign-in page', async ({ page }) => {
+    // The demo has no logo of its own: the shell says it has one.
+    await page.route('**/wide.svg', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><rect width="400" height="100"/></svg>' }));
+    await page.route(/\/admin\/(login)?$/, async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace('id="admin"', 'id="admin" data-logo="/wide.svg"') });
+    });
+    const size = async () => {
+        const img = page.locator('img[src="/wide.svg"]:visible');
+        await expect.poll(async () => (await img.boundingBox())?.width ?? 0).toBeGreaterThan(0);
+        const box = (await img.boundingBox())!;
+        return [Math.round(box.width), Math.round(box.height)];
+    };
+    await page.goto('');
+    expect(await size()).toEqual([112, 28]);
+    await page.context().clearCookies();
+    await page.goto('login');
+    expect(await size()).toEqual([192, 48]);
+});

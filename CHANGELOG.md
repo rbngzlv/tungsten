@@ -9,6 +9,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The panel speaks Catalan besides its other languages (`ADMIN_LOCALE=ca`). It is a machine translation awaiting review by native speakers.
 - `ADMIN_LANGUAGES` or `Config.Languages` limits the interface languages the panel offers its users; with one, the user menu has no language choice ([Languages](https://tungstengo.com/docs/languages/#the-language-a-user-sees))
 - `ADMIN_FIXED_APPEARANCE` or `Config.FixedAppearance` gives everyone the app's `Theme` and `Density` and leaves out the Appearance page; light or dark stays in the user menu ([Themes](https://tungstengo.com/docs/themes/))
+- A `Logo` wider than it is tall keeps its proportions beside the brand's name, where it was fitted into a small square, and is larger on the sign-in page
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 
