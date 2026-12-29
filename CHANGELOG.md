@@ -6,12 +6,33 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.52 (2026-12-29)
+
+This release closes faults in the panel's forms, lists and dashboards: a choice that was lost, a button that was missing, a message that was wrong.
+
 **Fixed**
 
+- A `Repeater` works in the settings, the profile, an action's form and a page's form, as the docs say: it was drawn there as a line of text. A `Hidden` field in an action's form no longer shows: its value goes along with the others. Every form draws its fields with the same code now. A `Repeater` there without a `Schema`, or with a field that cannot go in one, stops the app at startup, as in a resource's form
+- A form saves again after its `Repeater` was refused as a whole, such as for too few items. The refusal stayed on the list after it was put right, and Save did nothing
+- A user who may not open a list's trash saves views of it and sees them. Neither the button nor the saved views showed for them
+- A tab, a sort or a filter chosen right after typing in a list's search box stays. The search took it away again a moment later
+- A user's dashboard keeps every change made to it in quick succession. Removing two widgets one right after the other brought the first one back, since each save held the widgets as the server had last told them. A change shows at once now
+- A widget of a user's dashboard that fails says that it could not be loaded, and the log says why. It told the user that they may not see its records, and the log had nothing. A panic in the app's own `Query` fails that widget alone, not the whole dashboard
+
+## admin/v0.1.0-alpha.51 (2026-12-29)
+
+This release keeps what the user has done: what they typed into a form, the file they picked for it, and the change they made a moment ago.
+
+**Fixed**
+
+- What is typed into a form stays when the panel reads the record again: after the connection was gone for a moment, or when the form opened with what was read before and the newer answer came late. If someone else had saved the record by then, the form began again with their version, and what the user had typed was gone without a word. Now the form tells of the other version on saving, as it did before, and asks which to keep. The settings and profile pages and the pencil on a record's page do the same; the pencil could also write over someone else's change without telling
+- A form waits for its files. Save was open while a file was still going up, and Enter saved too: the record was saved without the file, with no word of it. The button now says "Uploading…" and saves once the files are in, and leaving the form meanwhile asks first
+- What is on the screen after a change is what is stored, wherever the change was made. A phone number changed in the list was not in the form opened next, and saving that form told the user that someone else had saved the record; a record deleted in its form was missing from the activity for some seconds; a form on an app's own page left the lists as they were. Every write now has the same places read again, and all at once, where a save asked for them one after another
+- A chart or a total by day, week, month or year no longer runs until the request gives up, in an app built with a Go before 1.27.5. In a time zone with summer time that Go ends a leap year a day early, and the panel went round 31 December for ever when the day was in what it counted. [Installation](https://tungstengo.com/docs/installation/) now says to build with 1.27.5 or later, as [Production](https://tungstengo.com/docs/production/#build) did
+- The panel no longer reads everything on the screen again when the connection comes back, as it does not when the user comes back to its window
 - A unique index over two fields of a form, such as one booking per member and class, refuses the two together: "A record with these values already exists.", above the form and beside the line of an import. One of the two was said to be taken, not the same one on every database
 - On PostgreSQL and MySQL a value refused by the index on `first_name` is told on that field, not on a field called `name` that comes before it in the form
 - On a developer's machine, the hint after a refused sign-in with `ADMIN_EMAILS` empty says that it speaks of the installer's rule. It told an app that lets people in by their role to add an email that its rule does not read
-- A `field.Hidden` in an action's form is not shown. The dialog drew it as a text box, which the user could change; its value still goes with the others
 
 **Documentation**
 

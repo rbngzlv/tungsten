@@ -14,13 +14,14 @@ import { t } from './i18n';
 import { Boundary, useExtension } from './extensions';
 import { isTranslations, useContentLocale } from './contentLocale';
 import { Option } from './options';
+import { useUploadKey } from './uploads';
 
 const inputClass =
     'adm-input h-9 w-full rounded-md border bg-surface px-3 text-sm placeholder:text-ink-faint focus:ring-2 focus:outline-none disabled:opacity-60';
 const okBorder = 'border-line-strong focus:border-accent focus:ring-accent/70';
 const badBorder = 'border-danger focus:border-danger focus:ring-danger/60';
 
-interface InputProps {
+export interface InputProps {
     field: FieldSpec;
     id: string;
     value: unknown;
@@ -529,6 +530,7 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
     useEffect(() => setPreview(fileURL), [fileURL]);
 
     const upload = useMutation({
+        mutationKey: useUploadKey(),
         mutationFn: (file: File) => uploadFile(path, slug, field.name, file),
         onSuccess: (res) => {
             setError(undefined);

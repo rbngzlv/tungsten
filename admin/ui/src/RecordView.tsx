@@ -30,7 +30,7 @@ interface Props {
 export function RecordView({ path, resources, resource, id, url, navigate, notify, history }: Props) {
     const listURL = `${path}/r/${resource.slug}`;
     const view = useQuery({ queryKey: ['view', resource.slug, id], queryFn: () => fetchView(path, resource.slug, id) });
-    const actions = useActionRunner(path, resource, notify, () => view.refetch(), (a) => {
+    const actions = useActionRunner(path, resource, notify, () => {}, (a) => {
         if (a.name === 'delete') navigate(listURL);
     });
 

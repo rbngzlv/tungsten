@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ApiError, uploadFile, type FieldSpec } from './api';
 import { t } from './i18n';
+import { useUploadKey } from './uploads';
 
 interface Props {
     field: FieldSpec;
@@ -55,6 +56,7 @@ export function Gallery({ field, id, value, onChange, invalid, describedBy, path
     const room = field.max_files ? field.max_files - files.length : Infinity;
 
     const upload = useMutation({
+        mutationKey: useUploadKey(),
         mutationFn: async (list: File[]) => {
             const done: { path: string; url: string }[] = [];
             for (const f of list) done.push(await uploadFile(path, slug, field.name, f));

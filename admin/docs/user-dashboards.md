@@ -28,6 +28,8 @@ A number for the last days also shows the change against the period before it, w
 
 There are no data sources to declare: every widget runs the resource's own query, with its `Query`, tenant and tab, as the person **looking at** the dashboard. A shared dashboard therefore never shows anyone what they may not see, whoever built it; a widget built on a list the viewer may not open shows that it is hidden, not its numbers.
 
+A widget that fails says that it could not be loaded, and is logged with the reason; the others show as always.
+
 The columns a user can pick are only the table's columns they can see, including `VisibleTo`. Names reach the SQL only from that list, quoted; the dates come from the server's clock. Results are cached for a minute, keyed by the query itself: its SQL carries the viewer's scope and tenant, so two people whose rights differ never share a number.
 
 Charts group by the local day, week (from Monday) or month, across summer-time changes, and the first bar is always a whole period. A column that holds days without a time counts each day as itself, in every time zone.

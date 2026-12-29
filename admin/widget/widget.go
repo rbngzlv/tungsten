@@ -374,7 +374,7 @@ func dayShifts(from, to time.Time) []lg.Shift {
 	var out []lg.Shift
 	for {
 		_, offset := from.Zone()
-		_, end := from.ZoneBounds()
+		end := lg.ZoneEnd(from)
 		if end.IsZero() || !end.Before(to) {
 			return append(out, lg.Shift{Minutes: offset / 60})
 		}

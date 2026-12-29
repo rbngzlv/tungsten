@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -445,8 +446,6 @@ func (p *Panel) groupLabels[R any](r *web.Request, res Resource, name string, ro
 	}, nil
 }
 
-// bucketKeys are the labels of every day, week or month from start to
-// today, so a chart has no gaps.
 // bucketStart is the first day of the week (Monday) or month day falls in;
 // a day for daily charts.
 func bucketStart(day time.Time, interval string) time.Time {
@@ -473,7 +472,7 @@ func offsetSpans(from, to time.Time) []offsetSpan {
 	for {
 		last := &out[len(out)-1]
 		// A zone may also change its name alone, and go on.
-		_, at := from.ZoneBounds()
+		at := lg.ZoneEnd(from)
 		if at.IsZero() || !at.Before(to) {
 			return out
 		}
@@ -485,6 +484,8 @@ func offsetSpans(from, to time.Time) []offsetSpan {
 	}
 }
 
+// bucketKeys are the labels of every day, week or month from start to
+// today, so a chart has no gaps.
 func bucketKeys(start, today time.Time, interval string) []string {
 	var out []string
 	switch interval {
@@ -684,7 +685,8 @@ func (p *Panel) destroyDashboard(r *web.Request) *web.Response {
 
 // dashboardData answers GET {path}/api/dashboards/{dashboard}/data: each
 // widget computed for the viewer; one that fails or is not theirs to see
-// is marked, the others still come.
+// is marked, the others still come. A failure is logged: to the viewer it
+// says only that it could not be loaded.
 func (p *Panel) dashboardData(r *web.Request) *web.Response {
 	row, resp := p.ownDashboard(r)
 	if resp != nil {
@@ -695,14 +697,24 @@ func (p *Panel) dashboardData(r *web.Request) *web.Response {
 		ID       string `json:"id"`
 		Data     any    `json:"data,omitempty"`
 		Currency string `json:"currency,omitempty"`
-		Failed   bool   `json:"failed,omitempty"`
+		// Failed has no data; Denied says that it is because of the viewer's
+		// rights, not of a failure.
+		Failed bool `json:"failed,omitempty"`
+		Denied bool `json:"denied,omitempty"`
 	}
 	result := make([]out, len(widgets))
 	for i, w := range widgets {
 		result[i] = out{ID: w.ID}
-		data, err := p.widgetData(r, w)
+		var data any
+		err := sheltered(func() (err error) {
+			data, err = p.widgetData(r, w)
+			return err
+		})
 		if err != nil {
 			result[i].Failed = true
+			if _, result[i].Denied = errors.AsType[*auth.Denial](err); !result[i].Denied {
+				slog.ErrorContext(r, "admin: widget failed", append([]any{"dashboard", row.ID, "widget", w.ID, "resource", w.Resource, "error", err}, stackOf(err)...)...)
+			}
 			continue
 		}
 		result[i].Data, result[i].Currency = data, p.currencyOf(r, w)

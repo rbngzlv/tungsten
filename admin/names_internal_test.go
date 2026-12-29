@@ -105,6 +105,8 @@ func TestEveryFormsNamesAreChecked(t *testing.T) {
 			`other of ` + form + ` is VisibleWhen("nmae")`:                                   {field.Text("name"), field.Text("other").VisibleWhen("nmae", "x")},
 			`item_id of ` + form + ` shows "nmae" of "items", which is not a column of item`: {field.BelongsTo("item_id", "items").Display("nmae")},
 			`Slug field slug of ` + form + ` is made from "nmae"`:                            {field.Text("name"), field.Slug("slug", "nmae")},
+			`Repeater lines of ` + form + ` has no Schema`:                                   {field.Repeater("lines")},
+			`Repeater lines of ` + form + `: a file field cannot go in a Repeater`:           {field.Repeater("lines").Schema(field.File("scan"))},
 		} {
 			p := &Panel{cfg: Config{Resources: []Resource{res}}, bySlug: map[string]Resource{"items": res}}
 			start(p, f...)
@@ -135,9 +137,9 @@ func TestOnlyStoredColumnsSortAndSearch(t *testing.T) {
 // would leave every item untitled.
 func TestItemLabelMustBeASubField(t *testing.T) {
 	items := field.Repeater("branches").Schema(field.Text("city"), field.Text("phone"))
-	wantErr(t, "sub-field", checkRepeater("items", items.ItemLabel("city")), "")
-	wantErr(t, "none", checkRepeater("items", items), "")
-	wantErr(t, "typo", checkRepeater("items", items.ItemLabel("ctiy")), `Repeater branches of "items" titles its items with "ctiy", which is not one of its sub-fields`)
+	wantErr(t, "sub-field", checkRepeater(`"items"`, items.ItemLabel("city")), "")
+	wantErr(t, "none", checkRepeater(`"items"`, items), "")
+	wantErr(t, "typo", checkRepeater(`"items"`, items.ItemLabel("ctiy")), `Repeater branches of "items" titles its items with "ctiy", which is not one of its sub-fields`)
 }
 
 // Count reads created_at for its trend and CountPerDay the column it names;

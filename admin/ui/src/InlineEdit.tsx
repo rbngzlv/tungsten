@@ -13,6 +13,7 @@ import { isTranslations, useContentLocale } from './contentLocale';
 import { t } from './i18n';
 import { amountText, toMinor } from './money';
 import { numberText, typedNumber } from './numbers';
+import { afterWrite } from './refresh';
 
 // The form fields a cell edits; the server refuses other Editable columns
 // at startup.
@@ -80,11 +81,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
             const told = err instanceof ApiError && (err.status === 403 || (err.status === 422 && !err.onFields));
             notify(told && err.message ? err.message : t.toggleFailed, true);
         },
-        onSettled: () => {
-            queries.invalidateQueries({ queryKey: ['dashboard'] });
-            queries.invalidateQueries({ queryKey: ['view', slug] });
-            queries.invalidateQueries({ queryKey: ['activity'] });
-        },
+        onSettled: () => void afterWrite(queries, { inPlace: true }),
     });
 
     const commit = () => {

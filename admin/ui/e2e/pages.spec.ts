@@ -64,6 +64,65 @@ test('builds a dashboard, shares it and deletes it', async ({ page, browser, bas
     await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
 });
 
+// counters makes a dashboard of its own with one number for each title and
+// leaves it open for editing.
+async function counters(page: Page, titles: string[]) {
+    await page.goto('dashboards');
+    await page.getByPlaceholder('Name of a new dashboard').fill(unique('Numbers'));
+    await page.getByRole('button', { name: 'New dashboard' }).click();
+    for (const title of titles) {
+        await page.getByRole('button', { name: 'Add widget' }).click();
+        const form = page.locator('form').filter({ has: page.getByLabel('Show as') });
+        await form.getByLabel('Title').fill(title);
+        await form.getByRole('button', { name: 'Add widget' }).click();
+        await expect(page.getByText(title, { exact: true })).toBeVisible();
+    }
+}
+
+test('a dashboard keeps each of two quick changes', async ({ page, problems }) => {
+    await counters(page, ['First', 'Second', 'Third']);
+    const remove = page.getByRole('button', { name: 'Remove widget' });
+    // The server is slower than the user: it answers once both are made.
+    let answer = () => {};
+    const both = new Promise<void>((done) => (answer = done));
+    let saved = 0;
+    page.on('response', (res) => { if (res.request().method() === 'PATCH') saved++; });
+    await page.route('**/api/dashboards/*', async (route) => {
+        if (route.request().method() === 'PATCH') await both;
+        return route.fallback();
+    });
+    await remove.nth(0).click();
+    await expect(remove).toHaveCount(2);
+    await remove.nth(1).click();
+    await expect(remove).toHaveCount(1);
+    answer();
+    await expect.poll(() => saved).toBe(2);
+    await page.reload();
+    await expect(page.getByText('Second', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^(First|Third)$/)).toHaveCount(0);
+
+    // A change that is refused is said, and the dashboard shows what is.
+    await page.unroute('**/api/dashboards/*');
+    await page.route('**/api/dashboards/*', (route) => route.request().method() === 'PATCH'
+        ? route.fulfill({ status: 500, json: { message: 'Out of order.' } }) : route.fallback());
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await remove.click();
+    await toast(page, 'Out of order.');
+    await expect(page.getByText('Second', { exact: true })).toBeVisible();
+    problems.length = 0;
+});
+
+test('a widget that failed is not told as one the user may not see', async ({ page }) => {
+    await page.route('**/api/dashboards/*/data', async (route) => {
+        const body = await (await route.fetch()).json();
+        body.data.forEach((w: { id: string }, i: number) => { body.data[i] = { id: w.id, failed: true, denied: i === 1 }; });
+        route.fulfill({ json: body });
+    });
+    await counters(page, ['Broken', 'Hidden']);
+    await expect(page.getByText('This part could not be loaded.')).toHaveCount(1);
+    await expect(page.getByText('You may not see the records this widget is built from.')).toHaveCount(1);
+});
+
 test("a role's rights change what its users may do", async ({ page, browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, locale: 'en-US' });
     const viewer = await context.newPage();

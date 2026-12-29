@@ -143,6 +143,7 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | A `Logo`, `LogoDark` or `Favicon` at a plain `http://` address | alpha.45 | Use https or a path of your own; the page never loaded one |
 | `column.Money` on a decimal model field | alpha.45 | Keep minor units in an integer field, or show it with `column.Number`; 12.50 was shown as 0.13 |
 | A `VisibleWhen` that looks at a `BelongsToMany`, `Media`, `KeyValue`, `Repeater`, shared `Tags` or translatable field | alpha.50 | Look at another field; the server never saved the one that waited |
+| A `Repeater` in an action's form, the settings or the profile without a `Schema`, or with a field that cannot go in one | alpha.52 | The same as in a resource's form; it was drawn as a line of text and could not be filled in |
 
 ### Things only you can check
 

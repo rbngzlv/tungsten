@@ -1,4 +1,4 @@
-import { accounts, expect, newCompany, rows, signIn, test, toast, unique, type Page } from './panel';
+import { accounts, expect, newCompany, rows, signIn, test, toast, unique, type Locator, type Page } from './panel';
 
 const chip = (page: Page, name: string) => page.locator('main').getByRole('button', { name, exact: true });
 const total = async (page: Page) => Number((await page.getByText(/^\d+–\d+ of \d+$/).innerText()).split(' of ')[1]);
@@ -179,6 +179,51 @@ test('saves the list as a view, opens it again and deletes it', async ({ page })
     await expect(page).toHaveURL(/sort=name/);
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page');
 
+    await page.getByRole('button', { name: `Delete view ${name}` }).click();
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+});
+
+// The search waits a moment for the next letter. What is clicked in that
+// moment stays: both are done in one go here, as no two calls are that fast.
+test('a tab, a sort and a filter chosen while the search waits are kept', async ({ page }) => {
+    const typeAndClick = (button: Locator, text: string) => button.evaluate((el: HTMLElement, value) => {
+        const box = document.querySelector<HTMLInputElement>('main input[type=search]')!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, value);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        el.click();
+    }, text);
+    await page.goto('r/companies');
+    await expect(rows(page)).toHaveCount(25);
+    await typeAndClick(page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: /^Published/ }), 'a');
+    await expect(page).toHaveURL(/search=a/);
+    await expect(page).toHaveURL(/tab=/);
+    await typeAndClick(page.locator('main thead').getByRole('button', { name: 'Sort by Company' }), 'ar');
+    await expect(page).toHaveURL(/search=ar/);
+    await expect(page).toHaveURL(/sort=/);
+    await expect(page).toHaveURL(/tab=/);
+    await chip(page, 'City').click();
+    await typeAndClick(page.getByRole('option', { name: 'Berlin' }), 'a');
+    await expect(page).toHaveURL(/search=a(&|$)/);
+    await expect(page).toHaveURL(/filter%5Bcity%5D=Berlin/);
+    await expect(page).toHaveURL(/sort=/);
+    await everyRow(page, 'Berlin');
+});
+
+// The viewer may not open the companies' trash, whose tab the views stand
+// before.
+test('a user without the trash saves a view too', async ({ page }) => {
+    await signIn(page, accounts.viewer);
+    await page.goto('r/companies?sort=name&filter%5Bcity%5D=Paris');
+    await expect(rows(page).first()).toBeVisible();
+    const views = page.getByRole('navigation', { name: 'Views' });
+    await expect(views.getByRole('button', { name: /^All/ })).toBeVisible();
+    await expect(views.getByRole('button', { name: /^Trash/ })).toHaveCount(0);
+    await views.getByRole('button', { name: 'Save view' }).click();
+    const name = unique('Paris');
+    await page.getByRole('dialog').getByLabel('View name').fill(name);
+    await page.getByRole('dialog').getByRole('button', { name: 'Save view' }).click();
+    await toast(page, 'View saved.');
+    await expect(views.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page');
     await page.getByRole('button', { name: `Delete view ${name}` }).click();
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
 });

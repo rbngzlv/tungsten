@@ -43,7 +43,10 @@ const queries = new QueryClient({
     defaultOptions: {
         queries: {
             staleTime: 10_000,
+            // What is on the screen changes when the user does something, not
+            // because they came back to the window or back online.
             refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
             retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
         },
     },

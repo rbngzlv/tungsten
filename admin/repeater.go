@@ -28,36 +28,36 @@ var repeaterSubTypes = []string{"text", "textarea", "markdown", "number", "email
 // checkRepeater rejects at startup a Repeater the panel could not store or
 // check: no sub-fields, a sub-field of a type that does not fit in an item,
 // a Unique rule (an item has no row of its own), or two sub-fields with one
-// name.
-func checkRepeater(slug string, f field.Field) error {
+// name. of is what a message calls the form (namedForm).
+func checkRepeater(of string, f field.Field) error {
 	s := fieldDef(f)
 	subs := readField(f).Children
 	if len(subs) == 0 {
-		return fmt.Errorf("admin: Repeater %s of %q has no Schema", s.Name, slug)
+		return fmt.Errorf("admin: Repeater %s of %s has no Schema", s.Name, of)
 	}
 	seen := map[string]bool{}
 	for _, sub := range subs {
 		ss := fieldDef(sub)
 		if !slices.Contains(repeaterSubTypes, ss.Type) {
-			return fmt.Errorf("admin: Repeater %s of %q: a %s field cannot go in a Repeater (allowed: %s)", s.Name, slug, ss.Type, strings.Join(repeaterSubTypes, ", "))
+			return fmt.Errorf("admin: Repeater %s of %s: a %s field cannot go in a Repeater (allowed: %s)", s.Name, of, ss.Type, strings.Join(repeaterSubTypes, ", "))
 		}
 		if ss.Rules.Unique != "" {
-			return fmt.Errorf("admin: Repeater %s of %q: sub-field %s cannot be Unique", s.Name, slug, ss.Name)
+			return fmt.Errorf("admin: Repeater %s of %s: sub-field %s cannot be Unique", s.Name, of, ss.Name)
 		}
 		// The items are stored together, as one JSON value: one sub-field
 		// cannot be kept from some users. Hide the whole Repeater instead.
 		if ss.Visible != nil {
-			return fmt.Errorf("admin: Repeater %s of %q: sub-field %s cannot have VisibleTo; put VisibleTo on the Repeater", s.Name, slug, ss.Name)
+			return fmt.Errorf("admin: Repeater %s of %s: sub-field %s cannot have VisibleTo; put VisibleTo on the Repeater", s.Name, of, ss.Name)
 		}
 		if fieldDef(sub).IsInput() {
 			if seen[ss.Name] {
-				return fmt.Errorf("admin: Repeater %s of %q has two sub-fields named %s", s.Name, slug, ss.Name)
+				return fmt.Errorf("admin: Repeater %s of %s has two sub-fields named %s", s.Name, of, ss.Name)
 			}
 			seen[ss.Name] = true
 		}
 	}
 	if s.ItemLabel != "" && !seen[s.ItemLabel] {
-		return fmt.Errorf("admin: Repeater %s of %q titles its items with %q, which is not one of its sub-fields", s.Name, slug, s.ItemLabel)
+		return fmt.Errorf("admin: Repeater %s of %s titles its items with %q, which is not one of its sub-fields", s.Name, of, s.ItemLabel)
 	}
 	return nil
 }

@@ -108,11 +108,6 @@ func checkBlock(slug string, i int, b page.Block, forms map[string]bool) error {
 				return fmt.Errorf("admin: page %q, form %q: every field needs its own name (%q)", slug, s.Name, fs.Name)
 			}
 			names[fs.Name] = true
-			if fs.Type == repeaterType {
-				if err := checkRepeater("page "+slug, f); err != nil {
-					return err
-				}
-			}
 		}
 	case "markdown":
 	default:

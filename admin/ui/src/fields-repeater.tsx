@@ -4,15 +4,16 @@
 // that input of that item.
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { Controller, useFieldArray, useWatch, type Control } from 'react-hook-form';
+import { useFieldArray, useWatch, type Control } from 'react-hook-form';
 
 import type { FieldSpec } from './api';
-import { FieldInput } from './fields';
 import { t } from './i18n';
 import { conditionsOf } from './conditions';
-import { cellClass, FieldRow, initialValues, isMarker, ShownWhen, type Values } from './RecordForm';
+import { cellClass, FormField, initialValues, isMarker, type Values } from './RecordForm';
 
 interface Props {
+    id: string;
+    describedBy?: string;
     field: FieldSpec;
     control: Control<Values>;
     editing: boolean;
@@ -20,7 +21,7 @@ interface Props {
     slug: string;
 }
 
-export function RepeaterInput({ field, control, editing, path, slug }: Props) {
+export function RepeaterInput({ id, describedBy, field, control, editing, path, slug }: Props) {
     const { fields: items, append, remove, move } = useFieldArray({ control, name: field.name as never });
     const subs = (field.fields ?? []).filter((f) => !isMarker(f) && f.type !== 'hidden');
     const full = field.max_items !== undefined && field.max_items > 0 && items.length >= field.max_items;
@@ -32,8 +33,9 @@ export function RepeaterInput({ field, control, editing, path, slug }: Props) {
         return initialValues(subs, defaults);
     };
 
+    // The list as a whole takes the focus when it is what a save refused.
     return (
-        <div className="flex flex-col gap-3">
+        <div id={id} role="group" aria-label={field.label} aria-describedby={describedBy} tabIndex={-1} className="flex flex-col gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
             {items.map((item, i) => (
                 <div key={item.id} className="rounded-lg border border-line bg-surface-sunken/40">
                     <div className="flex items-center gap-2 border-b border-line px-3 py-2">
@@ -52,28 +54,7 @@ export function RepeaterInput({ field, control, editing, path, slug }: Props) {
                             const spec: FieldSpec = { ...sub, name };
                             const conditions = conditionsOf(sub, subs).map((c) => ({ ...c, field: `${field.name}.${i}.${c.field}` }));
                             return (
-                                <ShownWhen key={name} control={control} field={spec} conditions={conditions} className={cellClass(sub, {})}>
-                                    <Controller
-                                        name={name}
-                                        control={control}
-                                        render={({ field: input, fieldState }) => (
-                                            <FieldRow field={spec} error={fieldState.error?.message} editing={editing}>
-                                                {(rowProps) => (
-                                                    <FieldInput
-                                                        {...rowProps}
-                                                        field={spec}
-                                                        value={input.value}
-                                                        onChange={input.onChange}
-                                                        onBlur={input.onBlur}
-                                                        invalid={!!fieldState.error}
-                                                        path={path}
-                                                        slug={slug}
-                                                    />
-                                                )}
-                                            </FieldRow>
-                                        )}
-                                    />
-                                </ShownWhen>
+                                <FormField key={name} control={control} field={spec} conditions={conditions} className={cellClass(sub, {})} editing={editing} path={path} slug={slug} />
                             );
                         })}
                     </div>
