@@ -112,8 +112,10 @@ test('an app component that is missing or fails is named once', async ({ page, p
     const script = (body: string) => page.route(/\/js\/admin\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body }));
     const cells = rows(page).locator('td').filter({ hasText: /^\d+$/ });
 
+    // By their number of employees: the newest are other tests' companies,
+    // which say none, and enough of them fill the first page.
     await script('');
-    await page.goto('r/companies');
+    await page.goto('r/companies?sort=-employees');
     await expect(cells.first()).toBeVisible();
     await expect.poll(() => said, { timeout: 10_000 }).toEqual(['admin: no column component is registered as "headcount"; showing the built-in one instead']);
 

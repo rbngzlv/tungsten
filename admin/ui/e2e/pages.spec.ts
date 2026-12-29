@@ -116,7 +116,7 @@ test('a widget that failed is not told as one the user may not see', async ({ pa
     await page.route('**/api/dashboards/*/data', async (route) => {
         const body = await (await route.fetch()).json();
         body.data.forEach((w: { id: string }, i: number) => { body.data[i] = { id: w.id, failed: true, denied: i === 1 }; });
-        route.fulfill({ json: body });
+        await route.fulfill({ json: body });
     });
     await counters(page, ['Broken', 'Hidden']);
     await expect(page.getByText('This part could not be loaded.')).toHaveCount(1);
@@ -275,12 +275,12 @@ test('a bar chart of names writes every one, aslant when they do not fit', async
 test('a panel without resources welcomes and points to the Quick start', async ({ page }) => {
     await page.route('**/api/schema', async (route) => {
         const schema = await (await route.fetch()).json();
-        route.fulfill({ json: { ...schema, resources: [] } });
+        await route.fulfill({ json: { ...schema, resources: [] } });
     });
     // Without the schema the page carries, the panel asks for it.
     await page.route((url) => url.pathname.replace(/\/$/, '').endsWith('/admin'), async (route) => {
         const html = await (await route.fetch()).text();
-        route.fulfill({ body: html.replace(/ data-boot="[^"]*"/, ''), contentType: 'text/html' });
+        await route.fulfill({ body: html.replace(/ data-boot="[^"]*"/, ''), contentType: 'text/html' });
     });
     await page.goto('');
     await expect(page.getByRole('heading', { name: 'Your panel is ready' })).toBeVisible();

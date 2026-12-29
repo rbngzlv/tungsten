@@ -48,6 +48,9 @@ export const test = base.extend<Fixtures>({
             });
             page.on('pageerror', (e) => problems.push(e.message));
             await use(problems);
+            // An answer a test's own route still waits for is of no use any
+            // more; left alone, its end would fail the test that comes next.
+            await page.unrouteAll({ behavior: 'ignoreErrors' });
             expect(problems).toEqual([]);
         },
         { auto: true },

@@ -705,12 +705,12 @@ test("an action's form holds a list and a hidden value", async ({ page }) => {
     await page.route('**/api/schema', async (route) => {
         const schema = await (await route.fetch()).json();
         schema.resources.find((r: { slug: string }) => r.slug === 'companies').actions.find((a: { name: string }) => a.name === 'publish_drafts').form = orderFields;
-        route.fulfill({ json: schema });
+        await route.fulfill({ json: schema });
     });
     // Without the schema the page carries, the panel asks for it.
     await page.route((url) => url.pathname.endsWith('/admin/r/companies'), async (route) => {
         const html = await (await route.fetch()).text();
-        route.fulfill({ body: html.replace(/ data-boot="[^"]*"/, ''), contentType: 'text/html' });
+        await route.fulfill({ body: html.replace(/ data-boot="[^"]*"/, ''), contentType: 'text/html' });
     });
     let sent: unknown;
     let refuse = true;
@@ -744,12 +744,12 @@ test("a page's form holds a list and a hidden value", async ({ page }) => {
         const body = await (await route.fetch()).json();
         const form = body.blocks.find((b: { name?: string }) => b.name === 'rename_city');
         Object.assign(form, { form: orderFields, values: { channel: 'desk' } });
-        route.fulfill({ json: body });
+        await route.fulfill({ json: body });
     });
     let sent: unknown;
     await page.route('**/api/pages/reports/forms/rename_city', (route) => {
         sent = route.request().postDataJSON();
-        route.fulfill({ json: { message: 'Ordered.' } });
+        return route.fulfill({ json: { message: 'Ordered.' } });
     });
     await page.goto('p/reports');
     const run = page.getByRole('button', { name: 'Rename' });
