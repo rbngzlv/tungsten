@@ -15,7 +15,8 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.51` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.52` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.51` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.50` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.49` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.48` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |

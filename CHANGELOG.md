@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.52 (2026-12-29)
+
+This release closes faults in the panel's forms, lists and dashboards: a choice that was lost, a button that was missing, a message that was wrong.
+
 **Fixed**
 
 - A `Repeater` works in the settings, the profile, an action's form and a page's form, as the docs say: it was drawn there as a line of text. A `Hidden` field in an action's form no longer shows: its value goes along with the others. Every form draws its fields with the same code now. A `Repeater` there without a `Schema`, or with a field that cannot go in one, stops the app at startup, as in a resource's form

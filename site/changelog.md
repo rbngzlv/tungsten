@@ -3,6 +3,17 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.52
+2026-12-29
+
+This release closes faults in the panel's forms, lists and dashboards: a choice that was lost, a button that was missing, a message that was wrong.
+
+- **A list of small forms works everywhere.** A `Repeater` in the settings, the profile, an action or a page of your own was drawn as a line of text. It is now what it is in a record's form, and a `Hidden` field stays out of sight.
+- A form saves again after a list in it was refused as a whole, such as for too few items.
+- A tab, a sort or a filter chosen right after typing in the search box stays.
+- A user who may not open a list's trash saves views of it too.
+- A dashboard keeps every change made to it in quick succession, and shows it at once. A widget that failed says so, instead of telling the user that they may not see it, and the log says why.
+
 ## admin/v0.1.0-alpha.51
 2026-12-29
 
