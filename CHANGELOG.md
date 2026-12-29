@@ -6,11 +6,14 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.53 (2026-12-29)
+
+Before 0.1 every page of the docs was read against the code. Where the code did not do what a page says, it does now; where the page was wrong, or left out what a reader has to know, the page is put right.
+
 **Fixed**
 
 - A column hidden with `VisibleTo` in the list is hidden on the record page too when the resource has a `Detail()` that names it without one, and the other way round, as the docs say. If a resource of yours names such a column in both, check who could see it ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check))
 - `*` in a role's `Grant` is every resource of the app, not the lists of plugins: a role with `*:view` could read the app's log and its failed jobs, which the docs call closed until you tick them. A plugin's list is granted by its name, `logs:view`, or on the Roles page. A matrix that is there already stays as it is: look at it on the Roles page ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check))
-- The backups plugin gives `pg_dump` and `mysqldump` the app's environment without what holds the database's password, such as `DATABASE_URL`. The password went to them in a file, as the docs say, and once more in that variable
 - An AVIF picture in the media library has an address in `Thumb` and `Preview`: the upload took it as a picture, and the library as an unknown file. One saved before is known after it is uploaded again
 - `admin.AboutResource` names only the fields a user fills in on a new record's form. The headings, tabs and steps came as empty names, and read-only fields and those of the edit form were there too
 - A user who may no longer see what a widget of their dashboard counts still changes the others, and moves it. As long as it was there, every other change to the dashboard's widgets was refused
@@ -23,6 +26,11 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
   - [Resources](https://tungstengo.com/docs/resources/): a foreign key made with `CascadeOnDelete()` deletes the records that point to the deleted one along with it
   - [Sign-in and access](https://tungstengo.com/docs/access/): the password reset email needs a running `queue:work`
   - [Parity](https://tungstengo.com/docs/parity/): `migrate:fresh` empties the database it is pointed at, so run it against test copies only
+
+## plugins/backup/v0.1.0-alpha.10 (2026-12-29)
+
+- `pg_dump` and `mysqldump` get the app's environment without what holds the database's password, such as `DATABASE_URL`. The password went to them in a file, as the docs say, and once more in that variable
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
 
 ## admin/v0.1.0-alpha.52 (2026-12-29)
 

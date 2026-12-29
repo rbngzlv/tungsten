@@ -3,6 +3,22 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.53
+2026-12-29 security action
+
+Before 0.1 every page of the docs was read against the code. Where the code did not do what a page says, it does now; where the page was wrong, or left out what a reader has to know, the page is put right.
+
+- **A hidden column is hidden on both pages.** `VisibleTo` on a column of the list did not hold for a `Detail()` that names the same column without it. [If a resource of yours does](/docs/upgrading/#things-only-you-can-check), check who could see it.
+- **`*` in a role is your app's own resources.** It took in the lists of plugins too, such as the app's log. A matrix that is there stays as it is: look at it on the Roles page.
+- An AVIF picture is a picture in the media library too, with an address in `Thumb` and `Preview`.
+- A user's dashboard can be changed while it holds a widget they may no longer see, and a dashboard that could not be made or deleted says why.
+- The docs say [what to look at in an app made with an early alpha](/docs/upgrading/#things-only-you-can-check), such as a SQLite file in git, and what [a foreign key does](/docs/resources/#can-what-a-user-may-do) when a record is deleted. The [password reset](/docs/access/) email needs a queue worker.
+
+## plugins/backup/v0.1.0-alpha.10
+2026-12-29
+
+- `pg_dump` and `mysqldump` no longer get the database's address, with its password, in their environment.
+
 ## admin/v0.1.0-alpha.52
 2026-12-29
 
