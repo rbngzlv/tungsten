@@ -10,15 +10,7 @@ Thanks for helping. Issues and pull requests are welcome, in English or Turkish.
 
 ## Checks
 
-A pull request should pass what CI runs:
-
-```sh
-cp demo-app/.env.example demo-app/.env
-go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/...
-go vet ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/...
-(cd admin && golangci-lint run ./...) && (cd examples/shop && golangci-lint run ./...) && (cd examples/gallery && golangci-lint run ./...)   # v2.15.0
-(cd admin/ui && npm test)                  # the UI's unit tests
-```
+A pull request should pass what CI runs: the tests, `go vet` and `golangci-lint` (v2.15.0) in every module, and the unit tests, types and lint of `admin/ui`. The commands are in one place, [AGENTS.md](AGENTS.md#commands), with those of the browser tests and of the tests on PostgreSQL and MySQL. The demo's tests want its settings first: `cp demo-app/.env.example demo-app/.env`.
 
 If you change the admin UI (`admin/ui`), run `npm ci && npm run build` there and commit `admin/dist`: the Go package embeds it, and CI checks that it matches a fresh build.
 
