@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 // What every browser test of the panel shares: accounts, signing in, a
 // watch on the console and, with E2E_COVERAGE=1, a record of the code run.
@@ -83,7 +83,7 @@ export const test = base.extend<Fixtures>({
     ],
 });
 
-export { expect, type Page };
+export { expect, type Locator, type Page };
 
 export async function signIn(page: Page, email: string) {
     // Off the page first: an answer still on its way to it would bring the

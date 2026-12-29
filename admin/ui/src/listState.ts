@@ -24,6 +24,10 @@ export function useURLListState(url: URL, navigate: (to: string, replace?: boole
         const qs = params.toString();
         navigate(`${base}${qs ? `?${qs}` : ''}`, replace);
     };
+    // A change is made to the address as it is when it is made, not as it
+    // was drawn: the search box sends its text a moment later, and a tab or
+    // a sort chosen in that moment would be lost.
+    const current = () => new URLSearchParams(window.location.search);
 
     return {
         page: Math.max(1, Number(q.get('page')) || 1),
@@ -33,7 +37,7 @@ export function useURLListState(url: URL, navigate: (to: string, replace?: boole
         search: q.get('search') ?? '',
         filters: filtersFrom(q),
         set: (next, replace) => {
-            const params = new URLSearchParams(url.search);
+            const params = current();
             for (const [k, v] of Object.entries(next)) {
                 if (v === '' || v === 1 || v === undefined || v === false) params.delete(k);
                 else params.set(k, v === true ? '1' : String(v));
@@ -41,7 +45,7 @@ export function useURLListState(url: URL, navigate: (to: string, replace?: boole
             go(params, replace);
         },
         setFilters: (next) => {
-            const params = new URLSearchParams(url.search);
+            const params = current();
             // eslint-disable-next-line unicorn/no-useless-spread -- the copy is needed: deleting while iterating params.keys() skips keys
             for (const key of [...params.keys()]) if (key.startsWith('filter[')) params.delete(key);
             for (const [k, v] of Object.entries(next)) params.set(filterParam(k), v);

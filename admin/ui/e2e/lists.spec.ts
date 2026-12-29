@@ -1,4 +1,4 @@
-import { accounts, expect, newCompany, rows, signIn, test, toast, unique, type Page } from './panel';
+import { accounts, expect, newCompany, rows, signIn, test, toast, unique, type Locator, type Page } from './panel';
 
 const chip = (page: Page, name: string) => page.locator('main').getByRole('button', { name, exact: true });
 const total = async (page: Page) => Number((await page.getByText(/^\d+–\d+ of \d+$/).innerText()).split(' of ')[1]);
@@ -181,6 +181,32 @@ test('saves the list as a view, opens it again and deletes it', async ({ page })
 
     await page.getByRole('button', { name: `Delete view ${name}` }).click();
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+});
+
+// The search waits a moment for the next letter. What is clicked in that
+// moment stays: both are done in one go here, as no two calls are that fast.
+test('a tab, a sort and a filter chosen while the search waits are kept', async ({ page }) => {
+    const typeAndClick = (button: Locator, text: string) => button.evaluate((el: HTMLElement, value) => {
+        const box = document.querySelector<HTMLInputElement>('main input[type=search]')!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, value);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        el.click();
+    }, text);
+    await page.goto('r/companies');
+    await expect(rows(page)).toHaveCount(25);
+    await typeAndClick(page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: /^Published/ }), 'a');
+    await expect(page).toHaveURL(/search=a/);
+    await expect(page).toHaveURL(/tab=/);
+    await typeAndClick(page.locator('main thead').getByRole('button', { name: 'Sort by Company' }), 'ar');
+    await expect(page).toHaveURL(/search=ar/);
+    await expect(page).toHaveURL(/sort=/);
+    await expect(page).toHaveURL(/tab=/);
+    await chip(page, 'City').click();
+    await typeAndClick(page.getByRole('option', { name: 'Berlin' }), 'a');
+    await expect(page).toHaveURL(/search=a(&|$)/);
+    await expect(page).toHaveURL(/filter%5Bcity%5D=Berlin/);
+    await expect(page).toHaveURL(/sort=/);
+    await everyRow(page, 'Berlin');
 });
 
 // The viewer may not open the companies' trash, whose tab the views stand
