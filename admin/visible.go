@@ -21,6 +21,13 @@ import (
 
 func columnVisible(r *web.Request, c def.Column) bool { return c.Visible == nil || c.Visible(r) }
 
+// visibleColumns leaves out of cols, the list's or the record page's, what
+// this user may not see: a column hidden on one of the two is on neither.
+func visibleColumns(r *web.Request, res Resource, cols []def.Column) []def.Column {
+	hidden := hiddenColumns(r, res)
+	return slices.DeleteFunc(cols, func(c def.Column) bool { return slices.Contains(hidden, c.Name) || !columnVisible(r, c) })
+}
+
 func fieldVisible(r *web.Request, f field.Field) bool {
 	v := fieldDef(f).Visible
 	return v == nil || v(r)
@@ -40,7 +47,7 @@ func actionsFor(r *web.Request, res Resource) []action.Action {
 // An Editable column whose field this user may not see in the form is
 // shown, but not editable: the save would leave it out.
 func tableFor(r *web.Request, res Resource) []def.Column {
-	out := slices.DeleteFunc(specs(res.Table()), func(c def.Column) bool { return !columnVisible(r, c) })
+	out := visibleColumns(r, res, specs(res.Table()))
 	var form []field.Field
 	for i, c := range out {
 		if !c.Editable {
@@ -58,7 +65,7 @@ func tableFor(r *web.Request, res Resource) []def.Column {
 
 // detailFor is the detail page's columns as this user may see them.
 func detailFor(r *web.Request, res Resource) []def.Column {
-	return slices.DeleteFunc(detailOf(res), func(c def.Column) bool { return !columnVisible(r, c) })
+	return visibleColumns(r, res, detailOf(res))
 }
 
 // formFor is the resource's form as this user may see and write it.
@@ -70,18 +77,27 @@ func formFor(r *web.Request, res Resource) []field.Field {
 	return tenantFields(r, res, form)
 }
 
-// hiddenColumns lists the columns, of the list and the record page, this
-// user may not see.
+// hiddenColumns lists the columns this user may not see: the list or the
+// record page has them, and hides them from the user. A column that is there
+// twice, once for these users and once for those, is hidden from whoever
+// sees neither.
 func hiddenColumns(r *web.Request, res Resource) []string {
-	var out []string
-	for _, c := range specs(res.Table()) {
-		if !columnVisible(r, c) {
-			out = append(out, c.Name)
-		}
+	lists := [][]def.Column{specs(res.Table())}
+	if d, ok := res.(detailResource); ok {
+		lists = append(lists, specs(d.Detail()))
 	}
-	for _, c := range detailOf(res) {
-		if !columnVisible(r, c) {
-			out = append(out, c.Name)
+	var out []string
+	for _, cols := range lists {
+		seen := map[string]bool{}
+		for _, c := range cols {
+			if c.Name != "" { // a section has none
+				seen[c.Name] = seen[c.Name] || columnVisible(r, c)
+			}
+		}
+		for name, ok := range seen {
+			if !ok {
+				out = append(out, name)
+			}
 		}
 	}
 	return out

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -80,6 +81,73 @@ func TestVisibleTo(t *testing.T) {
 	// The boss's change is in the log, but not for others.
 	client.GetJSON("/admin/api/activity?resource=companies&record=2&boss=1").AssertJSONPath("data.0.changes.tier.to", "silver")
 	client.GetJSON("/admin/api/activity?resource=companies&record=2").AssertJSONMissingPath("data.0.changes")
+}
+
+// PlainDetailCompanies hide the city in the list and the tier on the record
+// page, and name each once more, plainly, on the other.
+type PlainDetailCompanies struct{ admin.Base[Company] }
+
+func (PlainDetailCompanies) Meta() admin.Meta { return admin.Meta{Slug: "companies"} }
+func (PlainDetailCompanies) Table() []column.Column {
+	return []column.Column{column.Text("name"), column.Text("city").VisibleTo(boss), column.Text("tier")}
+}
+func (PlainDetailCompanies) Detail() []column.Column {
+	return []column.Column{
+		column.Section("For the boss").VisibleTo(boss), column.Section("About"),
+		column.Text("name"), column.Text("city"), column.Text("tier").VisibleTo(boss),
+		column.Text("notes").VisibleTo(boss), column.Text("notes").Label("Remarks").VisibleTo(func(r *web.Request) bool { return !boss(r) }),
+	}
+}
+
+// A column hidden in the list is hidden on the record page, and the other way
+// round, though the Detail the app writes names it without VisibleTo. What a
+// plugin reads of the record is the same.
+func TestAHiddenColumnIsOnNeitherPage(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{PlainDetailCompanies{}}
+			c.Plugins = []admin.Plugin{recordReader{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	gold, notes := "gold", "calls"
+	if err := model.Create(client.Context(), &Company{Name: "Ada", City: "Rize", Tier: &gold, Notes: &notes}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, path := range []string{"/admin/api/schema", "/admin/api/view/companies/1", "/admin/api/r/companies", "/admin/plugins/record/1"} {
+		others, bosses := client.GetJSON(path).AssertOK().Body, client.GetJSON(path+"?boss=1").AssertOK().Body
+		for _, hidden := range []string{`"city"`, `"tier"`, "Rize", "gold", "For the boss"} {
+			if strings.Contains(others, hidden) {
+				t.Errorf("%s names %s to a user who may not see it: %s", path, hidden, others)
+			}
+		}
+		if path != "/admin/api/r/companies" && !strings.Contains(others, "notes") {
+			t.Errorf("%s leaves out the notes, which has a column for each: %s", path, others)
+		}
+		if !strings.Contains(bosses, "city") || !strings.Contains(bosses, "tier") {
+			t.Errorf("%s hides a column from the boss: %s", path, bosses)
+		}
+	}
+	client.GetJSON("/admin/api/view/companies/1").AssertJSONPath("columns.0.label", "About")
+}
+
+type recordReader struct{}
+
+func (recordReader) Name() string { return "record" }
+func (recordReader) Register(r *admin.Registry) error {
+	r.Routes(func(route *routing.Router) {
+		route.Get("/{id}", func(r *web.Request) *web.Response {
+			set, err := admin.Record(r, "companies", r.PathValue("id"))
+			if err != nil {
+				return web.Fail(err)
+			}
+			return web.JSON(map[string]any{"rows": set.Data, "columns": set.Columns})
+		})
+	})
+	return nil
 }
 
 // OneSidedCompanies hide the city as a column only and the tier as a field

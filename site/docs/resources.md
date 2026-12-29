@@ -136,7 +136,7 @@ It is then out of the menu, the pages Ctrl+K offers and the dashboard's latest r
 
 ## Hiding a column or field from some users
 
-`VisibleTo` on a column removes it for users it does not allow, everywhere at once: the list, the record page, the form's field of the same name, exports, search, filters, writes and the activity log. What would tell the value another way goes with it: a tab with a condition on the column, a list of related records tied by it, the suggestions of a shared tags column, and the value an [action's form](../actions/#starting-from-the-record) starts with, whose field then opens empty. Other resources that show the column as a label, through a `BelongsTo`, show the record's number to those users, such as `#12`.
+`VisibleTo` on a column of the list or of `Detail()` removes it for users it does not allow, everywhere at once: the list, the record page, the form's field of the same name, exports, search, filters, writes and the activity log. What would tell the value another way goes with it: a tab with a condition on the column, a list of related records tied by it, the suggestions of a shared tags column, and the value an [action's form](../actions/#starting-from-the-record) starts with, whose field then opens empty. Other resources that show the column as a label, through a `BelongsTo`, show the record's number to those users, such as `#12`.
 
 ```go
 column.Money("cost").Currency("EUR").VisibleTo(isManager)
