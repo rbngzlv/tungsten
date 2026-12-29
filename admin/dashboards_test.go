@@ -166,7 +166,7 @@ func TestDashboards(t *testing.T) {
 	g.GetJSON("/admin/api/dashboards").AssertOK().AssertJSONPath("data.0.name", "Sales").AssertJSONPath("data.0.mine", false).AssertJSONCount("sources", 0)
 	g.GetJSON("/admin/api/dashboards/1/data").AssertOK().
 		AssertJSONPath("data.0.failed", true).AssertJSONMissingPath("data.0.data").
-		AssertJSONPath("data.4.failed", true)
+		AssertJSONPath("data.4.failed", true).AssertJSONPath("data.4.denied", true)
 	g.PatchJSON("/admin/api/dashboards/1", map[string]any{"name": "Mine now"}).AssertForbidden()
 	g.DeleteJSON("/admin/api/dashboards/1").AssertForbidden()
 
@@ -217,6 +217,40 @@ func TestADashboardWhoseWidgetsDoNotParseStillOpens(t *testing.T) {
 	}
 	ada.GetJSON("/admin/api/dashboards/1").AssertOK().AssertJSONPath("name", "Sales").AssertJSONCount("widgets", 0)
 	ada.GetJSON("/admin/api/dashboards/1/data").AssertOK().AssertJSONCount("data", 0)
+}
+
+// A widget that fails is not one the user may not see: it is marked as
+// failed alone, the log says why, and the others show. The app's Query
+// panics here.
+func TestAFailedDashboardWidgetIsNotARefusedOne(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Resources, c.Dashboards = []admin.Resource{failing{auditCompanies{table: []column.Column{column.Text("name")}}}, Categories{}}, true
+	})
+	signIn(t, client, "admin@example.com")
+	res := client.PostJSON("/admin/api/dashboards", map[string]any{"name": "Both", "widgets": []any{
+		map[string]any{"id": "broken", "type": "stat", "resource": "companies", "metric": "count"},
+		map[string]any{"id": "whole", "type": "stat", "resource": "categories", "metric": "count"},
+	}}).AssertCreated()
+	var made struct{ ID int64 }
+	decode(t, res.Body, &made)
+
+	var log bytes.Buffer
+	was := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	defer slog.SetDefault(was)
+	data := "/admin/api/dashboards/" + idKey(made.ID) + "/data"
+	client.GetJSON(data).AssertOK().AssertJSONPath("data.0.failed", false)
+	if strings.Contains(log.String(), "widget failed") {
+		t.Errorf("a widget that did not fail is logged: %s", log.String())
+	}
+	client.GetJSON(data+"?as=nobody").AssertOK().
+		AssertJSONPath("data.0.failed", true).AssertJSONPath("data.0.denied", false).
+		AssertJSONPath("data.1.id", "whole").AssertJSONPath("data.1.failed", false)
+	for _, want := range []string{"widget failed", "resource=companies", "stack="} {
+		if !strings.Contains(log.String(), want) {
+			t.Errorf("the log lacks %q: %s", want, log.String())
+		}
+	}
 }
 
 // A number whose comparison cannot be computed shows without its change,

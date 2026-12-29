@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -684,7 +685,8 @@ func (p *Panel) destroyDashboard(r *web.Request) *web.Response {
 
 // dashboardData answers GET {path}/api/dashboards/{dashboard}/data: each
 // widget computed for the viewer; one that fails or is not theirs to see
-// is marked, the others still come.
+// is marked, the others still come. A failure is logged: to the viewer it
+// says only that it could not be loaded.
 func (p *Panel) dashboardData(r *web.Request) *web.Response {
 	row, resp := p.ownDashboard(r)
 	if resp != nil {
@@ -695,14 +697,24 @@ func (p *Panel) dashboardData(r *web.Request) *web.Response {
 		ID       string `json:"id"`
 		Data     any    `json:"data,omitempty"`
 		Currency string `json:"currency,omitempty"`
-		Failed   bool   `json:"failed,omitempty"`
+		// Failed has no data; Denied says that it is because of the viewer's
+		// rights, not of a failure.
+		Failed bool `json:"failed,omitempty"`
+		Denied bool `json:"denied,omitempty"`
 	}
 	result := make([]out, len(widgets))
 	for i, w := range widgets {
 		result[i] = out{ID: w.ID}
-		data, err := p.widgetData(r, w)
+		var data any
+		err := sheltered(func() (err error) {
+			data, err = p.widgetData(r, w)
+			return err
+		})
 		if err != nil {
 			result[i].Failed = true
+			if _, result[i].Denied = errors.AsType[*auth.Denial](err); !result[i].Denied {
+				slog.ErrorContext(r, "admin: widget failed", append([]any{"dashboard", row.ID, "widget", w.ID, "resource", w.Resource, "error", err}, stackOf(err)...)...)
+			}
 			continue
 		}
 		result[i].Data, result[i].Currency = data, p.currencyOf(r, w)

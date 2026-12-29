@@ -750,7 +750,9 @@ export interface DashboardWidgetData {
     id: string;
     data?: unknown;
     currency?: string;
+    // failed has no data; denied says that it is not the viewer's to see.
     failed?: boolean;
+    denied?: boolean;
 }
 
 export const fetchDashboards = (path: string) => get<{ data: DashboardSummary[]; sources: DashboardSource[] }>(`${path}/api/dashboards`);

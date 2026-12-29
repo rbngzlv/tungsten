@@ -12,6 +12,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A form saves again after its `Repeater` was refused as a whole, such as for too few items. The refusal stayed on the list after it was put right, and Save did nothing
 - A user who may not open a list's trash saves views of it and sees them. Neither the button nor the saved views showed for them
 - A tab, a sort or a filter chosen right after typing in a list's search box stays. The search took it away again a moment later
+- A user's dashboard keeps every change made to it in quick succession. Removing two widgets one right after the other brought the first one back, since each save held the widgets as the server had last told them. A change shows at once now
+- A widget of a user's dashboard that fails says that it could not be loaded, and the log says why. It told the user that they may not see its records, and the log had nothing. A panic in the app's own `Query` fails that widget alone, not the whole dashboard
 
 ## admin/v0.1.0-alpha.51 (2026-12-29)
 

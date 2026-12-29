@@ -14,6 +14,7 @@ import {
     fetchDashboards,
     updateDashboard,
     type ChartData,
+    type Dashboard,
     type DashboardSource,
     type DashboardWidget,
     type DashboardWidgetData,
@@ -91,13 +92,24 @@ function DashboardView({ path, id, navigate, notify }: { path: string; id: strin
     const [editing, setEditing] = useState(false);
     const [adding, setAdding] = useState(false);
 
+    // A change shows at once and the next one is made to it: a save holds
+    // all widgets, and one made from the server's last answer would bring
+    // back the widget removed just before. They go one after the other, and
+    // the last to come back asks for the dashboard as it now is.
     const save = useMutation({
+        mutationKey: ['dashboard', id],
+        scope: { id: `dashboard-${id}` },
         mutationFn: (patch: Parameters<typeof updateDashboard>[2]) => updateDashboard(path, id, patch),
-        onSuccess: () => {
+        onMutate: async (patch) => {
+            await queries.cancelQueries({ queryKey: ['dashboard', id], exact: true });
+            queries.setQueryData<Dashboard>(['dashboard', id], (was) => was && { ...was, ...patch });
+        },
+        onError: (e) => notify(e.message, true),
+        onSettled: () => {
+            if (queries.isMutating({ mutationKey: ['dashboard', id] }) > 1) return;
             queries.invalidateQueries({ queryKey: ['dashboard', id] });
             queries.invalidateQueries({ queryKey: ['dashboards'] });
         },
-        onError: (e) => notify(e.message, true),
     });
     const remove = useMutation({
         mutationFn: () => deleteDashboard(path, id),
@@ -151,7 +163,7 @@ function DashboardView({ path, id, navigate, notify }: { path: string; id: strin
                                     <button type="button" aria-label={t.removeWidget} onClick={() => setWidgets(widgets.filter((x) => x.id !== w.id))} className="grid size-7 place-items-center rounded text-danger hover:bg-danger-soft"><Trash2 className="size-4" /></button>
                                 </div>
                             )}
-                            <WidgetTile widget={w} data={byId.get(w.id)} loading={data.isPending || data.isFetching} sources={sources.data?.sources ?? []} />
+                            <WidgetTile widget={w} data={byId.get(w.id)} loading={data.isPending || data.isFetching || save.isPending} sources={sources.data?.sources ?? []} />
                         </div>
                     ))}
                 </div>
@@ -187,7 +199,7 @@ function WidgetTile({ widget, data, loading, sources }: { widget: DashboardWidge
         return <div className={`${box} grid h-28 place-items-center`}>{loading ? <LoaderCircle className="size-5 animate-spin text-ink-faint" /> : null}</div>;
     }
     if (data.failed) {
-        return <div className={`${box} p-5`}><h2 className="text-[15px] font-semibold tracking-tight">{label}</h2><p className="mt-2 text-sm text-ink-muted">{t.widgetNotVisible}</p></div>;
+        return <div className={`${box} p-5`}><h2 className="text-[15px] font-semibold tracking-tight">{label}</h2><p className="mt-2 text-sm text-ink-muted">{data.denied ? t.widgetNotVisible : t.blockFailed}</p></div>;
     }
     if (widget.type === 'table') {
         const rows = (data.data as { label: string; value: number }[]) ?? [];
