@@ -323,9 +323,9 @@ func columnInfos(table []def.Column) []ColumnInfo {
 }
 
 // About is what a plugin may tell a user of a resource: its label, whether
-// they may create one, the fields its form lets them fill (a new record's
-// form takes ?field=value for each), and the list columns they may see,
-// which Rows reads.
+// they may create one, the fields they may fill on a new record's form (it
+// takes ?field=value for each, but for passwords, files and several linked
+// records), and the list columns they may see, which Rows reads.
 type About struct {
 	Label   string
 	Create  bool
@@ -344,10 +344,13 @@ func AboutResource(r *web.Request, slug string) (About, bool) {
 	about := About{Label: res.Meta().Label, Columns: columnInfos(labelled(r, tableFor(r, res)))}
 	say(r, &about.Label)
 	if res.permits(r, res, OpCreate) == nil {
-		for _, f := range formFor(r, res) {
-			about.Fields = append(about.Fields, fieldDef(f).Name)
+		form := formFor(r, res)
+		for _, f := range form {
+			if s := fieldDef(f); s.IsInput() && !s.ReadOnly && s.Only != "edit" {
+				about.Fields = append(about.Fields, s.Name)
+			}
 		}
-		about.Create = len(about.Fields) > 0
+		about.Create = len(form) > 0
 	}
 	return about, true
 }

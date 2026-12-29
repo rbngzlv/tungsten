@@ -54,7 +54,7 @@ func (p *Plugin) dump(ctx context.Context, manual bool) (string, error) {
 			}
 			env = []string{"PGPASSFILE=" + file}
 		}
-		if err := run(ctx, env, "pg_dump", "--format=custom", "--no-owner", "--file="+raw, source); err != nil {
+		if err := run(ctx, append(withoutPassword(os.Environ(), pass), env...), "pg_dump", "--format=custom", "--no-owner", "--file="+raw, source); err != nil {
 			return "", err
 		}
 	case db.MySQL, db.MariaDB:
@@ -71,7 +71,7 @@ func (p *Plugin) dump(ctx context.Context, manual bool) (string, error) {
 			}
 			args = append([]string{"--defaults-extra-file=" + file}, args...)
 		}
-		if err := run(ctx, nil, "mysqldump", append(args, "--single-transaction", "--routines", "--result-file="+raw)...); err != nil {
+		if err := run(ctx, withoutPassword(os.Environ(), pass), "mysqldump", append(args, "--single-transaction", "--routines", "--result-file="+raw)...); err != nil {
 			return "", err
 		}
 	default:
@@ -170,12 +170,31 @@ func (p *Plugin) freeName(ctx context.Context, at, ext string) (string, error) {
 	}
 }
 
+// withoutPassword leaves out of env what holds the database's password, by
+// itself or in an address: the app's own DATABASE_URL, for one. The tool gets
+// it in a file.
+func withoutPassword(env []string, pass string) []string {
+	if pass == "" {
+		return env
+	}
+	return slices.DeleteFunc(env, func(entry string) bool {
+		_, value, _ := strings.Cut(entry, "=")
+		if u, err := url.Parse(value); err == nil {
+			if p, _ := u.User.Password(); p == pass || u.Query().Get("password") == pass {
+				return true
+			}
+		}
+		return value == pass || strings.Contains(value, ":"+pass+"@") || strings.Contains(value, "password="+pass)
+	})
+}
+
+// run runs a database's tool with env as its whole environment.
 func run(ctx context.Context, env []string, name string, args ...string) error {
 	if _, err := exec.LookPath(name); err != nil {
 		return fmt.Errorf("backup: %s is not on this server's PATH: install it (the database's client tools)", name)
 	}
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = env
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("backup: %s: %w: %s", name, err, strings.TrimSpace(string(out)))

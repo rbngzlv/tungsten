@@ -3,6 +3,7 @@ module github.com/tungstengo/tungsten/admin
 go 1.27
 
 require (
+	github.com/gabriel-vasile/mimetype v1.4.16
 	go.laravel.com v0.7.0
 	golang.org/x/net v0.65.0
 	golang.org/x/text v0.45.0
@@ -13,7 +14,6 @@ require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
-	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-sql-driver/mysql v1.11.0 // indirect

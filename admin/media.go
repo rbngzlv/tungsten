@@ -11,12 +11,12 @@ import (
 	"io"
 	"log/slog"
 	"math"
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/gabriel-vasile/mimetype"
 	"go.laravel.com/auth"
 	"go.laravel.com/crypt"
 	"go.laravel.com/db"
@@ -612,7 +612,9 @@ func describeFile(ctx context.Context, diskName string, in mediaInput) (db.Value
 	if name == "" {
 		name = in.Path[strings.LastIndex(in.Path, "/")+1:]
 	}
-	mime := http.DetectContentType(head)
+	// The detector an upload is checked with, so both call a file the same:
+	// http.DetectContentType knows no AVIF.
+	mime := mimetype.Detect(head).String()
 	values := db.Values{
 		"disk": nilIfEmpty(diskName), "path": in.Path, "name": name,
 		"mime": mime, "size": size,
@@ -634,6 +636,9 @@ func describeFile(ctx context.Context, diskName string, in mediaInput) (db.Value
 	return values, nil
 }
 
+// sniffBytes is what mimetype looks at of a file it opens itself.
+const sniffBytes = 4096
+
 // sniff reads the first bytes of a file, enough to tell its kind.
 func sniff(ctx context.Context, disk *storage.Disk, path string) ([]byte, error) {
 	f, err := disk.ReadStream(ctx, path)
@@ -641,7 +646,7 @@ func sniff(ctx context.Context, disk *storage.Disk, path string) ([]byte, error)
 		return nil, err
 	}
 	defer func() { _ = f.Close() }()
-	head := make([]byte, 512)
+	head := make([]byte, sniffBytes)
 	n, err := io.ReadFull(f, head)
 	if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
 		return nil, err

@@ -120,7 +120,7 @@ set, err := admin.Totals(r, "reservations", admin.TotalsQuery{
 - **Sort** is `total` (the first figure, or the count without one) or `group`, with `-` before it for descending. Without it, days and times are in their order, and other groups have the largest total first. **Limit** is at most 1000, and `set.More` tells that there are more.
 - **Where** and **Search** are those of `admin.Rows`, and so are the errors.
 
-`admin.AboutResource(r, slug)` gives what a link to the resource needs: its label, the list columns the user may see, whether they may create one, and the fields its form lets them fill (a new record's form takes `?field=value` for each). It says false for a resource the user may not view.
+`admin.AboutResource(r, slug)` gives what a link to the resource needs: its label, the list columns the user may see, whether they may create one, and the fields they may fill on a new record's form (it takes `?field=value` for each, except passwords, files and BelongsToMany). It says false for a resource the user may not view.
 
 A plugin's page or endpoint that should be the super role's, as a page without `Can` is, uses `admin.Super` as its rule. It knows the user from the panel's own check, so on a route outside the panel (`Registry.App`) it refuses everyone: check the user there yourself. `admin.IsSuper(r)` tells whether roles are on and the user has the super one, for a page that shows such a user everyone's records and others their own.
 

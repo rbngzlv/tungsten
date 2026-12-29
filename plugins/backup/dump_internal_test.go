@@ -70,6 +70,43 @@ func TestPasswordsStayOffTheCommandLine(t *testing.T) {
 	}
 }
 
+// The tool's environment has the app's, but for what holds the password: a
+// process's environment can be read by others on some systems.
+func TestPasswordsStayOutOfTheEnvironment(t *testing.T) {
+	keep := []string{"PATH=/usr/bin:/home/s3cr@t/bin", "HOME=/home/app", "PGSSLROOTCERT=/etc/ca.pem", "READ_URL=postgres://app:other@db/shop", "EMPTY="}
+	drop := []string{
+		"DATABASE_URL=postgres://app:s3cr%40t@db:5432/shop?sslmode=require",
+		"OLD_URL=postgres://app@db/shop?password=s3cr%40t",
+		"DB_PASSWORD=s3cr@t", "DSN=app:s3cr@t@tcp(db:3306)/shop", "PGCONN=host=db user=app password=s3cr@t",
+	}
+	if got := withoutPassword(slices.Concat(drop, keep), "s3cr@t"); !slices.Equal(got, keep) {
+		t.Errorf("the tool's environment is %q, want %q", got, keep)
+	}
+	if got := withoutPassword([]string{"DATABASE_URL=postgres://app@db/shop", "EMPTY="}, ""); len(got) != 2 {
+		t.Errorf("without a password, the environment is %q", got)
+	}
+
+	t.Setenv("DATABASE_URL", "postgres://app:s3cr%40t@db/shop")
+	t.Setenv("BACKUP_TEST_PRINTS", "1")
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = run(t.Context(), withoutPassword(os.Environ(), "s3cr@t"), self, "-test.run=^TestPrintsItsEnvironment$")
+	if err == nil || !strings.Contains(err.Error(), "BACKUP_TEST_PRINTS=1") || strings.Contains(err.Error(), "s3cr") {
+		t.Errorf("the tool ran with %v", err)
+	}
+}
+
+// TestPrintsItsEnvironment is the tool of the test above: it says what it was
+// given, and fails, as run tells only what a failed tool wrote.
+func TestPrintsItsEnvironment(t *testing.T) {
+	if os.Getenv("BACKUP_TEST_PRINTS") == "" {
+		t.Skip("run by TestPasswordsStayOutOfTheEnvironment")
+	}
+	t.Fatal(strings.Join(os.Environ(), "\n"))
+}
+
 // A password with the files' own special characters reads back as itself.
 func TestPasswordFilesQuoteEveryCharacter(t *testing.T) {
 	pass := `a:b\c"d e#f;g` + "\th"

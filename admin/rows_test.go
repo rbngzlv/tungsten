@@ -17,6 +17,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
 )
 
 // Founded is a resource a plugin reads with admin.Rows: its list shows the
@@ -144,6 +145,17 @@ func TestRowsRefusesWhatTheListWouldNot(t *testing.T) {
 	denied.GetJSON("/admin/plugins/rows/read?slug=founded&column=name").AssertForbidden()
 }
 
+// Filled has a form with parts nobody types into.
+type Filled struct{ Founded }
+
+func (Filled) Form() []field.Field {
+	return []field.Field{
+		field.Section("About"), field.Text("name"),
+		field.Section("Place"), field.Text("city"), field.Text("tier").ReadOnly(),
+		field.Text("slug").OnlyOnEdit(), field.Text("notes").OnlyOnCreate(),
+	}
+}
+
 // NoViewing is Founded for a user who may not view it.
 type NoViewing struct{ Founded }
 
@@ -168,6 +180,12 @@ func TestAboutResource(t *testing.T) {
 	// No form: nothing to create with.
 	client.GetJSON("/admin/plugins/rows/about?slug=categories").AssertOK().AssertJSONPath("ok", true).AssertJSONPath("create", false)
 	client.GetJSON("/admin/plugins/rows/about?slug=nothing").AssertOK().AssertJSONPath("ok", false)
+
+	// Only what the user fills in on a new record: no headings, nothing they
+	// may only read or not see (the city), nothing of the form that edits.
+	filled := rowsApp(t, allow, func(c *admin.Config) { c.Resources = []admin.Resource{Filled{}, Categories{}, Companies{}} })
+	filled.GetJSON("/admin/plugins/rows/about?slug=founded").AssertOK().AssertJSONPath("create", true).
+		AssertJSONCount("fields", 2).AssertJSONPath("fields.0", "name").AssertJSONPath("fields.1", "notes")
 
 	denied := rowsApp(t, allow, func(c *admin.Config) {
 		c.Resources = []admin.Resource{NoViewing{}, Categories{}, Companies{}}

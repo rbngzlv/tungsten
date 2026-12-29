@@ -214,3 +214,18 @@ func TestMediaWithAnImpossibleSize(t *testing.T) {
 	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": []any{map[string]any{"path": jsonField(t, up, "path"), "name": "x.png"}}}).AssertCreated()
 	client.AssertDatabaseHas("admin_media", db.Values{"name": "x.png", "conversions": nil})
 }
+
+// An AVIF picture is a picture to the library too, not only to the upload:
+// the panel makes no smaller copy of it, so its own address stands for both.
+func TestMediaKnowsAnAVIF(t *testing.T) {
+	client := newGiftApp(t)
+	file := slices.Concat([]byte("\x00\x00\x00\x20ftypavif\x00\x00\x00\x00avifmif1miafMA1B"), make([]byte, 600))
+
+	up := client.Upload("/admin/api/upload?resource=gifts&field=photos", nil, webtest.File{Field: "file", Name: "mug.avif", Content: file}).AssertCreated()
+	id := jsonID(t, client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": []any{map[string]any{"path": jsonField(t, up, "path"), "name": "mug.avif"}}}).AssertCreated())
+	client.AssertDatabaseHas("admin_media", db.Values{"name": "mug.avif", "mime": "image/avif", "conversions": nil})
+	items, err := admin.MediaOf(client.Context(), "gifts", id, "photos")
+	if err != nil || len(items) != 1 || items[0].URL == "" || items[0].Thumb != items[0].URL || items[0].Preview != items[0].URL {
+		t.Errorf("the AVIF is %+v, %v", items, err)
+	}
+}
