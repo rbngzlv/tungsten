@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"math"
 	"net/http"
 	"strconv"
@@ -185,6 +186,38 @@ func TestDashboards(t *testing.T) {
 		client.ActingAs(&owner).PatchJSON("/admin/api/dashboards/1", map[string]any{"widgets": []any{w}}).AssertUnprocessable()
 	}
 	client.ActingAs(&owner).DeleteJSON("/admin/api/dashboards/1").AssertNoContent()
+}
+
+// Who may no longer see what a widget counts still moves it, takes it off
+// and changes the others; they add none like it.
+func TestAWidgetItsOwnerMayNoLongerSeeLocksNothing(t *testing.T) {
+	client, owner, _ := newDashboardApp(t)
+	count := map[string]any{"id": "all", "title": "All", "type": "stat", "resource": "products", "metric": "count"}
+	week := map[string]any{"id": "week", "type": "stat", "resource": "products", "metric": "sum", "column": "price", "date": "created_at", "days": 7, "size": "half"}
+	client.ActingAs(&owner).PostJSON("/admin/api/dashboards", map[string]any{"name": "Sales", "widgets": []any{count, week}}).AssertCreated()
+
+	// DashProducts' Can turns away whoever is called Guest.
+	if _, err := db.Table("users").WhereEq("id", owner.ID).Update(client.Context(), db.Values{"name": "Guest"}); err != nil {
+		t.Fatal(err)
+	}
+	owner.Name = "Guest"
+	ada := client.ActingAs(&owner)
+	const board = "/admin/api/dashboards/1"
+	ada.GetJSON(board+"/data").AssertOK().AssertJSONPath("data.0.denied", true).AssertJSONPath("data.1.denied", true)
+	ada.PatchJSON(board, map[string]any{"widgets": []any{week, count}}).AssertOK()
+	ada.GetJSON(board).AssertOK().AssertJSONPath("widgets.0.id", "week").AssertJSONPath("widgets.1.id", "all")
+
+	changed, added := maps.Clone(week), maps.Clone(count)
+	changed["metric"], added["id"] = "avg", "new"
+	for what, widgets := range map[string][]any{"changed": {changed, count}, "added": {week, count, added}} {
+		if s := ada.PatchJSON(board, map[string]any{"widgets": widgets}).Status; s != 422 {
+			t.Errorf("a widget %s on what its owner may not see answers %d", what, s)
+		}
+	}
+	ada.PostJSON("/admin/api/dashboards", map[string]any{"name": "Again", "widgets": []any{week}}).AssertUnprocessable()
+
+	ada.PatchJSON(board, map[string]any{"widgets": []any{count}}).AssertOK()
+	ada.GetJSON(board).AssertOK().AssertJSONCount("widgets", 1).AssertJSONPath("widgets.0.id", "all")
 }
 
 // A badge over true and false is named in a chart as in the list, whatever

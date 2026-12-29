@@ -6,6 +6,11 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- A user who may no longer see what a widget of their dashboard counts still changes the others, and moves it. As long as it was there, every other change to the dashboard's widgets was refused
+- A dashboard that could not be made or deleted, and a saved view that could not be deleted, say why. The page stayed as it was, without a word; so did "New dashboard" for a user who has the 50 they may have
+
 ## admin/v0.1.0-alpha.52 (2026-12-29)
 
 This release closes faults in the panel's forms, lists and dashboards: a choice that was lost, a button that was missing, a message that was wrong.

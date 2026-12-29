@@ -112,6 +112,30 @@ test('a dashboard keeps each of two quick changes', async ({ page, problems }) =
     problems.length = 0;
 });
 
+test('a dashboard that could not be made or deleted says so', async ({ page, problems }) => {
+    // The message of a rule is the rule's own.
+    await page.route('**/api/dashboards', (route) => route.request().method() === 'POST'
+        ? route.fulfill({ status: 422, json: { message: 'The given data was invalid.', errors: { name: [{ rule: 'max_dashboards', value: 50 }] } } }) : route.fallback());
+    await page.goto('dashboards');
+    const name = unique('Kept');
+    await page.getByPlaceholder('Name of a new dashboard').fill(name);
+    await page.getByRole('button', { name: 'New dashboard' }).click();
+    await toast(page, 'You have 50 dashboards, the most allowed. Delete one first.');
+    await expect(page.getByPlaceholder('Name of a new dashboard')).toHaveValue(name);
+    await page.unroute('**/api/dashboards');
+    await page.getByRole('button', { name: 'New dashboard' }).click();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+
+    await page.route('**/api/dashboards/*', (route) => route.request().method() === 'DELETE'
+        ? route.fulfill({ status: 500, json: { message: 'Out of order.' } }) : route.fallback());
+    await page.getByRole('button', { name: 'Edit' }).click();
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Delete dashboard' }).click();
+    await toast(page, 'Out of order.');
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    problems.length = 0;
+});
+
 test('a widget that failed is not told as one the user may not see', async ({ page }) => {
     await page.route('**/api/dashboards/*/data', async (route) => {
         const body = await (await route.fetch()).json();

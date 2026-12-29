@@ -163,7 +163,7 @@ test('an empty list offers its first record', async ({ page }) => {
     await expect(page).toHaveURL(/categories\/create$/);
 });
 
-test('saves the list as a view, opens it again and deletes it', async ({ page }) => {
+test('saves the list as a view, opens it again and deletes it', async ({ page, problems }) => {
     await page.goto('r/companies?sort=name&filter%5Bcity%5D=Paris');
     await page.getByRole('button', { name: 'Save view' }).click();
     const dialog = page.getByRole('dialog');
@@ -179,6 +179,13 @@ test('saves the list as a view, opens it again and deletes it', async ({ page })
     await expect(page).toHaveURL(/sort=name/);
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page');
 
+    // One that could not be deleted is still there, and says why.
+    await page.route('**/api/views/*', (route) => route.fulfill({ status: 500, json: { message: 'Out of order.' } }));
+    await page.getByRole('button', { name: `Delete view ${name}` }).click();
+    await toast(page, 'Out of order.');
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await page.unroute('**/api/views/*');
+    problems.length = 0;
     await page.getByRole('button', { name: `Delete view ${name}` }).click();
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
 });

@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, LayoutGrid, LoaderCircle, Pencil, Plus, Share2, Tra
 import { useState } from 'react';
 
 import {
+    ApiError,
     createDashboard,
     deleteDashboard,
     fetchUserDashboard,
@@ -32,15 +33,20 @@ const select = 'adm-input h-9 w-full rounded-md border border-line-strong bg-sur
 const button = 'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium';
 
 export function DashboardsPage({ path, id, navigate, notify }: { path: string; id?: string; navigate: (to: string) => void; notify: (m: string, failed?: boolean) => void }) {
-    return id ? <DashboardView path={path} id={id} navigate={navigate} notify={notify} /> : <DashboardList path={path} navigate={navigate} />;
+    return id ? <DashboardView path={path} id={id} navigate={navigate} notify={notify} /> : <DashboardList path={path} navigate={navigate} notify={notify} />;
 }
 
-function DashboardList({ path, navigate }: { path: string; navigate: (to: string) => void }) {
+function DashboardList({ path, navigate, notify }: { path: string; navigate: (to: string) => void; notify: (m: string, failed?: boolean) => void }) {
     const list = useQuery({ queryKey: ['dashboards'], queryFn: () => fetchDashboards(path) });
     const [name, setName] = useState('');
     const create = useMutation({
         mutationFn: () => createDashboard(path, name.trim()),
         onSuccess: (res) => navigate(`${path}/dashboards/${res.id}`),
+        // Refused by a rule, such as the most a user may have, it says which.
+        onError: (e) => {
+            const first = e instanceof ApiError ? Object.values(e.errors)[0]?.[0] : undefined;
+            notify(first ? t.rule(first.rule, first.value) : e.message, true);
+        },
     });
     if (list.isError) return <ErrorState error={list.error} onRetry={() => list.refetch()} />;
     return (
@@ -117,6 +123,7 @@ function DashboardView({ path, id, navigate, notify }: { path: string; id: strin
             queries.invalidateQueries({ queryKey: ['dashboards'] });
             navigate(`${path}/dashboards`);
         },
+        onError: (e) => notify(e.message, true),
     });
 
     if (board.isError) return <ErrorState error={board.error} onRetry={() => board.refetch()} />;

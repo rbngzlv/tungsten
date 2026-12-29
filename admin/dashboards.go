@@ -549,7 +549,10 @@ type dashboardInput struct {
 	Widgets *[]DashboardWidget `json:"widgets"`
 }
 
-func (p *Panel) readDashboard(r *web.Request) (dashboardInput, *web.Response) {
+// readDashboard reads what a dashboard is made or changed to. A widget it
+// has already, unchanged, is not checked again: one its owner may no longer
+// see would keep them from changing the others as long as it is there.
+func (p *Panel) readDashboard(r *web.Request, has []DashboardWidget) (dashboardInput, *web.Response) {
 	var in dashboardInput
 	if err := decodeObject(r.Body, 256<<10, &in); err != nil {
 		return in, invalid(fieldErrors{"name": {{Rule: "json"}}})
@@ -569,6 +572,9 @@ func (p *Panel) readDashboard(r *web.Request) (dashboardInput, *web.Response) {
 			errs.add("widgets", "max_items", maxWidgets)
 		}
 		for _, w := range *in.Widgets {
+			if slices.Contains(has, w) {
+				continue
+			}
 			if rule := p.checkWidget(r, w); rule != "" {
 				errs.add("widgets", rule, w.ID)
 				break
@@ -586,7 +592,7 @@ func (p *Panel) readDashboard(r *web.Request) (dashboardInput, *web.Response) {
 const maxDashboards = 50
 
 func (p *Panel) storeDashboard(r *web.Request) *web.Response {
-	in, resp := p.readDashboard(r)
+	in, resp := p.readDashboard(r, nil)
 	if resp != nil {
 		return resp
 	}
@@ -648,7 +654,7 @@ func (p *Panel) updateDashboard(r *web.Request) *web.Response {
 	if row.UserID != auth.ID(r) {
 		return web.Fail(auth.Deny(tell(r, "Only its owner changes a dashboard.")))
 	}
-	in, resp := p.readDashboard(r)
+	in, resp := p.readDashboard(r, readStored[[]DashboardWidget](r, row.Widgets, "dashboard", row.ID))
 	if resp != nil {
 		return resp
 	}

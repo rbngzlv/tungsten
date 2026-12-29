@@ -27,13 +27,14 @@ export function SavedViewTabs({ path, slug, url, navigate, notify }: {
     slug: string;
     url: URL;
     navigate: (to: string) => void;
-    notify: (msg: string) => void;
+    notify: (msg: string, failed?: boolean) => void;
 }) {
     const queries = useQueryClient();
     const views = useQuery({ queryKey: ['views', slug], queryFn: () => fetchViews(path, slug) });
     const remove = useMutation({
         mutationFn: (id: number) => deleteView(path, id),
         onSuccess: () => queries.invalidateQueries({ queryKey: ['views', slug] }),
+        onError: (e) => notify(e.message, true),
     });
     const [naming, setNaming] = useState(false);
     const current = viewQuery(url.searchParams);
