@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 
 	laravel "go.laravel.com"
@@ -84,6 +85,11 @@ func (r *Registry) Resources(resources ...Resource) {
 	for _, res := range resources {
 		r.panel.owners["resource "+res.Meta().Slug] = append(r.panel.owners["resource "+res.Meta().Slug], r.plugin)
 	}
+}
+
+// ofPlugin tells whether a plugin added the resource.
+func (p *Panel) ofPlugin(slug string) bool {
+	return slices.ContainsFunc(p.owners["resource "+slug], func(o string) bool { return o != "the app" })
 }
 
 // Pages adds pages to the menu.

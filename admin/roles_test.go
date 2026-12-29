@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"encoding/json"
+	"net/http"
 	"slices"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/page"
 	"github.com/tungstengo/tungsten/admin/widget"
@@ -116,6 +118,45 @@ func TestRoleMatrix(t *testing.T) {
 	// Nor may they read the edit form's values; the detail page is theirs.
 	client.GetJSON("/admin/api/r/companies/1").AssertForbidden()
 	client.GetJSON("/admin/api/view/companies/1").AssertOK()
+}
+
+// noticesPlugin brings a list of its own, as the log viewer does.
+type noticesPlugin struct{}
+
+func (noticesPlugin) Name() string                     { return "notices" }
+func (noticesPlugin) Register(r *admin.Registry) error { r.Resources(Notices{}); return nil }
+
+type Notices struct{ admin.Base[Category] }
+
+func (Notices) Meta() admin.Meta       { return admin.Meta{Slug: "notices"} }
+func (Notices) Table() []column.Column { return []column.Column{column.Text("name")} }
+
+// The * of a grant is the app's own resources. A list a plugin adds, such as
+// the app's log, is closed to a role until the app names it or the Roles page
+// ticks it.
+func TestAStarLeavesPluginsOut(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		withRoles(c)
+		c.Resources = []admin.Resource{Companies{}, Categories{}}
+		c.Plugins = []admin.Plugin{noticesPlugin{}}
+		c.Roles.Of = func(r *web.Request) []string { return []string{r.URL.Query().Get("as")} }
+		c.Roles.List = []admin.Role{
+			{Name: "viewer", Grant: []string{"*:view"}},
+			{Name: "all", Grant: []string{"*:*"}},
+			{Name: "support", Grant: []string{"*:view", "notices:view"}},
+		}
+	})
+	if db.From(client.Context()).Dialect() != db.SQLite {
+		t.Skip("Grant is written once per database, which the tests share here")
+	}
+	signIn(t, client, "user@example.com")
+	for role, notices := range map[string]int{"viewer": http.StatusForbidden, "all": http.StatusForbidden, "support": http.StatusOK, "admin": http.StatusOK} {
+		client.GetJSON("/admin/api/r/companies?as=" + role).AssertOK()
+		if got := client.GetJSON("/admin/api/r/notices?as=" + role).Status; got != notices {
+			t.Errorf("the role %s gets %d from a plugin's list, want %d", role, got, notices)
+		}
+	}
+	client.AssertDatabaseCount("admin_permissions", 2+2*9+2+1)
 }
 
 func TestRoleOutsideTheMatrixMayDoNothing(t *testing.T) {

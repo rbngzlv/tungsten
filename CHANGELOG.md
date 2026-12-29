@@ -9,6 +9,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Fixed**
 
 - A column hidden with `VisibleTo` in the list is hidden on the record page too when the resource has a `Detail()` that names it without one, and the other way round, as the docs say. If a resource of yours names such a column in both, check who could see it ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check))
+- `*` in a role's `Grant` is every resource of the app, not the lists of plugins: a role with `*:view` could read the app's log and its failed jobs, which the docs call closed until you tick them. A plugin's list is granted by its name, `logs:view`, or on the Roles page. A matrix that is there already stays as it is: look at it on the Roles page ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check))
 - A user who may no longer see what a widget of their dashboard counts still changes the others, and moves it. As long as it was there, every other change to the dashboard's widgets was refused
 - A dashboard that could not be made or deleted, and a saved view that could not be deleted, say why. The page stayed as it was, without a word; so did "New dashboard" for a user who has the 50 they may have
 

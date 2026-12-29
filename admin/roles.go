@@ -32,9 +32,10 @@ import (
 //	}
 //
 // Grant is each role's starting permissions, written once by the panel's
-// migration as "resource:op" with * for every resource or op; from then on
-// the matrix is edited on the Roles page. A role added later starts with
-// nothing.
+// migration as "resource:op" with * for every resource of the app or every
+// op; from then on the matrix is edited on the Roles page. A plugin's lists,
+// such as the app's log, are not in the *: name one ("logs:view") to grant
+// it. A role added later starts with nothing.
 //
 // A user may hold several roles, such as front desk and billing: they may
 // do what any of them allows, and everything if one is Super. The matrix
@@ -102,7 +103,9 @@ func (p *Panel) createPermissionsTable(ctx context.Context) error {
 	return db.Table(permissionsTable).Insert(ctx, rows...)
 }
 
-// expand turns "resource:op" grants with * into pairs.
+// expand turns "resource:op" grants with * into pairs. The * is the app's own
+// resources: what a plugin adds may hold what the app's people have no part
+// in, such as its log, so a role gets it only by name.
 func (p *Panel) expand(grants []string) [][2]string {
 	var out [][2]string
 	seen := map[[2]string]bool{}
@@ -110,7 +113,7 @@ func (p *Panel) expand(grants []string) [][2]string {
 		res, op, _ := strings.Cut(g, ":")
 		for _, r := range p.cfg.Resources {
 			slug := r.Meta().Slug
-			if res != "*" && res != slug {
+			if res != slug && (res != "*" || p.ofPlugin(slug)) {
 				continue
 			}
 			for _, o := range matrixOps {

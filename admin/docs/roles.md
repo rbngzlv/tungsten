@@ -59,7 +59,7 @@ func (Users) Can(r *web.Request, _ admin.Op, _ *models.User) error { return admi
 | `Of` | The signed-in user's roles, from your app |
 | `Super` | The role that may do everything and edits the matrix; never limited by it, nor [by a tenant](tenancy.md#roles-and-tenants) |
 | `List` | The other roles |
-| `Grant` | A role's starting permissions, `resource:op`, with `*` for every resource or operation |
+| `Grant` | A role's starting permissions, `resource:op`, with `*` for every resource of your app or every operation. A [plugin's](plugins.md) list, such as the app's log, is not in the `*`: name it, `logs:view`, or tick it on the Roles page |
 
 The operations are `view`, `create`, `update`, `delete`, `restore`, `force_delete`, `export`, `import` and `action`.
 
