@@ -17,7 +17,7 @@ c.Widgets = []widget.Widget{
 
 | Widget | Shows |
 | --- | --- |
-| `widget.Count(label, resource)` | The records of a resource the user may see, the change against the 30 days before, and a sparkline of the last 12 weeks |
+| `widget.Count(label, resource)` | The records of a resource the user may see, how many more or fewer were added in the last 30 days than in the 30 before, and a sparkline of the last 12 weeks |
 | `widget.CountPerDay(label, resource, column, days)` | A line of how many of those records got their `column`, a time or a day, on each of the last `days` days |
 | `widget.TableCount(label, table)` | As `Count`, over every row of a table in the current tenant |
 | `widget.TableCountPerDay(label, table, column, days)` | As `CountPerDay`, over every row of a table in the current tenant |
@@ -70,12 +70,12 @@ A chart takes up to six series (`widget.MaxSeries`), and each has a value for ev
 
 | Option | What it does |
 | --- | --- |
-| `.Half()` | Half the width for a chart, so two sit side by side. Numbers always share one row above the charts |
+| `.Half()` | Half the width for a chart, so two sit side by side. Numbers always stand above the charts |
 | `.Currency("EUR")` | Formats the value as money; the value is in minor units |
 | `.Description("...")` | A line under the title |
 | `.DownIsGood()` | A falling number shows as good: refunds, open tickets |
 | `.CacheFor(time.Minute)` | Keeps the value per user and tenant for that long |
-| `.VisibleTo(fn)` | Only for users `fn` allows. With [roles](../roles/) on, a widget without it is the Super role's; `admin.CanView("orders")` shows it to roles that may view orders |
+| `.VisibleTo(fn)` | Only for users `fn` allows. With [roles](../roles/) on, a widget without it is the Super role's, except `Count` and `CountPerDay`, which follow their resource; `admin.CanView("orders")` shows it to roles that may view orders |
 
 A widget whose function fails keeps its place, says that it could not be loaded, and is logged with the reason; the others show as always. One that returns `auth.Deny(...)` is left out for that user; `VisibleTo` says it before the function runs. A widget written in Go, the ready-made ones included, is computed on every load; give `CacheFor` to one that counts a large table or calls something slow. The widgets of [dashboards built in the panel](../user-dashboards/) are cached for a minute.
 

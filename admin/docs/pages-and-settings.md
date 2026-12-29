@@ -34,7 +34,7 @@ Pages live at `/admin/p/{slug}`, in the menu after the resources.
 | `page.Table(label, fn).With(columns...)` | Rows your function returns, as `[]map[string]any`, with the columns you name |
 | `page.Form(name, label, fn).With(fields...)` | A form whose values pass the fields' rules, then your handler: the [action](actions.md) signature |
 
-`.Half()` puts two blocks side by side, `.Description` writes a line under a block's title, `.EmptyText` replaces a table's "nothing here". `page.Can(fn)` hides the page and refuses its forms for users it denies; with [roles](roles.md) on, a page without `Can` is for the super role only.
+`.Half()` puts two blocks side by side, `.Description` writes a line under a block's title, `.EmptyText` replaces a table's "nothing here". The page's own `.Can(fn)` hides it, and refuses its forms, for users it denies; with [roles](roles.md) on, a page without `Can` is for the super role only.
 
 A form can pick a record with `field.BelongsTo`, as "restock a product" needs:
 
@@ -84,7 +84,7 @@ v, ok, err := admin.Setting(ctx, "orders_open") // any: see the table
 
 ## Notifications
 
-`Config.Notifications = true` adds a bell with an unread count to the header. Send a user a notification from anywhere in the app:
+`Config.Notifications = true` adds a bell with an unread count to the header; run `go run . migrate` after switching it on. Send a user a notification from anywhere in the app:
 
 ```go
 admin.Notify(ctx, order.OwnerID, admin.Notification{
@@ -108,7 +108,7 @@ s.Call("prune-notifications", func(ctx context.Context) error {
 
 ## Activity log
 
-`Config.ActivityLog = true` records every create, update, delete, restore and action made in the panel, with who made it and the fields it changed, before and after. Record pages show their history, and the activity page lists everything a user may see. Entries are filtered like the records: a reader sees only entries about records they may open, only fields they may see, and only their tenant's. A field that is in the form and in no column shows its values to who made the entry and to those who may update the record. A related record, such as an order's customer, is named only to a reader who may see it; others get its number. An entry from before alpha.42 did not keep that number, so its related names show only where every reader may see the related resource's records, to whoever made the entry, and to the super role.
+`Config.ActivityLog = true` records every create, update, delete, restore and action made in the panel, with who made it and the fields it changed, before and after. Record pages show their history, and the activity page lists everything a user may see. Entries are filtered like the records: a reader sees only entries about records they may open, only fields they may see, and only their tenant's. Run `go run . migrate` after switching it on. A field that is in the form and in no column shows its values to who made the entry and to those who may update the record. A related record, such as an order's customer, is named only to a reader who may see it; others get its number. An entry from before alpha.42 did not keep that number, so its related names show only where every reader may see the related resource's records, to whoever made the entry, and to the super role.
 
 `Config.ActivityAccess` says who reads the log. Without it everyone reads it, each the entries about the records they may see. For a log that only managers read:
 

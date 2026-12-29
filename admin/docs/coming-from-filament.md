@@ -1,6 +1,6 @@
 # Coming from Filament
 
-If you have built panels with Filament, you know most of this one already: resources with a table, a form, filters, tabs and actions, widgets on a dashboard, policies for who may do what. This page maps each piece, using one resource written both ways: the companies list of the [benchmark](performance.md), built in Filament 4 in the repository's `bench/filament` and in Go in `demo-app/panel/resources.go`.
+If you have built panels with Filament, you know most of this one already: resources with a table, a form, filters, tabs and actions, widgets on a dashboard, policies for who may do what. This page maps each piece, using one resource written both ways: the companies list of the [benchmark](performance.md), built in Filament 5 in the repository's `bench/filament` and in Go in `demo-app/panel/resources.go`.
 
 ## The resource
 
@@ -98,7 +98,7 @@ Tabs show their counts without extra code. Filters, sorting, search and the page
 | A header action on the list page | `action.Header("publish_drafts", "Publish drafts")` |
 | `->schema([...])` (an action's form) | `.Form(field.BelongsTo(...), field.Toggle(...))` |
 | `->requiresConfirmation()` | `.Confirm()` |
-| `Notification::make()->title(...)->send()` | `return action.Message("Published %d.", n)` |
+| `Notification::make()->title(...)->send()` | `return action.Message("Published %d.", n), nil` |
 
 A handler gets the request and the input and returns a result: no Livewire component in between. See [Actions](actions.md).
 

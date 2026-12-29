@@ -67,7 +67,7 @@ func (Companies) Table() []column.Column {
 }
 ```
 
-Only columns marked `Sortable` can be sorted, and the search box matches only `Searchable` columns. A filter the request asks for that you did not declare is ignored, and a sort leaves the list in its `DefaultSort`. See [Tables](tables.md) for every column type.
+Only columns marked `Sortable` can be sorted, and the search box matches only `Searchable` columns and those `Meta` names in `Search`. A filter the request asks for that you did not declare is ignored, and a sort leaves the list in its `DefaultSort`. See [Tables](tables.md) for every column type.
 
 ## Form: create and edit
 
@@ -88,7 +88,7 @@ Without `Form` the resource is read-only (`Deletable` in `Meta` lets its records
 
 ## Register it
 
-Add the resource to the panel's configuration, in `panel/panel.go` if the installer wrote one, or in `bootstrap/app.go`:
+Add the resource to the panel's configuration, in `panel/panel.go` if the installer wrote one, or in `bootstrap/app.go`, there as `panel.Companies{}` and `panel.Categories{}`:
 
 ```go
 c.Resources = []admin.Resource{Companies{}, Categories{}}

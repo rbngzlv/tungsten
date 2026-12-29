@@ -38,7 +38,7 @@ parity discover --php ../old-app   # a smoke test of every page, from the PHP ro
 parity run
 ```
 
-`discover` reads `php artisan route:list --json` and writes a GET step for every route without parameters: a first scenario that checks every page answers the same, before you write any by hand.
+`discover` reads `php artisan route:list --json` and writes a GET step for every route without parameters, but for routes with a domain of their own and those of tools such as Telescope and Horizon: a first scenario, before you write any by hand. It is not signed in, so a page behind a login is compared by its redirect only, until you add a login step at the top.
 
 ## parity.yaml
 
@@ -74,7 +74,9 @@ ignore:
 | `ignore.text` | Regular expressions; what they match is left out of texts, such as the time in a CSV download |
 | `csrf` | The cookie and header the token travels in; `XSRF-TOKEN` and `X-XSRF-TOKEN` by default, as in both Laravel PHP and Laravel for Go |
 
-Resetting both apps before every scenario makes each one start from the same data, so a difference is the code's, not the database's.
+Resetting both apps before every scenario makes each one start from the same data, so a difference is the code's, not the database's. Set `reset` for both apps or for neither; one that takes more than five minutes is stopped.
+
+**Run parity against test copies of both apps, never against the database your users use.** `migrate:fresh` drops every table, before every scenario, and the steps write to the database as a user would. Look at the `.env` in both folders first: `reset` goes to the database it names.
 
 ## Commands
 
@@ -83,7 +85,7 @@ Resetting both apps before every scenario makes each one start from the same dat
 | `parity init [dir]` | Write a sample `parity.yaml` and `scenarios/home.yaml`; `--force` overwrites |
 | `parity discover` | Write `scenarios/routes.yaml` from the PHP app's routes: `--php dir`, or `--from routes.json` without PHP |
 | `parity run [scenario...]` | Run the scenarios, all of `scenarios/` by default. `-c parity.yaml`, `--scenarios dir`, `--no-reset`, `--fail-fast`, `--html report.html`, `--junit junit.xml` |
-| `parity explain <scenario> <step>` | Run up to one step and show both apps' full answers: status, headers, body, database changes, the differences on top. `--markdown` writes it ready for an issue or an AI agent |
+| `parity explain <scenario> <step>` | Run up to one step and show what both apps answered: status, `Location`, `Content-Type` and the headers in `compare_headers`, the body (its first 64 KB), database changes, the differences on top. `--markdown` writes it ready for an issue or an AI agent |
 | `parity --version` | |
 
 Exit codes: `0` the apps match, `1` they differ, `2` parity could not run (a bad configuration or a key it does not know, a failed reset, a database or an app that does not answer, an answer over 10 MiB).

@@ -36,11 +36,11 @@ Charts group by the local day, week (from Monday) or month, across summer-time c
 
 ## Sharing
 
-A dashboard starts private. Its owner can share it with everyone in the same tenant, who can then open it but not change or delete it. Only the owner edits its widgets. A widget whose records the owner may no longer see stays, without its numbers, until they take it off. A user has at most 50 dashboards of their own; `CreateDashboard`, below, may go past that.
+A dashboard starts private. Its owner can share it with everyone in the same tenant, who can then open it but not change or delete it. Only the owner edits its widgets. A widget whose records the owner may no longer see stays, without its numbers, until they take it off. A dashboard holds at most 24 widgets, and a user has at most 50 dashboards of their own; `CreateDashboard`, below, may go past that.
 
 ## Making one from Go
 
-A seeder can give a new app a dashboard to open, built as the editor would, for a user by id (as `auth.ID` gives it) and in the tenant the context carries:
+A seeder can give a new app a dashboard to open, built as the editor would, for a user by id, as `auth.ID` gives it:
 
 ```go
 _, err := admin.CreateDashboard(ctx, 1, admin.Dashboard{
@@ -53,4 +53,6 @@ _, err := admin.CreateDashboard(ctx, 1, admin.Dashboard{
 })
 ```
 
-Only the widgets' shape is checked here: there is no one to check rights against. Whoever opens the dashboard gets each widget computed with their own rights, as always.
+Only each widget's type, its metric and that it names a resource are checked here, and that there are at most 24. One that lacks what its type needs (a line its `Date` and `Interval`, a bar its `Group`), or that names a wrong resource or column, is saved, and shows as a widget the viewer may not see: open the dashboard once after seeding it. Whoever opens it gets each widget computed with their own rights, as always.
+
+With [tenancy](../tenancy/) on, a dashboard belongs to the tenant of the panel request it is made in. A seeder has none, and a dashboard it makes there is shown to nobody: call `CreateDashboard` from an action or a page of the panel instead.

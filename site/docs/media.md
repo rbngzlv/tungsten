@@ -1,6 +1,6 @@
 # Media library
 
-`field.Media` attaches files to any record without a column for them. The panel keeps them in its own `admin_media` table, in a collection named after the field, with each file's name, size, order and, for a JPEG, PNG or GIF, alt text, size in pixels and one or two smaller copies.
+`field.Media` attaches files to any record without a column for them. The panel keeps them in its own `admin_media` table, in a collection named after the field, with each file's name, size and order, a picture's alt text and, for a JPEG, PNG or GIF, its size in pixels and one or two smaller copies.
 
 ```go
 func (Products) Form() []field.Field {
@@ -21,14 +21,14 @@ Run `go run . migrate` after adding the first Media field. The list shows the fi
 
 | Option | What it does |
 | --- | --- |
-| `.Image()` | Pictures only, with thumbnails |
+| `.Image()` | Pictures only: JPEG, PNG, GIF, WebP, AVIF and BMP |
 | `.Multiple(n)` | Up to `n` files; one without it |
 | `.MaxKB(n)` | The largest upload, in kilobytes; 10 MB by default |
 | `.Disk("s3")` | The storage disk, `public` by default: whoever has a file's address can open it, signed in or not |
 | `.Private()` | Files open only for users who may see the record; see [Private files](#private-files) |
 | `.Required()` | At least one file |
 
-Users drop or pick files, move them left and right to set the order, and give each picture its alt text. On save, each picture gets a `thumb` (320 px) and a `preview` (1280 px), made with Go's own image packages; JPEG, PNG and GIF are read, other pictures are kept as they are. Copies keep transparency as PNG.
+Users drop or pick files, move them left and right to set the order, and give each picture its alt text. On save, each picture gets a `thumb` (320 px) and, if it is larger than that, a `preview` (1280 px), made with Go's own image packages; JPEG, PNG and GIF are read, other pictures are kept as they are. Copies keep transparency as PNG.
 
 ## Private files
 
@@ -58,7 +58,7 @@ for _, it := range items {
 }
 ```
 
-`Thumb` is up to 320 px wide or high and `Preview` up to 1280 px. A picture that is small already has no copy of that size, and the address of the original stands there; a file that is no picture has neither.
+`Thumb` is up to 320 px wide or high and `Preview` up to 1280 px. Where there is no copy, the address of the original stands there: a picture within 1280 px has no `Preview` of its own, and a WebP, an AVIF, a BMP or a picture too large to be read has neither copy, so a page that shows its `Thumb` sends the whole file. A file that is no picture leaves both empty.
 
 For a page of records, such as the cover photos of a product list, `MediaOfMany` reads them all in one query, keyed by each record's id as text:
 
@@ -80,8 +80,8 @@ admin.AddMedia(ctx, admin.NewMedia{
 
 - **Only your own uploads.** A save may attach only files the same user uploaded for that field. The stored name carries a signature keyed with the app key over the user, resource and field, so nothing is kept in the session and uploads running side by side never clash.
 - **Each upload once.** An upload attached to one record cannot be attached to another, so deleting one never removes a file another record shows.
-- **Typed from bytes.** An upload's type is read from its content: HTML, SVG and files that start as a script (`#!`, `<?php`) are refused whatever their name says; other source code is stored as `.txt`.
-- **Bounded work.** Thumbnails are made before the save's transaction, never while it holds the database. All pictures being decoded at once share a fixed 192 MB, about 50 megapixels of an ordinary photo, so several large ones wait their turn. One too large for it (25 megapixels for a 16-bit PNG or a progressive JPEG) is kept without thumbnails.
+- **Typed from bytes.** Every upload's type is read from its bytes, not its name or the browser's claim, and only these are taken: pictures, PDF, plain text, CSV and JSON, RTF, Word, Excel, PowerPoint and OpenDocument files, ZIP, 7z and gzip archives, and the usual audio and video. HTML, SVG, XML, files that start as a script (`#!/bin/sh`, `<?php`) and everything else are refused; other source code is stored as `.txt`.
+- **Bounded work.** Thumbnails are made before the save's transaction, never while it holds the database. All pictures being decoded at once share a fixed 192 MB, about 130 megapixels of ordinary JPEG photos or 50 of PNG, so several large ones wait their turn. One too large for it (25 megapixels for a 16-bit PNG or a progressive JPEG), or a file over 40 MB, is kept without thumbnails.
 - **Cleanup after commit.** Files left out of a save are removed once it commits; a record deleted for good takes its files along. A record in the trash keeps them.
 
-CSV import leaves Media fields out.
+CSV import leaves Media fields out, so a resource whose Media or File field is `Required()` cannot be imported: every row lacks the file.

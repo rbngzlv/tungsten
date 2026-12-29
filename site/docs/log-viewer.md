@@ -24,6 +24,7 @@ Each record's level, message, fields and host, newest first. Its fields include 
 
 - It sees every record through Laravel for Go's log handler hook and passes each one on, so the app's own channels (`stderr`, `daily`) are unchanged.
 - Records at or above the level go into a buffer in memory. A tick in each `serve` and `queue:work` process writes them every 2 seconds, and once more when the process stops. Logging never waits for the database.
+- What `schedule:run` and commands you run by hand log is not kept, as those processes end without writing it: look in the app's own log. What a job they put on the queue logs is kept, as the worker writes it, and so is the log of a command of yours with [ticks](https://laravel.com/go/docs/tasks#ticks).
 - A write that fails is dropped, not retried, and the app's own log hears of it once, until one goes well again: a database that is down does not fill either log with errors about itself. A buffer that overflows (2,000 records) drops the oldest and then logs how many it dropped.
 - Fields are kept as JSON, with groups as dotted keys (`payment.err`).
 - A daily scheduled task deletes records older than the keep time, so the scheduler must run.

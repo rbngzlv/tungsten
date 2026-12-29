@@ -8,7 +8,7 @@ A feature that keeps data (the activity log, notifications, file uploads, media,
 
 ## "This account cannot use the admin panel."
 
-The password was right, but `CanAccess` refused the user. An app set up with the installer lets in only the emails in `ADMIN_EMAILS`, so with none listed the panel stays locked for everyone. Put your email in `.env`, comma-separated for more, and restart the app:
+The password was right, but `CanAccess` refused the user. An app set up with the installer lets in only the emails in `ADMIN_EMAILS`, so with none listed the panel stays locked for everyone. Put your email in `.env`, comma-separated for more, exactly as the account has it, capital letters included, and restart the app:
 
 ```ini
 ADMIN_EMAILS=you@example.com
@@ -26,7 +26,7 @@ The full message names the fix: append `auth.Session[models.User]{}` to the web 
 
 ## The database refuses to connect after `laravel new --go`
 
-A new Laravel for Go app uses PostgreSQL by default (`DATABASE_URL=postgres://postgres@127.0.0.1/laravel` in `.env`). Start a PostgreSQL server and create the database, or point `DATABASE_URL` at the PostgreSQL server you have. The panel works on MySQL and SQLite too, but a new app is built with the PostgreSQL driver alone: name the other one in `Drivers` in `bootstrap/app.go`. The installer's `--sqlite` does it for SQLite.
+A new Laravel for Go app uses PostgreSQL by default (`DATABASE_URL=postgres://postgres@127.0.0.1/laravel` in `.env`). Start a PostgreSQL server and create the database, or point `DATABASE_URL` at the PostgreSQL server you have. The panel works on MySQL and SQLite too, but a new app is built with the PostgreSQL driver alone: import the other one and name it in `Drivers` in `bootstrap/app.go`, run `go mod tidy`, and point `DATABASE_URL` at your database ([Laravel's guide](https://laravel.com/go/docs/installation#databases-and-migrations)). The installer's `--sqlite` does it for SQLite.
 
 ## `laravel new` does not know `--go`
 
@@ -38,7 +38,7 @@ A save was refused because you are no longer signed in, or because the page's se
 
 ## "400 Bad Request" on every page
 
-With `APP_ENV=production`, Laravel for Go answers only the host in `APP_URL` and its subdomains. Set `APP_URL` to the address people open, and open that one: the server's IP address or `127.0.0.1` gets a 400 even when all is well. An app that serves other hosts too lists them in [`TrustHosts`](https://laravel.com/go/docs/middleware#trusting-hosts).
+Unless `APP_ENV` is `local` or `testing`, Laravel for Go answers only the host in `APP_URL` and its subdomains. Set `APP_URL` to the address people open, and open that one: the server's IP address or `127.0.0.1` gets a 400 even when all is well. An app that serves other hosts too lists them in [`TrustHosts`](https://laravel.com/go/docs/middleware#trusting-hosts).
 
 ## One person's wrong passwords lock out everyone
 

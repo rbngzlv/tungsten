@@ -76,7 +76,7 @@ Values are as people read them: `12.50` with its currency named, `2026-12-24 15:
 
 An assistant is its user, and no more. Every record is read with [`admin.Rows`, `admin.Record` and `admin.Totals`](plugins.md#reading-a-resource-s-records), so the resource's `Can` and `Query`, [roles](roles.md), [tenancy](tenancy.md) and hidden columns all apply, on each request anew: a total has no record in it that the user may not see. A resource you did not open, one the user may not view and one that does not exist get the same answer.
 
-- With [roles](roles.md) on, **AI access** is a row of the matrix: only a role that may view it can connect an assistant. Without roles, everyone who may use the panel can.
+- With [roles](roles.md) on, **AI access** is a row of the matrix: a role needs **View** and **Actions** there to make or revoke a key, and a key works only while its user's role may view it. Without roles, everyone who may use the panel can.
 - `Can` narrows it further. The keys of those it refuses stop working:
 
 ```go

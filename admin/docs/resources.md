@@ -24,7 +24,7 @@ func (Companies) Table() []column.Column    { return []column.Column{column.Text
 | `Deletable` | `true` | Offers Delete on a resource without a `Form`, which is read-only otherwise: a log, or the messages a site's visitors send |
 | `Import` | `true` | Adds CSV import to the list |
 
-`SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages. The trash opens for users who may do something in it: restore (`OpRestore`), delete for good (`OpForceDelete`) or run an action of yours with `.InTrash()`; for others the list has no Trash tab. A resource of your users keeps those in its trash [out of the panel](access.md#users-in-the-trash). A record in the trash keeps its place under a unique index and a `Unique` rule: its email, say, is "already taken" until the record is restored or deleted for good.
+`SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages. Only `widget.TableCount` and `widget.TableCountPerDay`, which read the table itself, [still count them](dashboard.md). The trash opens for users who may do something in it: restore (`OpRestore`), delete for good (`OpForceDelete`) or run an action of yours with `.InTrash()`; for others the list has no Trash tab. A resource of your users keeps those in its trash [out of the panel](access.md#users-in-the-trash). A record in the trash keeps its place under a unique index and a `Unique` rule: its email, say, is "already taken" until the record is restored or deleted for good.
 
 The trash follows the model's own rules. Before a record goes there its [`Deleting` hook](https://laravel.com/go/docs/models#hooks) is asked, as before a delete: a hook that refuses keeps the record where it is, and its message is shown. Only its answer counts, as the record may come back: what the hook writes to the database is rolled back, and done when the record is deleted for good. What it does elsewhere cannot be, so a hook that deletes a file asks `admin.Trashing(ctx)` first:
 
@@ -66,7 +66,7 @@ Any other name shows as a plain circle, and `go run . admin:doctor` names it. Mi
 | `Can(r, op, record)` | no | below |
 | `InMenu(r) bool` | no; without it the resource is in the menu | below |
 
-Every method is called once at startup and checked: a column the model does not have, a relation to a resource that is not registered or a `Can` with the wrong signature stops the app with a message that names the fix. A mistake never waits for the first user to find it.
+At startup the panel calls every method that takes no request and checks what it returns; of `Query`, `Can` and `InMenu`, which take one, it checks the signature. A column the model does not have, a relation to a resource that is not registered or a `Can` with the wrong signature stops the app with a message that names the fix: such a mistake never waits for the first user to find it. A column misspelt inside `Query` does, so open the list once.
 
 A method the panel does not know is never called, so a `Query` written as `Scope` would filter nothing. The app stops for that too: when a resource has a method that looks like `Query`, `Can` (a `CanEdit` too), `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name, and none under the right one. Give a helper of your own a name that starts with a small letter.
 
@@ -120,7 +120,7 @@ A resource without a `Can` refuses nothing: everyone `CanAccess` lets in may vie
 
 Write it as an allow list that ends in a refusal, as above: an operation added in a later version is then denied until you decide about it. The message of an `auth.Deny` is shown to the user.
 
-A record that others still point to with a foreign key is not deleted: the panel says it is in use. To say why in your own words, or to ask before the database does, refuse `OpDelete` in `Can`.
+A record that others still point to with a foreign key is not deleted: the panel says it is in use. That is the key's doing, so look at how yours are made: one with `CascadeOnDelete()` deletes those others along, without a word and without asking their `Can`, and one with `NullOnDelete()` is emptied. With `SoftDeletes` a record goes to the trash whatever points to it; the key is asked when it is deleted for good. To say why in your own words, or to ask before the database does, refuse `OpDelete` in `Can`.
 
 ## InMenu: out of the menu
 

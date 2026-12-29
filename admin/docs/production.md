@@ -14,7 +14,7 @@ Build with the newest patch of your Go version (1.27.5 or later at the time of w
 
 ## Migrations
 
-The panel creates its own tables, and only for the features you turn on: the activity log, settings, notifications, roles, two-factor sign-in, media, shared tags, user dashboards and saved views each add one, and a File or Media field adds `admin_uploads`, its note of each upload. Run the migrations on every deploy, before the new version serves requests, so a feature you turn on finds its table:
+The panel creates its own tables, and only for the features you turn on: the activity log, settings, notifications, roles, two-factor sign-in, media, user dashboards and saved views each add one, shared tags two, and a File or Media field adds `admin_uploads`, its note of each upload. Run the migrations on every deploy, before the new version serves requests, so a feature you turn on finds its table:
 
 ```shell
 ./app migrate --force
@@ -67,8 +67,8 @@ The panel loads images from your site and from any https address. In an app whos
 ## More than one server
 
 - **Rate limits and sessions.** Sign-in, two-factor and password-reset limits are kept in the app's cache store. The default `memory` store is per process and empties on every restart, so set `CACHE_STORE=database` or `redis`, and `SESSION_DRIVER=database` or `redis`, so every server shares them.
-- **Counts and totals.** Each server caches list counts and totals for 15 seconds and the widgets of dashboards built in the panel for a minute; a widget written in Go is computed on every load, or kept for its `CacheFor`. The user who made a write is given only counts computed after it, on the server that served it; everyone else, and every other server, sees it within that time.
-- **Files.** Upload and media fields write to the disk you name with `.Disk(...)`, or the `public` disk. A local disk belongs to one server, and many hosts erase it on deploy: use a disk every server shares, such as an [S3-compatible disk](https://laravel.com/go/docs/filesystem#s3-compatible-disks).
+- **Counts and totals.** Each server caches list counts and totals for 15 seconds and the widgets of dashboards built in the panel for a minute; a widget written in Go is computed on every load, or kept for its `CacheFor`, also for who made a write. The user who made a write is given only counts computed after it, on the server that served it; everyone else, and every other server, sees it within that time.
+- **Files.** Upload and media fields write to the disk you name with `.Disk(...)`, else to the `public` disk, or to `local` with `.Private()`. A local disk belongs to one server, and many hosts erase it on deploy: use a disk every server shares, such as an [S3-compatible disk](https://laravel.com/go/docs/filesystem#s3-compatible-disks).
 
 ## HTTPS
 

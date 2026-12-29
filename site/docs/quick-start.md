@@ -139,7 +139,7 @@ func (Products) Can(r *web.Request, op admin.Op, p *models.Product) error {
 }
 ```
 
-- `Table` is the list. Only `Sortable` columns sort and only `Searchable` columns are searched. See [Tables](../tables/).
+- `Table` is the list. Only `Sortable` columns sort, and only `Searchable` columns and those `Meta` names in `Search` are searched. See [Tables](../tables/).
 - `Form` is create and edit. The panel writes only these columns and runs the rules on the server. See [Forms](../forms/).
 - `Filters` are the chips above the list. See [Filters and tabs](../filters-and-tabs/).
 - `Can` is what Laravel calls a policy. Write it as an allow list that ends in a refusal, as here, so an operation a later release adds stays denied until you decide. The message of an `auth.Deny` is shown to the user. See [Resources](../resources/#can-what-a-user-may-do).

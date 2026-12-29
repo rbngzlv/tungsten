@@ -30,11 +30,11 @@ steps:
 | --- | --- |
 | Status | Exactly. Two apps that both answer 500 or more, or 419 (an expired form), are alike and prove nothing: that is a difference too, unless the step's `expect` names the status |
 | Redirects | `Location`; a redirect to the app's own host is compared as a path with its fragment, query parameters in sorted order; one that moves between http and https says so |
-| JSON | Structurally, field by field, minus `ignore.json`; array order matters. An array that holds the same items in another order is one line, and so is an item that came or went |
+| JSON | Structurally, field by field, minus `ignore.json`; array order matters. In an array of up to 200 items, the same items in another order are one line; an item that came or went is one line, after one with the two counts |
 | Inertia | The component name, props, flash data and which props are deferred, read from `X-Inertia` answers or from the HTML (`data-page` in Inertia v1 and v2, the JSON script of v3). A 409 version mismatch is followed as a browser would |
-| Text | Any other text, such as CSV, XML or plain text, line by line, minus `ignore.text` |
+| Text | Any other text in UTF-8, such as CSV, XML or plain text, line by line, minus `ignore.text`; in another encoding it counts as a file |
 | Headers | Only those in `compare_headers`; `content-type` ignoring case and spaces |
-| Database | The rows each step added and removed in `track_tables`, per side, as multisets. An update one side made is one line naming the columns, `row changed only in new: {…} col: from X to Y`; one that only touched ignored columns disappears. Values are normalised: booleans to `1`/`0`, times to UTC |
+| Database | The rows each step added and removed in `track_tables`, per side, as multisets. An update one side made is one line naming the columns, `row changed only in new: {…} col: from X to Y`, or a row removed and a row added when more than half of the columns changed; one that only touched ignored columns disappears. Values are normalised: booleans to `1`/`0`, times to UTC |
 
 Comparing the database catches what the answers hide: a port that answers the same but forgets to write a column, or writes it twice.
 
@@ -55,7 +55,7 @@ Comparing the database catches what the answers hide: a port that answers the sa
 parity explain scenarios/posts.yaml 4 --markdown
 ```
 
-prints the step's context (the steps before it, the form it sent), the differences, and what each app answered, ending with an instruction to make the port answer like the original. Paste it into Claude Code, Cursor or an issue. Values whose name says password, secret, token, key, card number or the like are shown as `***`; the rest is as the apps answered, so read it before you post it.
+prints the step's context (the steps before it, the form it sent), the differences, and what each app answered, ending with an instruction to make the port answer like the original. Paste it into Claude Code, Cursor or an issue. Values whose name says password, secret, token, API key, private key, card number or the like are shown as `***`; another key, such as `access_key`, and a token that is a number are not. The rest is as the apps answered, so read it before you post it. Only `explain` hides them: what `parity run` prints and its reports show every value.
 
 ## In CI
 
@@ -63,10 +63,14 @@ prints the step's context (the steps before it, the form it sent), the differenc
 - run: parity run --junit parity.xml --html parity.html
 - uses: actions/upload-artifact@v4
   if: always()
-  with: {name: parity-report, path: "parity.*"}
+  with:
+    name: parity-report
+    path: |
+      parity.xml
+      parity.html
 ```
 
-The HTML report is one self-contained page with every scenario, step and difference; JUnit puts each scenario in your CI's test view.
+The HTML report is one self-contained page with every scenario, step and difference; JUnit puts each scenario in your CI's test view. Name the two files: `parity.*` would take `parity.yaml` along, with the database passwords in it.
 
 ## A worked example
 

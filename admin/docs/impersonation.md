@@ -48,7 +48,7 @@ Your own layout can offer the way back too, with a template function `impersonat
 | `Allow(func(r *web.Request, target *U) error)` | the super role | Who may sign in as whom; it sees the target |
 | `While(func(r *web.Request, by *U) error)` | none | Whether one under way may go on; it sees who started it |
 | `Then(path)` | `"/"` | Where the impersonated user lands; `"/admin"` for users who may use the panel |
-| `Label(func(*U) string)` | the user's `Name`, else `Email` | How the banner and the activity log name a user |
+| `Label(func(*U) string)` | the user's `Name`, else `Email` | How the banner and the activity log name the admin behind the visit, and the banner the user; who made a change is named by the panel's `Config.User`, as everywhere |
 
 ## Who may
 

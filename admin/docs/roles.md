@@ -20,7 +20,7 @@ Run `go run . migrate`: the matrix lives in the panel's `admin_permissions` tabl
 `Of` reads the role from your app, and a new app's `User` has none. Add the column in a migration, and `Role string` with the tag `json:"role"` to the model:
 
 ```go
-schema.Table(ctx, "users", func(table *schema.Blueprint) {
+schema.Alter(ctx, "users", func(table *schema.Blueprint) {
     table.String("role").Default("")
 })
 ```
@@ -57,7 +57,7 @@ func (Users) Can(r *web.Request, _ admin.Op, _ *models.User) error { return admi
 | Part | Meaning |
 | --- | --- |
 | `Of` | The signed-in user's roles, from your app |
-| `Super` | The role that may do everything and edits the matrix; never limited by it, nor [by a tenant](tenancy.md#roles-and-tenants) |
+| `Super` | The role that may do everything the matrix is about, in [every tenant](tenancy.md#roles-and-tenants), and edits the matrix. A resource's own `Can` holds for it too, and a list shows it the tenant that is chosen |
 | `List` | The other roles |
 | `Grant` | A role's starting permissions, `resource:op`, with `*` for every resource of your app or every operation. A [plugin's](plugins.md) list, such as the app's log, is not in the `*`: name it, `logs:view`, or tick it on the Roles page |
 

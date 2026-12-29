@@ -28,8 +28,8 @@ Then `go run . migrate`. The plugin adds three tables, `queue_panel_runs`, `queu
 
 ## How it knows
 
-- Job counts come from the queue's own `JobProcessed` event and task runs from the scheduler's `TaskFinished` and `TaskSkipped`, so workers and `schedule:run` record them as they go, on any queue driver. A job that is released or retried counts once, when it ends.
-- The pending, delayed and running counts come from the queue driver. The database and Redis drivers count; with a driver that cannot, the page says so under the number.
+- Job counts come from the queue's own `JobProcessed` event and task runs from the scheduler's `TaskFinished` and `TaskSkipped`, so workers and `schedule:run` record them as they go, on any queue driver with workers. The `sync` driver runs a job where it is dispatched, with no worker and no event, so its jobs are not counted. A job that is released or retried counts once, when it ends.
+- The pending, delayed and running counts come from the queue driver. The database, Redis and SQS drivers and Laravel Cloud's queues count; with a driver that cannot, the page says so under the number.
 - The scheduler's heartbeat is a task the plugin schedules every minute. When **Scheduler** shows more than two minutes, `schedule:run` is not in cron.
 - A daily task deletes task runs and hourly counts older than 14 days.
 

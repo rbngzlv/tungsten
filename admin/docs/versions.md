@@ -8,7 +8,7 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 - **Semantic versioning.** Until 0.1 the releases are alphas (`v0.1.0-alpha.N`): an alpha may change the public API, and every such change is in the [changelog](https://github.com/tungstengo/tungsten/blob/main/CHANGELOG.md) under **Changed**, with what to write instead. CI holds the panel and each official plugin to this: on every change it compares their public API with their last release, and a breaking change that the changelog does not name fails. From 0.1 on, a patch release (0.1.x) never breaks your code; before 1.0 a minor release (0.2) may, and lists how.
 - **Migrations are forward-only.** A released migration is never renamed or edited, so an upgrade only adds tables or columns: run `migrate` after updating ([Upgrading](upgrading.md)).
-- **Plugins.** The `Plugin` interface is two methods and stays so; what a plugin may do grows as new `Registry` methods, which never break a plugin already written. A plugin's `go.mod` names the panel release it needs ([plugin compatibility](plugins.md#compatibility)). The official plugins follow that rule, so the panel releases in their `go.mod` files differ on purpose: each names the oldest it works with, the table below. CI builds each plugin on that release and on the current panel. The examples and the demo app in the repository build against the panel beside them (a `replace`), so the release their `go.mod` names says nothing.
+- **Plugins.** The `Plugin` interface is two methods and stays so; what a plugin may do grows as new `Registry` methods, which never break a plugin already written. A plugin's `go.mod` names the panel release it needs ([plugin compatibility](plugins.md#compatibility)). The official plugins follow that rule, so the panel releases in their `go.mod` files differ on purpose: each names the oldest it works with, the table below. CI builds each plugin on that release and on the current panel. The examples, other than the plugin starter, and the demo app in the repository build against the panel beside them (a `replace`), so the release their `go.mod` names says nothing.
 - **Releases.** An alpha comes out when fixes or features land, on many days more than one until 0.1. Each has notes on GitHub and its own part in the changelog.
 
 ## Compatibility
@@ -18,11 +18,11 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | `admin/v0.1.0-alpha.52` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
 | `admin/v0.1.0-alpha.51` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.50` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.49` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.48` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.47` | v0.6.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.6.0 |
+| `admin/v0.1.0-alpha.49` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.48` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.47` | v0.6.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.6.0, without the security fixes since |
 | `admin/v0.1.0-alpha.46` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.5.0. On v0.6.0 upgrade to the current alpha, which closes a security hole |
-| `admin/v0.1.0-alpha.45` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
+| `admin/v0.1.0-alpha.45` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.44` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.43` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.42` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
@@ -32,35 +32,37 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | `admin/v0.1.0-alpha.38` | v0.4.0, v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.4.0, without the security fixes since |
 | `admin/v0.1.0-alpha.37` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.36` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
-| `admin/v0.1.0-alpha.35` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.34` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.33` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.32` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.31` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.30` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.29` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.28` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.27` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.26` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.25` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.24` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.23` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.22` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
+| `admin/v0.1.0-alpha.35` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.34` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.33` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.32` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.31` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.30` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.29` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.28` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.27` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.26` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.25` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.24` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.23` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.22` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.21` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
-| `admin/v0.1.0-alpha.20` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
+| `admin/v0.1.0-alpha.20` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.19` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.3.0, without the security fixes since |
-| `admin/v0.1.0-alpha.1` to `alpha.18` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17, MySQL 8.4 | Superseded: upgrade to the current alpha |
+| `admin/v0.1.0-alpha.1` to `alpha.18` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `main` | v0.7.0, and the newest each night | 1.27, and the newest stable each night | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | In development |
 
-| Official plugin | Release | Needs the panel at least |
-| --- | --- | --- |
-| Queue monitor | `plugins/queue/v0.1.0-alpha.5` | `alpha.45` |
-| System health | `plugins/health/v0.1.0-alpha.5` | `alpha.44` |
-| Log viewer | `plugins/logs/v0.1.0-alpha.4` | `alpha.45` |
-| Backups | `plugins/backup/v0.1.0-alpha.9` | `alpha.44` |
-| Impersonation | `plugins/impersonate/v0.1.0-alpha.8` | `alpha.44` |
-| Calendar | `plugins/calendar/v0.1.0-alpha.9` | `alpha.44` |
-| AI assistants | `plugins/mcp/v0.1.0-alpha.5` | `alpha.44` |
+| Official plugin | Release | Needs the panel at least | Laravel for Go at least |
+| --- | --- | --- | --- |
+| Queue monitor | `plugins/queue/v0.1.0-alpha.5` | `alpha.45` | v0.6.0 |
+| System health | `plugins/health/v0.1.0-alpha.5` | `alpha.44` | v0.6.0 |
+| Log viewer | `plugins/logs/v0.1.0-alpha.4` | `alpha.45` | v0.6.0 |
+| Backups | `plugins/backup/v0.1.0-alpha.9` | `alpha.44` | v0.7.0 |
+| Impersonation | `plugins/impersonate/v0.1.0-alpha.8` | `alpha.44` | v0.6.0 |
+| Calendar | `plugins/calendar/v0.1.0-alpha.9` | `alpha.44` | v0.7.0 |
+| AI assistants | `plugins/mcp/v0.1.0-alpha.5` | `alpha.44` | v0.7.0 |
+
+Updating a plugin moves your app to at least that Laravel for Go, so update the panel with it.
 
 Only the current alpha gets fixes until 0.1; from 0.1 on, the newest patch of the newest minor does. A newer Laravel for Go is supported once a panel release names it here: until then, keep the version above, as the panel's own `go.mod` does.
 
@@ -68,7 +70,7 @@ Only the current alpha gets fixes until 0.1; from 0.1 on, the newest patch of th
 
 The panel is built on [Laravel for Go](https://laravel.com/go), which is itself in beta. Each panel release names the Laravel for Go version it is tested with (today v0.7.0) and is tested against it on SQLite, PostgreSQL and MySQL. When Laravel for Go changes an API, a panel release follows; the parts of the panel most likely to feel such a change (model and table mapping, SQL for each database) sit in one internal package, so the fix is made once.
 
-Every night, CI also runs the whole test suite against the newest published Laravel for Go, betas included, and the newest stable Go, on all three databases. A failure opens an issue in the repository, so a Laravel for Go release that breaks the panel is known the day it ships, before anyone upgrades. `scripts/compat.sh v0.7.0` does the same move on your machine. Contract tests hold the places where the panel relies on the framework beyond its documented API, such as how a model's fields map to columns, to the framework's own answer on each database.
+Every night, CI also runs the Go tests against the newest published Laravel for Go, betas included, and the newest stable Go: every module on SQLite, the panel and the demo app on PostgreSQL and MySQL too. A failure opens an issue in the repository, so a Laravel for Go release that breaks the panel is known the day it ships, before anyone upgrades. `scripts/compat.sh v0.7.0` does the same move on your machine. Contract tests hold the places where the panel relies on the framework beyond its documented API, such as how a model's fields map to columns, to the framework's own answer on each database.
 
 ## The road to 0.1
 

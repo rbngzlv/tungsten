@@ -38,7 +38,7 @@ The calendar reads records with [`admin.Rows`](../plugins/#reading-a-resource-s-
 - the resource's `Can`, `Query`, [roles](../roles/), [tenancy](../tenancy/) and hidden columns all apply: a house manager sees only their own house's stays. A record whose title or tone column is hidden from the user is shown without it, and a resource whose start column is hidden is left out;
 - a day offers a new record (the **+** in its corner) only to a user who may create one, and only when the resource's form has the start column, which it then fills with that day.
 
-At most 1000 records of each resource are read for the days on screen; past that the calendar says so.
+At most 1000 records of each resource that start on the days on screen are read, and with `Until` 1000 more that began before them; past that the calendar says so.
 
 ## Setup mistakes
 

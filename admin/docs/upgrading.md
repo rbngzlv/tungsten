@@ -6,7 +6,7 @@ How to move an app to a newer panel, and what an app made with an alpha has to l
 
 ## Every upgrade
 
-Commit your work and take a [backup](backups.md) of the database first. Then, in your app's root:
+First note the panel's release in your `go.mod`, and read the parts [below](#from-an-alpha-to-0-1) for the releases after it: some things have to be looked at before you update. Then commit your work, take a [backup](backups.md) of the database and run, in your app's root:
 
 ```sh
 go get github.com/tungstengo/tungsten/admin@latest
@@ -15,17 +15,17 @@ go run . migrate
 go run . admin:doctor
 ```
 
-`migrate` adds the tables a release brought; a migration of the panel never changes or drops one you have. `admin:doctor` then compares the panel with your database and names what is missing, with what to do.
+`migrate` adds the tables and columns a release brought; a migration of the panel never drops or rewrites what you have. `admin:doctor` then compares the panel with your database and names what is missing, with what to do.
 
 Official plugins have releases of their own. Update the ones you use the same way, such as `go get github.com/tungstengo/tungsten/plugins/queue@latest`; [Versions](versions.md#compatibility) lists the current ones.
 
 If AI agents work on your app, refresh the panel's skill too, so that they know what is new: `laravel admin:skills --force`.
 
-Start the app and open the panel. A name the panel cannot place, such as a column the model lacks, stops the app with a message that says which one and how to fix it.
+Start the app and open the panel. A name the panel cannot place, such as a column the model lacks, stops the app, and `migrate` with it, with a message that says which one and how to fix it.
 
 ## From an alpha to 0.1
 
-Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does, and alpha.50 takes away the last four that only the panel itself used; the compiler finds every one. What else changed is below. Look up the release you are on in `go.mod`, and read the parts for the releases after it.
+Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does, and alpha.50 takes away the last four that only the panel itself used; the compiler finds every one. What else changed is below: read the parts for the releases after the one your app was on.
 
 ### Your app's own access rule
 
@@ -83,10 +83,11 @@ Laravel's [upgrade guide](https://github.com/laravel/go-framework/blob/v0.7.0/do
 
 *Coming from alpha.46 or before.*
 
-The panel needs Laravel for Go v0.6.0 since alpha.47, so updating the panel updates your app as well. Three things to look at:
+The panel needs Laravel for Go v0.6.0 since alpha.47, so updating the panel updates your app as well. Four things to look at:
 
 - If `bootstrap/app.go` names your load balancer, `m.Proxies` is now `m.TrustedProxies`; the compiler finds it.
 - A few models without a `TableName` method now read another table, such as `feedback` instead of `feedbacks` for `Feedback`. The compiler does not see that: compare the names of your models with the list in Laravel's guide, and run `go run . admin:doctor`, which names a table that is not there.
+- A command, job or workflow with an optional method of the wrong signature, such as `Aliases` or `JobOptions`, was started without it; now the app does not start and names the method.
 - `auth.Attempt` now allows five sign-ins a minute by itself. If your own sign-in form counts them too, that code can go.
 
 Laravel's [upgrade guide](https://github.com/laravel/go-framework/blob/v0.6.0/docs/upgrade.md#v0-6-0) lists every change.
@@ -118,7 +119,7 @@ The panel needs Laravel for Go v0.4.0 since alpha.20, so updating the panel upda
 
 ### Mistakes that now stop the app
 
-*Coming from alpha.44 or before.*
+*Coming from alpha.51 or before; the second column says which rows are for you.*
 
 Each of these used to start and then fail, or do nothing, when someone opened the screen. The app now refuses to start and names the place:
 
@@ -151,11 +152,18 @@ These do not stop the app, so look for them yourself:
 
 - **Amounts in a currency people write without decimals** (alpha.49 or before). In AFN, ALL, COP, HUF, IDR, IRR, KPW, LAK, LBP, MGA, MMK, PKR, SLL, SOS, SYP and YER (and RSD in some browsers), an amount typed in the panel's form as plain digits was stored as whole units, 125000 for 125000 forint. One typed with a thousands mark, `125,000`, went by hundredths, the minor unit these currencies have on paper (ISO 4217), and so did an import, an export, a filter and your own code. All of them now go by hundredths. So look at the list **before you update**: an amount that reads right there is stored as whole units and would read 1,250 afterwards, so multiply it by 100 once, `update products set price = price * 100 where id in (…)`; one that reads a hundred times too large is stored right and reads right after the update, so leave it. In IQD the difference is a thousand, not a hundred.
 - **Numbers typed with a thousands mark** (alpha.48 or before). `25.000` typed into a `field.Number` in a Turkish panel, or `25,000` in an English one, was saved as 25 without a warning; so was `25.000` in a whole-number column of an imported file. If your users write such numbers, look for ones a thousand times too small; the [activity log](pages-and-settings.md#activity-log) has who saved a value, and when. Money fields were affected only in a currency with three decimals (BHD, IQD, JOD, KWD, LYD, OMR, TND), in alpha.49 too. Now a number is read as the user's language writes it. The JSON API is as it was: a dot is the decimal mark there.
+- **The SQLite file in git** (installed with `--sqlite`, alpha.44 or before). The installer did not keep the database out of git. Check that `.gitignore` has `/storage/*.sqlite*`. If the file was committed, the accounts in it, with their hashed passwords, are in the repository's history: take it out, and have new passwords set.
+- **Fields a model keeps out of its JSON** (alpha.49 or before). The installer and `admin:resource` wrote a field tagged `json:"-"`, such as a payment key, into the list, the filters and the form. Read the resources they wrote and take such fields out.
 - **Backups and "Sign in as" in a panel without roles** (the backup and impersonate plugins, alpha.7 or before). Everyone the panel let in could download the database, or act as any user. Now nobody may until your app says who: `backup.New().Can(...)` ([Backups](backups.md#who-may)) and `impersonate.New[models.User]().Allow(...)` ([Impersonation](impersonation.md#who-may)). With `Config.Roles` on, or with these already set, nothing changes. The daily backup goes on either way.
 - **Dashboard widgets that fail** (alpha.46 or before) were left out; now each keeps its place and says that it could not be loaded, with the reason in the log. If one of yours returned an error to hide itself from some users, return `auth.Deny(...)` there, or give it `VisibleTo` ([Dashboard widgets](dashboard.md#options)).
 - **Records your app keeps when it deletes them** (alpha.45 or before). For a model with a `DeletedAt` field, the installer and `admin:resource` wrote a resource without a trash and did not say so: Delete in the panel removes such a record for good, and the records your app has deleted are in the list. Add `SoftDeletes: true` to the resource's `Meta` ([Resources](resources.md)). `admin:doctor` names each one, since alpha.46.
 - **`NumberRange` over a `Money` column** (alpha.44 or before) takes amounts, `12.50`, where it took the cents behind them. A saved view, a bookmark or a script of your own that filters such a column by `1250` now asks for 1,250.00: save the view again, and send amounts.
 - **`MinItems` and `MaxItems`** (alpha.44 or before) hold for Tags, CheckboxList, KeyValue and BelongsToMany now. Before, a field other than a Repeater left one or both out, so records may hold more or fewer than you wrote; such a record is refused at its next save until the list fits.
+- **Shared tags that differ in a sign** (alpha.49 or before), such as C, C++ and C#, were saved as the first of them. They are tags of their own now; a record that got the wrong one needs its tag typed again.
+- **`Unique` on a table that is not there** (alpha.46 or before). For a plural that is irregular the installer and `admin:resource` guessed `persons`, not `people`, and the first save failed. `admin:doctor` names each one: correct the table in the field's `Unique`.
+- **A panel at the root of its site** (alpha.44 or before). A plugin's `Registry.Path()` is empty there now, where it was `/`, so that `r.Path()+"/r/orders"` is right. A plugin of your own that made up for it can stop, and Impersonation needs `v0.1.0-alpha.7` or later.
+- **Old browsers** (alpha.44 or before). The panel needs Chrome or Edge 123, Safari 17.5 or Firefox 128 now ([Browsers](versions.md#browsers)).
+- **The trash** (alpha.43 or before) opens only for those who may restore, delete for good or run an action in it. The others had a tab they could do nothing in.
 - **A tab's `WhereNot`** (alpha.44 or before) keeps the rows whose column is empty, as its words say. If a tab should leave them out, add `.WhereNotNull` with the same column.
 - **The trash asks the model's hooks** (alpha.43 or before). With `SoftDeletes`, moving a record to the trash now asks the model's `Deleting` hook and keeps only its answer; before, a record the hook refuses to delete went to the trash all the same. If the hook does something outside the database, such as deleting a file, have it ask `admin.Trashing(ctx)` first ([Resources](resources.md)). To the trash and back also run the `Updating` hook and set `updated_at`.
 - **`field.DateTime` is on the user's clock** (alpha.43 or before). The form took what was typed as UTC, while the lists showed it on the user's clock: 10:20 typed in Istanbul was listed as 13:20. Form and list now agree. Stored times stay as they are, so what a list showed is what the form now shows. If times typed before are off in the lists, correct them once; if your action or model moved them by the zone itself, take that out. A `Default` without a zone, and a time in an imported file, are on the user's clock too; a program that posts one to the panel's API without a zone still means UTC.
@@ -169,11 +177,11 @@ These do not stop the app, so look for them yourself:
 - **A column with `VisibleTo` in the list or in `Detail()`, and without it in the other** (alpha.52 or before). It is hidden on both now. Before, the page that named it plainly still showed it to everyone who may open the record: if one of your resources has a `Detail()` that names such a column, check who could.
 - **Columns with `VisibleTo`** (alpha.36 or before). Users who may not see a column no longer get the form's field of the same name either. Before, those who may edit the record could read its value in the form and change it, unless the field had a `VisibleTo` too: if yours had none, check who could. If you hid the column only to save room, use `HiddenByDefault()` instead. A field someone must fill in to create a record needs its column visible to them ([Resources](resources.md#hiding-a-column-or-field-from-some-users)).
 - **Date filters in scripts** (alpha.36 or before). A script that calls a list's API with a date filter gets the days of the server's time zone, where it got UTC's. Send `tz=UTC`, or the zone you mean.
-- **Roles and widgets** (alpha.1). With `Config.Roles` on, a dashboard widget without `VisibleTo` is shown to the super role only. Give each widget the roles that should see it, such as `.VisibleTo(admin.CanView("orders"))` ([Dashboard](dashboard.md)).
+- **Roles and widgets** (alpha.1). With `Config.Roles` on, a dashboard widget without `VisibleTo` is shown to the super role only, except `widget.Count` and `widget.CountPerDay`, which go by their resource. Give each widget the roles that should see it, such as `.VisibleTo(admin.CanView("orders"))` ([Dashboard](dashboard.md)).
 - **The scheduler** (alpha.4 or before). The panel deletes uploads no save used, a day later, in a scheduled task. Run Laravel's scheduler on the server, or run `admin:prune-uploads` by hand ([Production](production.md#the-scheduler)).
 - **Fields behind hidden fields** (alpha.21 or before). When a `VisibleWhen` field looks at another `VisibleWhen` field that is itself hidden, it is hidden too, in the form and on the server. It used to go by whatever the hidden field last held.
 - **Indexes on PostgreSQL** (alpha.18 or before). Our earlier advice, an index that starts with `deleted_at`, suits SQLite and MySQL. PostgreSQL needs one that starts with the column the list sorts by; without it, a large table is sorted whole for every page. Add it in a migration of your own ([Performance](performance.md#postgresql)).
-- **Limits** (alpha.16 or before). Exports, imports, dashboards and searches are limited per user and address. Behind a load balancer, tell the app to [trust the proxy](production.md#behind-a-load-balancer), or every visitor has the balancer's address and they use up each other's share.
+- **Limits** (alpha.16 or before). Exports, imports, dashboards and searches are limited per user and address. Behind a load balancer, tell the app to [trust the proxy](production.md#behind-a-load-balancer), or every visitor has the balancer's address, and one person's wrong passwords keep everyone from signing in.
 - **Links to `/new`** (alpha.28 or before). The form for a new record is at `/admin/r/{resource}/create`, as in Laravel; a link or bookmark of your own to a `/new` address no longer opens it.
 - **Calls to the panel's JSON API** (alpha.28 or before). It takes exactly one JSON object as a request body; an empty body or `null` is refused with 400. The panel's own screens always send one; a script of yours that posts nothing should send `{}`.
 - **Role changes in listeners and the activity log** (alpha.35 or before). A change to the role matrix is now `@roles` (`admin.ResourceRoles`) in `RecordChanged.Resource` and in the log, not `roles`. Entries logged before still show.
@@ -188,8 +196,8 @@ Older releases of these have a weakness that the named one fixes:
 | --- | --- | --- |
 | Queue monitor | `v0.1.0-alpha.3` | With roles on, every role could open its page |
 | System health | `v0.1.0-alpha.3` | With roles on, every role could open its page |
-| Backups | `v0.1.0-alpha.3` | The PostgreSQL password was visible to other users of the server while a backup ran |
-| Impersonation | `v0.1.0-alpha.6` | An impersonation outlived the move of the admin's account to the trash; before `v0.1.0-alpha.5` whoever signed in over one, in a browser left open, kept the way back to the admin's account; before `v0.1.0-alpha.2` it also outlived a change of the admin's password |
+| Backups | `v0.1.0-alpha.8` | In a panel without roles, everyone could download the database; before `v0.1.0-alpha.6` other users of the server could see the database's password while a backup ran |
+| Impersonation | `v0.1.0-alpha.8` | In a panel without roles, everyone could act as any user; before `v0.1.0-alpha.6` an impersonation outlived the move of the admin's account to the trash; before `v0.1.0-alpha.5` whoever signed in over one, in a browser left open, kept the way back to the admin's account; before `v0.1.0-alpha.2` it also outlived a change of the admin's password |
 | AI assistants | `v0.1.0-alpha.3` | More keys, or many calls in one request, got around the limit of requests; the names of keys showed to all who may read the activity log |
 | Log viewer | `v0.1.0-alpha.2` | On PostgreSQL, bytes a visitor sent could keep other records out of the log |
 

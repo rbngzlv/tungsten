@@ -31,7 +31,7 @@ A list takes `search`, `sort` (`-created_at` for descending), `page`, `per_page`
 
 | Status | When |
 | --- | --- |
-| 401 | Nobody is signed in |
+| 401 | Nobody is signed in, the user still owes a two-factor code, or the panel's idle time ran out |
 | 403 | `CanAccess`, `Can` or a page's `Can` refused, with the message of your `auth.Deny` |
 | 404 | No such record, or one outside the resource's `Query` |
 | 409 | Someone else saved the record first; or a step of two-factor sign-in came out of turn, such as turning on what is on |

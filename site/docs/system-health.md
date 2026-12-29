@@ -23,7 +23,7 @@ Then `go run . migrate`, for one table, `health_state`, which holds the schedule
 | Database | Counts the `migrations` table | A warning when the query takes over 200 ms; a failure when it errors |
 | Cache | Puts a value in the default store, reads it back and forgets it | A failure when the value does not come back; a warning for an `array` or `memory` store in production, which servers and processes do not share |
 | Storage | Writes a file to the default disk, reads it back and deletes it | A failure when writing or reading fails; a warning when deleting does |
-| Queue | Checks the default connection and counts pending, delayed and running jobs | A failure when it cannot connect; a warning when the oldest pending job has waited over 10 minutes |
+| Queue | Checks the default connection and counts pending, delayed and running jobs | A failure when it cannot connect; a warning when the oldest pending job has waited over 10 minutes, which SQS and Laravel Cloud's queues do not tell |
 | Scheduler | Reads the heartbeat of a task the plugin schedules every minute | A failure when it has never run or not for 2 minutes |
 | Production settings | Reads `APP_DEBUG` and `APP_URL`, in production only | A failure with `APP_DEBUG` on or an `APP_URL` without https |
 

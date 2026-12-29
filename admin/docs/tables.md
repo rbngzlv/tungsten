@@ -64,7 +64,7 @@ admin.NewTab("cheques", "Cheques").WhereNotNull("cheque_due_on")
 
 ## Editing in the row
 
-`.Editable()` on a Text, Number or Money column turns its cells into inputs: click, type, Enter saves, Escape cancels. On a Badge or Text column whose form field is a `field.Select`, the cell offers the field's options.
+`.Editable()` on a Text, Number or Money column turns its cells into inputs: click and type; Enter or leaving the cell saves, Escape cancels. On a Badge or Text column whose form field is a `field.Select`, the cell offers the field's options.
 
 ```go
 column.Text("phone").Editable()
@@ -78,11 +78,11 @@ The cell saves through the form field of the same name, so it has the same rules
 column.Money("amount").Currency("EUR").Sum().Avg()
 ```
 
-Totals cover every row the list's filters and search match, not just the page on screen. The sum of an exact number (`numeric.Decimal`) shows every digit it has, up to fifteen; an average shows two decimals.
+Totals cover every row the list's filters and search match, not just the page on screen. The sum of an exact number (`numeric.Decimal`) shows every digit it has, up to fifteen; an average shows up to two decimals, and up to four where it is below 1. A Money column's have its currency's decimals.
 
 ## Exports
 
-The list's download button offers CSV and Excel. Both follow the list's filters, search, sort and visible columns, pictures left out, and stream the file, so a large export does not hold the server's memory. A file ends at 1,000,000 rows, and its last line says so. In Excel, numbers, amounts and dates are real values and the header row is frozen; times are written in the viewer's time zone. Exporting needs `OpExport`.
+The list's download button offers CSV and Excel. Both follow the list's filters, search, sort and visible columns, and stream the file, so a large export does not hold the server's memory. Image columns are left out, and a Media column gives its files' names. A file ends at 1,000,000 rows, and its last line says so. In Excel, numbers, amounts and dates are real values and the header row is frozen; times are written in the viewer's time zone. Exporting needs `OpExport`.
 
 A resource with `Import: true` in its [`Meta`](resources.md) takes a CSV file back: the header names the form's fields, every row goes through the form's rules, and one wrong row means nothing is saved. A number's decimal mark is a dot or a comma. In a column of whole numbers, `25.000` is twenty-five thousand; in one that takes decimals it is 25, so write `25000` there. An amount is read by its groups of three, so `25.000` and `25,000` in a `Money` column are both twenty-five thousand, except in a currency with three decimals, such as the Kuwaiti dinar, where they are 25.
 
@@ -97,4 +97,4 @@ table.Index("deleted_at", "created_at") // SoftDeletes on SQLite or MySQL
 table.Index("created_at", "id", "deleted_at") // SoftDeletes on PostgreSQL
 ```
 
-On a table with soft deletes, never index `deleted_at` alone: every list asks for `deleted_at is null`, and that index tempts SQLite into sorting the whole table. [Performance](performance.md) says which indexes each database needs, and how to index a search.
+On a table with soft deletes, never index `deleted_at` alone: every list asks for `deleted_at is null`, and that index tempts SQLite into sorting the whole table. On SQLite a column of text needs an index that ignores case. [Performance](performance.md) says which indexes each database needs, and how to index a search.

@@ -16,6 +16,14 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A user who may no longer see what a widget of their dashboard counts still changes the others, and moves it. As long as it was there, every other change to the dashboard's widgets was refused
 - A dashboard that could not be made or deleted, and a saved view that could not be deleted, say why. The page stayed as it was, without a word; so did "New dashboard" for a user who has the 50 they may have
 
+**Docs**
+
+- Every page was read against the code, and what was wrong or left out is put right. If you use one of these, look at its page again:
+  - [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check): a SQLite file that the installer left out of `.gitignore`, and secret fields in resources generated with alpha.49 or before
+  - [Resources](https://tungstengo.com/docs/resources/): a foreign key made with `CascadeOnDelete()` deletes the records that point to the deleted one along with it
+  - [Sign-in and access](https://tungstengo.com/docs/access/): the password reset email needs a running `queue:work`
+  - [Parity](https://tungstengo.com/docs/parity/): `migrate:fresh` empties the database it is pointed at, so run it against test copies only
+
 ## admin/v0.1.0-alpha.52 (2026-12-29)
 
 This release closes faults in the panel's forms, lists and dashboards: a choice that was lost, a button that was missing, a message that was wrong.

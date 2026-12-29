@@ -36,7 +36,7 @@ The demo's list of companies, grown to a million, each database on a GitHub Acti
 
 The app itself used about 100 MB after all of it, 125 MB with SQLite, which runs inside it.
 
-Counts, totals and widgets are cached for 15 seconds. A user who saves something is given only counts computed after their save; other users see it within those 15 seconds, as they do a write made outside the panel. Requests that need the same count at once share one query.
+Counts and totals are cached for 15 seconds. A user who saves something is given only counts computed after their save; other users see it within those 15 seconds, as they do a write made outside the panel. Requests that need the same count at once share one query.
 
 ## Index for your lists
 
@@ -47,13 +47,19 @@ Those numbers need indexes in the list's order. The list asks for ids first, `OR
 ```go
 schema.Alter(ctx, "companies", func(table *schema.Blueprint) {
     table.Index("deleted_at", "created_at") // the default sort
-    table.Index("deleted_at", "name")       // a sortable column
+    table.Index("deleted_at", "name")       // a sortable column; for text on SQLite, see below
     table.Index("deleted_at", "city")       // a filter
     table.Index("deleted_at", "employees", "id", "min_order") // the Sum and Avg columns
 })
 ```
 
 On a table with soft deletes, **start each of those indexes with `deleted_at`**, and never index `deleted_at` alone. Every list asks for `deleted_at is null`; an index on that column alone rules out almost nothing, yet SQLite may pick it and sort the whole table. On a million rows that one index made every request take 2 seconds; the pairs above took page 1 to 6.5 ms.
+
+**Text on SQLite** needs an index of its own. A list sorts text there ignoring case, which an ordinary index cannot serve: the sort then reads every row. Make that index with SQL, in place of the one above:
+
+```go
+db.Exec(ctx, `create index companies_name_index on companies (deleted_at, name collate nocase)`)
+```
 
 **A list's `Sum` and `Avg` read every row that matches,** so put all of their columns in one index, as the last line does. The database then answers from the index and looks no row up: on a million MySQL rows the totals went from 1.3 s to 0.16 s. With `id` after the first of them, the same index sorts the list by that column, which took 1.7 s without one.
 

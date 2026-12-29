@@ -20,7 +20,7 @@ The label itself is the key, so nothing changes in your resources. Collect the l
 laravel admin:lang tr
 ```
 
-This adds every label of your panel to `lang/tr.json` with an empty translation, the ones only some users see included. The official plugins bring their own words in every language above, so theirs are not in it; what another plugin does not translate is. The first time it also makes `lang/lang.go`; register it in `bootstrap/app.go`:
+This adds every label of your panel to `lang/tr.json` with an empty translation, the ones only some users see included. The official plugins bring their own words in every language above, so theirs are not in it, but for a word that is the same in that language, such as "Status" in German: write it as it is. What another plugin does not translate is in it too. The first time it also makes `lang/lang.go`; register it in `bootstrap/app.go`:
 
 ```go
 return laravel.Options{

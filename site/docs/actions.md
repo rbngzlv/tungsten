@@ -33,7 +33,7 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 | --- | --- |
 | `.Handle(fn)` | The handler. An action without one stops the app at startup. |
 | `.Confirm("Question?")` | Asks before running; without text, a general question. With a `Form` the question stands in it, above the button |
-| `.Destructive()` | Shows the action in red and its confirmation as a warning |
+| `.Destructive()` | Shows the action in red and asks before running, as a warning, with or without `.Confirm` |
 | `.Icon("tag")` | One of the panel's [icons](../resources/#icons) beside the action in the row menu; without one, a plain mark, or the bin on a `Destructive` one |
 | `.Form(fields...)` | Asks for input first; see below |
 | `.FromRecord()` | Opens the form on one record with its values; see [Starting from the record](#starting-from-the-record) |
@@ -121,7 +121,7 @@ The panel checks it before the handler runs and takes five wrong ones a minute a
 
 ### Starting from the record
 
-`FromRecord()` opens the form, run on one record, with that record's values: a field named like a column of the model starts with the column's value. Mark a field `ReadOnly()` to show the record beside what the form asks; the handler never receives it, whatever the browser sends.
+`FromRecord()` opens the form, run on one record, with that record's values: a field named like a column of the model starts with the column's value. Mark a field `ReadOnly()` to show the record beside what the form asks; the handler never receives what it shows, whatever the browser sends, only the field's `Default` if it has one.
 
 ```go
 action.Row("answer", "Answer").FromRecord().Form(
@@ -144,7 +144,7 @@ Use it from a page of your own, a notification or an email. The link only opens 
 
 ## Results
 
-A handler returns an `action.Result`. `action.Message("%d published", n)` shows a notice and reloads the list. `action.Redirect("/orders/7")` sends the browser to a path on this site instead, as a full page load; a redirect to another site is dropped. Page forms return the same results. An error stops there: an `auth.Deny` shows its message to the user; any other error is logged and the user sees a general failure.
+A handler returns an `action.Result`. `action.Message("%d published", n)` shows a notice and reloads the list. `action.Redirect("/orders/7")` sends the browser to a path on this site instead, as a full page load; a redirect to another site is dropped. Page forms return the same results. An error stops there: an `auth.Deny` or an `action.Invalid` shows its message to the user, a value the database refuses because another record has it or it is too large says so, and any other error is logged and the user sees a general failure.
 
 A handler that makes something secret, such as an API key or a first password, gives it to the user once with `Reveal`:
 
@@ -190,7 +190,7 @@ Each id must also be within the resource's `Query`, so an id the user may not se
 
 ## Reacting to changes
 
-Every write made in the panel dispatches `admin.RecordChanged` after its transaction commits: `Action` is `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported` or an action's name. Listen to it to reindex search, clear a cache or notify someone ([Events](../events/) has what it holds):
+Every action, and every other change to a record, dispatches `admin.RecordChanged` after its transaction commits: `Action` is `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported` or an action's name. A page's form dispatches nothing. Listen to it to reindex search, clear a cache or notify someone ([Events](../events/) has what it holds):
 
 ```go
 laravel.Listen(func(ctx context.Context, e admin.RecordChanged) error {

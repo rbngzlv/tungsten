@@ -65,11 +65,11 @@ func (*Plugin) Register(r *admin.Registry) error {
 | `Resources(...)` | Resources, in the menu after the app's own |
 | `Pages(...)` | [Pages](pages-and-settings.md) |
 | `Widgets(...)` | Dashboard widgets |
-| `Settings(...)` | Fields on the Settings page; name them `<plugin>_...` |
+| `Settings(...)` | Fields on the Settings page; name them `<plugin>_...`, with `_` for each dash of the plugin's name |
 | `Migrations(...)` | The plugin's tables, run by the app's `migrate` |
 | `Routes(func(*routing.Router))` | Endpoints at `{path}/plugins/{name}/`, behind the panel's sign-in and `CanAccess` |
 | `ClientRoutes(signIn, func(*routing.Router))` | Endpoints at the same address for programs instead of the browser: [below](#endpoints-for-programs) |
-| `Assets(fs.FS)` | Files served at `{path}/plugins/{name}/assets/` |
+| `Assets(fs.FS)` | Files served at `{path}/plugins/{name}/assets/`, to anyone, signed in or not: put nothing secret in them |
 | `Script(file)` | One of its Assets loaded as a script, for [custom components](custom-components.md) |
 | `Themes(...)` | Themes whose stylesheets are files of its Assets |
 | `Banner(func(*web.Request) *admin.Banner)` | A line above every panel page while it returns one, with an optional button that POSTs to a path on this site; a signed-in user the panel refuses sees it too |
@@ -94,7 +94,7 @@ set, err := admin.Rows(r, "reservations", admin.RowsQuery{
 
 - **Columns** are list columns the user may see; `id` is always there. Another column, or a condition or an order on one, is an error.
 - **Where** takes `=`, `!=`, `>`, `>=`, `<` and `<=`; the conditions all hold. With no value, `=` finds the records where the column is empty and `!=` those where it is not; with a value, `!=` keeps the empty ones too, as they do not hold it. **Search** finds what the list's search box finds.
-- A condition's `Value` is what the column stores. `Text` in its place is the value as people write it, for one that a person or a program typed: `12.50` for an amount, `2026-12-24` or `2026-12-24 14:30`, `true`, a badge's label, the id of a BelongsTo's record. A day compared with a column of times is that whole day in the app's time zone. One that the column cannot hold is refused with a sentence that says what it holds.
+- A condition's `Value` is what the column stores. `Text` in its place is the value as people write it, for one that a person or a program typed: `12.50` for an amount, `2026-12-24` or `2026-12-24 14:30`, `true`, a badge's label, the id of a BelongsTo's record. A day compared with a column of times is that whole day in the app's time zone. One that the column cannot hold is refused with a sentence that says what it holds, and so is any text for a column of tags, files, rich text, pairs, a Repeater or several languages, and `!=` for a column of times.
 - **Limit** is at most `admin.MaxRows`, 1000, the default. **Page** 2 is the next so many.
 - **Text** fills `set.Text`: each value as the list's export writes it, for a reader who is not a program. An amount is `12.50` where `set.Data` has the 1250 the column holds, a BelongsTo the related record's name, a badge its label. `set.Columns` says what each column is: its label, its type, a Money column's currency.
 - A resource the panel does not have is `admin.ErrNoResource`; one the user may not view is the resource's own `auth.Deny`, which `web.Fail` answers with 403. A query the list could not answer is `admin.ErrBadQuery`; its text says what is wrong with the query and nothing of the records.
