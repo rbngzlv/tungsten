@@ -663,3 +663,27 @@ test('a link opens an action form filled in, and only opens it', async ({ page }
     }
     expect(ran).toEqual([]);
 });
+
+test("a hidden field of an action's form is not drawn, and its value goes along", async ({ page }) => {
+    // The demo's "Move to category" has no hidden field: its schema gets one.
+    await page.route(/\/admin\/r\/companies$/, async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace(/ data-boot="[^"]*"/, '') });
+    });
+    await page.route('**/admin/api/schema', async (route) => {
+        const res = await route.fetch();
+        const schema = await res.json();
+        const companies = schema.resources.find((r: { slug: string }) => r.slug === 'companies');
+        companies.actions.find((a: { name: string }) => a.name === 'move').form.push({ name: 'version', type: 'hidden', label: 'Version', default: '7', rules: {} });
+        await route.fulfill({ response: res, json: schema });
+    });
+    await page.goto('r/companies');
+    await rows(page).first().getByRole('button', { name: 'Row actions' }).click();
+    await page.getByRole('menuitem', { name: 'Move to category' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Move to category' });
+    await expect(dialog.getByRole('button', { name: 'New category' })).toBeVisible();
+    await expect(dialog.getByText('Version')).toHaveCount(0);
+    const sent = page.waitForRequest('**/api/r/companies/actions/move');
+    await dialog.getByRole('button', { name: 'Move to category' }).click();
+    expect((await sent).postDataJSON().values.version).toBe('7');
+});
